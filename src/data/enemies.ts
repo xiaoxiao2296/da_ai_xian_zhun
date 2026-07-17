@@ -17,7 +17,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     name: '低阶异人', maxHp: [26, 32],
     intents: [
       { type: 'attack', value: 10, desc: '挥击：造成 10 点伤' },
-      { type: 'debuff', value: 2, desc: '诅咒：使你攻击 -2' },
+      { type: 'attackDown', value: 2, desc: '诅咒：使你攻击 -2' },
       { type: 'defend', value: 6, desc: '守势：获得 6 真气' },
     ],
   },
@@ -27,7 +27,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     name: '凶蛊·血线蜈', maxHp: [34, 42],
     intents: [
       { type: 'attack', value: 13, desc: '毒钳：造成 13 点伤' },
-      { type: 'debuff', value: 3, desc: '蛊毒：使你中毒 3' },
+      { type: 'poison', value: 3, desc: '蛊毒：使你中毒 3' },
       { type: 'defend', value: 8, desc: '硬甲：获得 8 真气' },
     ],
   },
@@ -36,7 +36,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     intents: [
       { type: 'attack', value: 15, desc: '血刃：造成 15 点伤' },
       { type: 'charge', value: 22, desc: '蓄势：下回合造成 22 点伤' },
-      { type: 'debuff', value: 3, desc: '乱神：使你攻击 -3' },
+      { type: 'attackDown', value: 3, desc: '乱神：使你攻击 -3' },
     ],
   },
 
@@ -53,7 +53,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     name: '疯魔窟修士', maxHp: [50, 60],
     intents: [
       { type: 'attack', value: 20, desc: '魔煞：造成 20 点伤' },
-      { type: 'debuff', value: 5, desc: '蚀魂：使你中毒 5' },
+      { type: 'poison', value: 5, desc: '蚀魂：使你中毒 5' },
       { type: 'attack', value: 14, desc: '连斩：造成 14 点伤' },
     ],
   },
@@ -72,7 +72,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     name: '荒植·噬魂藤', maxHp: [66, 78], isElite: true,
     intents: [
       { type: 'attack', value: 8, desc: '鞭笞：造成 8 点伤' },
-      { type: 'debuff', value: 4, desc: '缠缚：使你中毒 4' },
+      { type: 'poison', value: 4, desc: '缠缚：使你中毒 4' },
       { type: 'attack', value: 17, desc: '绞杀：造成 17 点伤' },
       { type: 'defend', value: 10, desc: '根系：获得 10 真气' },
     ],
@@ -92,7 +92,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     name: '荒植·千丝柳', maxHp: [96, 110], isElite: true,
     intents: [
       { type: 'attack', value: 13, desc: '柳鞭：造成 13 点伤' },
-      { type: 'debuff', value: 6, desc: '缠魂：使你中毒 6' },
+      { type: 'poison', value: 6, desc: '缠魂：使你中毒 6' },
       { type: 'charge', value: 34, desc: '绞杀：蓄力造成 34 点伤' },
       { type: 'defend', value: 14, desc: '根盾：获得 14 真气' },
     ],
@@ -103,7 +103,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     name: '异人王者', maxHp: [120, 138], isElite: true,
     intents: [
       { type: 'attack', value: 24, desc: '王罡：造成 24 点伤' },
-      { type: 'debuff', value: 7, desc: '蚀骨：使你中毒 7' },
+      { type: 'poison', value: 7, desc: '蚀骨：使你中毒 7' },
       { type: 'charge', value: 40, desc: '王者一击：蓄力造成 40 点伤' },
       { type: 'defend', value: 20, desc: '王体：获得 20 真气' },
     ],
@@ -117,7 +117,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       { type: 'attack', value: 18, desc: '鹤唳：造成 18 点伤' },
       { type: 'defend', value: 14, desc: '御风：获得 14 真气' },
       { type: 'charge', value: 28, desc: '鹤影千击：蓄力造成 28 点伤' },
-      { type: 'debuff', value: 4, desc: '定身：使你攻击 -4' },
+      { type: 'attackDown', value: 4, desc: '定身：使你攻击 -4' },
     ],
   },
   gu_yue_yidai: {
@@ -126,7 +126,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       { type: 'attack', value: 16, desc: '月华斩：造成 16 点伤' },
       { type: 'attack', value: 22, desc: '古月连环：造成 22 点伤' },
       { type: 'defend', value: 18, desc: '山寨护壁：获得 18 真气' },
-      { type: 'debuff', value: 5, desc: '蛊毒侵体：使你中毒 5' },
+      { type: 'poison', value: 5, desc: '蛊毒侵体：使你中毒 5' },
     ],
   },
 
@@ -137,7 +137,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       { type: 'attack', value: 20, desc: '冰封：造成 20 点伤' },
       { type: 'charge', value: 34, desc: '极寒蓄势：蓄力造成 34 点伤' },
       { type: 'defend', value: 20, desc: '冰甲：获得 20 真气' },
-      { type: 'debuff', value: 6, desc: '冻髓：使你中毒 6' },
+      { type: 'poison', value: 6, desc: '冻髓：使你中毒 6' },
     ],
   },
   tie_ruo_nan: {
@@ -156,7 +156,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     intents: [
       { type: 'attack', value: 26, desc: '影袭：造成 26 点伤' },
       { type: 'charge', value: 42, desc: '无邪魔影：蓄力造成 42 点伤' },
-      { type: 'debuff', value: 7, desc: '蚀影：使你中毒 7' },
+      { type: 'poison', value: 7, desc: '蚀影：使你中毒 7' },
       { type: 'defend', value: 24, desc: '影遁：获得 24 真气' },
     ],
   },
@@ -164,7 +164,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     name: '监天塔主', maxHp: [270, 270], isBoss: true,
     intents: [
       { type: 'attack', value: 28, desc: '天罚：造成 28 点伤' },
-      { type: 'debuff', value: 8, desc: '监察：使你攻击 -8' },
+      { type: 'attackDown', value: 8, desc: '监察：使你攻击 -8' },
       { type: 'charge', value: 46, desc: '塔镇乾坤：蓄力造成 46 点伤' },
       { type: 'defend', value: 26, desc: '镇塔：获得 26 真气' },
     ],
@@ -176,7 +176,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     intents: [
       { type: 'attack', value: 30, desc: '烈日：造成 30 点伤' },
       { type: 'charge', value: 50, desc: '阳煌霸体：蓄力造成 50 点伤' },
-      { type: 'debuff', value: 9, desc: '血祭：使你中毒 9' },
+      { type: 'poison', value: 9, desc: '血祭：使你中毒 9' },
       { type: 'defend', value: 30, desc: '真阳：获得 30 真气' },
     ],
   },
@@ -196,7 +196,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     intents: [
       { type: 'attack', value: 34, desc: '雪暴：造成 34 点伤' },
       { type: 'charge', value: 56, desc: '胡须绞杀：蓄力造成 56 点伤' },
-      { type: 'debuff', value: 10, desc: '冰封蚀骨：使你中毒 10' },
+      { type: 'poison', value: 10, desc: '冰封蚀骨：使你中毒 10' },
       { type: 'defend', value: 36, desc: '雪甲：获得 36 真气' },
     ],
   },
@@ -216,7 +216,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     intents: [
       { type: 'attack', value: 40, desc: '龙威：造成 40 点伤' },
       { type: 'charge', value: 66, desc: '苍龙噬日：蓄力造成 66 点伤' },
-      { type: 'debuff', value: 12, desc: '镇压：使你攻击 -12' },
+      { type: 'attackDown', value: 12, desc: '镇压：使你攻击 -12' },
       { type: 'defend', value: 44, desc: '龙鳞：获得 44 真气' },
       { type: 'attack', value: 30, desc: '龙爪连击：造成 30 点伤' },
     ],
@@ -228,7 +228,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     intents: [
       { type: 'attack', value: 44, desc: '星河倒灌：造成 44 点伤' },
       { type: 'charge', value: 72, desc: '星宿大阵：蓄力造成 72 点伤' },
-      { type: 'debuff', value: 13, desc: '星蚀：使你中毒 13' },
+      { type: 'poison', value: 13, desc: '星蚀：使你中毒 13' },
       { type: 'defend', value: 50, desc: '星辉：获得 50 真气' },
     ],
   },
@@ -237,7 +237,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     intents: [
       { type: 'attack', value: 48, desc: '烈日焚天：造成 48 点伤' },
       { type: 'charge', value: 78, desc: '阳煌灭世：蓄力造成 78 点伤' },
-      { type: 'debuff', value: 14, desc: '血祭苍生：使你中毒 14' },
+      { type: 'poison', value: 14, desc: '血祭苍生：使你中毒 14' },
       { type: 'defend', value: 54, desc: '真阳护体：获得 54 真气' },
     ],
   },
@@ -257,7 +257,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     intents: [
       { type: 'charge', value: 90, desc: '混沌吞噬：蓄力造成 90 点伤' },
       { type: 'attack', value: 46, desc: '无极之爪：造成 46 点伤' },
-      { type: 'debuff', value: 16, desc: '归墟蚀：使你中毒 16' },
+      { type: 'poison', value: 16, desc: '归墟蚀：使你中毒 16' },
       { type: 'defend', value: 64, desc: '混沌之壳：获得 64 真气' },
       { type: 'attack', value: 38, desc: '万物寂灭：造成 38 点伤' },
     ],

@@ -5,7 +5,7 @@ import { RELIC_DEFS } from '../data/relics';
 import CardView from './Card';
 import RelicCard from './RelicCard';
 import { instantiateCard } from '../game/combat';
-import type { Relic, Rarity } from '../game/types';
+import type { Relic } from '../game/types';
 
 type Tab = 'gu' | 'relic';
 type Filter = 'all' | string; // 'all' | school name | '通用'
@@ -13,68 +13,9 @@ type RelicFilter = 'all' | '通用' | string; // 'all' | '通用' | school name
 
 const SCHOOLS = ['力道', '智道', '炼道', '血道', '食道', '变化道'];
 
-// 稀有度链和颜色（与 store 内 upgradeRelic 逻辑保持一致）
-const RARITY_ORDER_UP: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
-const RARITY_COLOR: Record<string, string> = {
-  common: '#ddd8cb', uncommon: '#5fcf6a', rare: '#5aa9ff', epic: '#c77dff', legendary: '#ffb43d',
-};
-const RARITY_LABEL: Record<string, string> = {
-  common: '凡', uncommon: '异', rare: '珍', epic: '极', legendary: '仙',
-};
-const RARITY_MULTIPLIER: Record<string, number> = {
-  common: 1, uncommon: 1.4, rare: 1.8, epic: 2.4, legendary: 3.2,
-};
-
-/** 模拟至宝锻造到指定稀有度的效果预览 */
-function forgePreview(relic: Relic, targetRarity: Rarity): Relic {
-  const multiplier = RARITY_MULTIPLIER[targetRarity] || 1;
-  const preview: Relic = { ...relic, rarity: targetRarity };
-  if (relic.energyBonus) preview.energyBonus = Math.round(relic.energyBonus * multiplier);
-  if (relic.drawBonus) preview.drawBonus = Math.round(relic.drawBonus * multiplier);
-  if (relic.hpBonus) preview.hpBonus = Math.round(relic.hpBonus * multiplier);
-  if (relic.blockOnTurn) preview.blockOnTurn = Math.round(relic.blockOnTurn * multiplier);
-  if (relic.healOnWin) preview.healOnWin = Math.round(relic.healOnWin * multiplier);
-  if (relic.schoolDamageOnPlay) preview.schoolDamageOnPlay = Math.round(relic.schoolDamageOnPlay * multiplier);
-  if (relic.schoolAttackBonus) preview.schoolAttackBonus = Math.round(relic.schoolAttackBonus * multiplier);
-  if (relic.schoolDefendBonus) preview.schoolDefendBonus = Math.round(relic.schoolDefendBonus * multiplier);
-  if (relic.schoolDrawBonus) preview.schoolDrawBonus = Math.round(relic.schoolDrawBonus * multiplier);
-  if (relic.schoolEnergyDiscount) preview.schoolEnergyDiscount = Math.round(relic.schoolEnergyDiscount * multiplier);
-  if (relic.schoolHealOnPlay) preview.schoolHealOnPlay = Math.round(relic.schoolHealOnPlay * multiplier);
-  if (relic.schoolBlockOnCombo) preview.schoolBlockOnCombo = Math.round(relic.schoolBlockOnCombo * multiplier);
-  preview.desc = buildPreviewDesc(preview);
-  return preview;
-}
-
-function buildPreviewDesc(relic: Relic): string {
-  const parts: string[] = [];
-  if (relic.energyBonus) parts.push(`真元 +${relic.energyBonus}`);
-  if (relic.drawBonus) parts.push(`多抽 ${relic.drawBonus} 张牌`);
-  if (relic.hpBonus) parts.push(`生命上限 +${relic.hpBonus}`);
-  if (relic.blockOnTurn) parts.push(`每回合 +${relic.blockOnTurn} 真气`);
-  if (relic.healOnWin) parts.push(`胜利回复 ${relic.healOnWin} 点生命`);
-  if (relic.schoolDamageOnPlay) parts.push(`${relic.school || ''}蛊虫打出 +${relic.schoolDamageOnPlay} 伤`);
-  if (relic.schoolAttackBonus) parts.push(`${relic.school || ''}蛊虫伤害 +${relic.schoolAttackBonus}%`);
-  if (relic.schoolDefendBonus) parts.push(`${relic.school || ''}蛊虫护盾 +${relic.schoolDefendBonus}%`);
-  if (relic.schoolDrawBonus) parts.push(`${relic.school || ''}蛊虫打出抽 ${relic.schoolDrawBonus} 张`);
-  if (relic.schoolEnergyDiscount) parts.push(`${relic.school || ''}蛊虫真元 -${relic.schoolEnergyDiscount}`);
-  if (relic.schoolHealOnPlay) parts.push(`${relic.school || ''}蛊虫打出回复 ${relic.schoolHealOnPlay} 血`);
-  if (relic.schoolBlockOnCombo) parts.push(`${relic.school || ''}杀招联动 +${relic.schoolBlockOnCombo} 真气`);
-  const triggerMap: Record<string, string> = { combatStart: '每场战斗首回合', turnStart: '每回合开始时', passive: '常驻' };
-  const trigger = triggerMap[relic.trigger] || '';
-  return parts.length ? `${trigger ? trigger + '，' : ''}${parts.join('，')}。` : relic.desc;
-}
-
-/** 获取至宝可锻造到的所有稀有度等级（从当前 rarity 到 maxRarity） */
-function getForgeTiers(relic: Relic): Rarity[] {
-  if (!relic.maxRarity) return [];
-  const startIdx = RARITY_ORDER_UP.indexOf(relic.rarity);
-  const endIdx = RARITY_ORDER_UP.indexOf(relic.maxRarity);
-  if (startIdx < 0 || endIdx < 0 || startIdx >= endIdx) return [];
-  return RARITY_ORDER_UP.slice(startIdx + 1, endIdx + 1);
-}
-
 export default function CollectionPanel({ onClose }: { onClose: () => void }) {
   const { player } = useGame();
+  const [hoverId, setHoverId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('gu');
   const [filter, setFilter] = useState<Filter>('all');
   const [relicFilter, setRelicFilter] = useState<RelicFilter>('all');
@@ -112,7 +53,7 @@ export default function CollectionPanel({ onClose }: { onClose: () => void }) {
   );
 
   // 所有至宝（按稀有度从高到低排序）
-  const RARITY_ORDER = ['legendary', 'epic', 'rare', 'uncommon', 'common'];
+  const RARITY_ORDER = ['legendary', 'epic', 'rare'];
   const allRelics = useMemo(() => {
     const list = Object.values(RELIC_DEFS);
     list.sort((a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity));
@@ -234,9 +175,24 @@ export default function CollectionPanel({ onClose }: { onClose: () => void }) {
                   <div className="compendium-grid">
                     {guOwned.map((card) => {
                       const count = ownedDefCount[card.defId] || 0;
+                      const hasUpg = !!CARD_DEFS[card.defId]?.upgrade;
                       return (
-                        <div key={card.defId} className="comp-card comp-owned">
-                          <CardView card={card} />
+                        <div
+                          key={card.defId}
+                          className="comp-card comp-owned"
+                          onMouseEnter={() => setHoverId(card.defId)}
+                          onMouseLeave={() => setHoverId(null)}
+                        >
+                          {hoverId === card.defId ? (
+                            <div className="comp-upgraded">
+                              <CardView card={instantiateCard(card.defId, true)} />
+                              <div className="comp-badge comp-upg-badge">
+                                {hasUpg ? '★ 强化后' : '（无强化）'}
+                              </div>
+                            </div>
+                          ) : (
+                            <CardView card={card} />
+                          )}
                           <div className="comp-badge">{`✓ 已拥有 ×${count}`}</div>
                         </div>
                       );
@@ -248,12 +204,29 @@ export default function CollectionPanel({ onClose }: { onClose: () => void }) {
                 <div className="group-title missing-title">未获得（{guMissing.length}）</div>
                 {guMissing.length ? (
                   <div className="compendium-grid">
-                    {guMissing.map((card) => (
-                      <div key={card.defId} className="comp-card comp-missing">
-                        <CardView card={card} />
-                        <div className="comp-badge">✗ 未获得</div>
-                      </div>
-                    ))}
+                    {guMissing.map((card) => {
+                      const hasUpg = !!CARD_DEFS[card.defId]?.upgrade;
+                      return (
+                        <div
+                          key={card.defId}
+                          className="comp-card comp-missing"
+                          onMouseEnter={() => setHoverId(card.defId)}
+                          onMouseLeave={() => setHoverId(null)}
+                        >
+                          {hoverId === card.defId ? (
+                            <div className="comp-upgraded">
+                              <CardView card={instantiateCard(card.defId, true)} />
+                              <div className="comp-badge comp-upg-badge">
+                                {hasUpg ? '★ 强化后' : '（无强化）'}
+                              </div>
+                            </div>
+                          ) : (
+                            <CardView card={card} />
+                          )}
+                          <div className="comp-badge">✗ 未获得</div>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : <div className="collection-empty">已收集全部蛊虫</div>}
               </div>
@@ -266,10 +239,14 @@ export default function CollectionPanel({ onClose }: { onClose: () => void }) {
                 {relicOwned.length ? (
                   <div className="compendium-grid comp-relics">
                     {relicOwned.map((relic) => (
-                      <div key={relic.id} className="comp-card comp-owned">
+                      <div
+                        key={relic.id}
+                        className="comp-card comp-owned"
+                        onMouseEnter={() => setHoverId(relic.id)}
+                        onMouseLeave={() => setHoverId(null)}
+                      >
                         <RelicCard relic={relic} />
                         <div className="comp-badge">✓ 已获得</div>
-                        {renderForgeTiers(relic)}
                       </div>
                     ))}
                   </div>
@@ -281,10 +258,14 @@ export default function CollectionPanel({ onClose }: { onClose: () => void }) {
                 {relicMissing.length ? (
                   <div className="compendium-grid comp-relics">
                     {relicMissing.map((relic) => (
-                      <div key={relic.id} className="comp-card comp-missing">
+                      <div
+                        key={relic.id}
+                        className="comp-card comp-missing"
+                        onMouseEnter={() => setHoverId(relic.id)}
+                        onMouseLeave={() => setHoverId(null)}
+                      >
                         <RelicCard relic={relic} />
                         <div className="comp-badge">✗ 未获得</div>
-                        {renderForgeTiers(relic)}
                       </div>
                     ))}
                   </div>
@@ -294,32 +275,6 @@ export default function CollectionPanel({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-    </div>
-  );
-}
-
-/** 渲染至宝的进阶效果预览链 */
-function renderForgeTiers(relic: Relic) {
-  const tiers = getForgeTiers(relic);
-  if (tiers.length === 0) return null;
-  return (
-    <div className="forge-tier-list">
-      <div className="forge-tier-label">锻造进阶</div>
-      {tiers.map((r) => {
-        const preview = forgePreview(relic, r);
-        const color = RARITY_COLOR[r] || '#ccc';
-        return (
-          <div key={r} className="forge-tier-item" style={{ borderColor: color }}>
-            <span
-              className="forge-tier-rarity"
-              style={{ background: color, color: '#1a1426' }}
-            >
-              {RARITY_LABEL[r]}
-            </span>
-            <span className="forge-tier-desc">{preview.desc}</span>
-          </div>
-        );
-      })}
     </div>
   );
 }

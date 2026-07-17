@@ -1,6 +1,6 @@
 import { useGame, cardRankPrice, cardSellPrice } from '../store/gameStore';
 import { instantiateCard } from '../game/combat';
-import { REWARD_POOL, IMMORTAL_POOL } from '../data/cards';
+import { getRewardPool, getImmortalPool } from '../data/cards';
 import { RELIC_DEFS } from '../data/relics';
 import { useState } from 'react';
 import CardView from '../components/Card';
@@ -16,14 +16,14 @@ export default function ShopScene() {
     const cards: Card[] = [];
     const used = new Set<string>();
     while (cards.length < 4) {
-      const id = REWARD_POOL[Math.floor(Math.random() * REWARD_POOL.length)];
+      const id = getRewardPool()[Math.floor(Math.random() * getRewardPool().length)];
       if (used.has(id)) continue;
       used.add(id);
       cards.push(instantiateCard(id));
     }
     // 仙蛊小概率出现
     if (Math.random() < 0.3) {
-      const avail = IMMORTAL_POOL.filter((id) => !player.deck.some((c) => c.isImmortal && c.defId === id));
+      const avail = getImmortalPool().filter((id) => !player.deck.some((c) => c.isImmortal && c.defId === id));
       if (avail.length) cards.push(instantiateCard(avail[Math.floor(Math.random() * avail.length)]));
     }
     // 至宝池：通用至宝 + 玩家牌组中出现的流派专属至宝

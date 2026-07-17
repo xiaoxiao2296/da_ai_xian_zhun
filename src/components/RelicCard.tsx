@@ -12,19 +12,15 @@ const TRIGGER_LABEL: Record<string, string> = {
 };
 
 const RARITY_COLOR: Record<string, string> = {
-  common: '#ddd8cb',
-  uncommon: '#5fcf6a',
   rare: '#5aa9ff',
   epic: '#c77dff',
   legendary: '#ffb43d',
 };
 
 const RARITY_LABEL: Record<string, string> = {
-  common: '凡',
-  uncommon: '异',
-  rare: '珍',
-  epic: '极',
-  legendary: '仙',
+  rare: '稀有',
+  epic: '史诗',
+  legendary: '传说',
 };
 
 const SCHOOL_COLOR: Record<string, string> = {
@@ -66,7 +62,6 @@ export default function RelicCard({
         >
           {RARITY_LABEL[relic.rarity] || relic.rarity}
         </span>
-        {relic.isImmortal && <span className="relic-immortal">仙蛊</span>}
         {relic.category === '流派专属' && relic.school && (
           <span className="relic-school-tag" style={{ background: SCHOOL_COLOR[relic.school] || '#666', color: '#1a1426' }}>{relic.school}</span>
         )}

@@ -1,0 +1,286 @@
+import type { Card, CardEffect, EffectType } from '../game/types';
+import { encodeEffects, encodeUpgrade } from '../data/csv';
+
+// -------------------------------------------------------------
+// 结构化编辑器：把「效果 effects」与「强化覆盖 upgrade」做成和其它
+// 字段一样的表单控件（下拉/数字输入），并把编码串作为只读结果参考。
+// 这样非程序员也能看懂并配置，又能在底部核对导出的编码。
+// -------------------------------------------------------------
+
+const EFFECT_TYPE_OPTS: { value: EffectType; label: string }[] = [
+  { value: 'attack', label: '攻击 attack' },
+  { value: 'defend', label: '护盾 defend' },
+  { value: 'draw', label: '抽牌 draw' },
+  { value: 'buff', label: '增益 buff' },
+  { value: 'gainEnergy', label: '真元 gainEnergy' },
+  { value: 'poison', label: '中毒 poison' },
+  { value: 'weaken', label: '虚弱 weaken' },
+  { value: 'vulnerable', label: '易伤 vulnerable' },
+  { value: 'heal', label: '回血 heal' },
+];
+
+const TARGET_OPTS = [
+  { value: 'enemy', label: '敌人 enemy' },
+  { value: 'self', label: '自身 self' },
+];
+
+const numOrUndef = (s: string): number | undefined =>
+  s === '' ? undefined : Number(s);
+
+/** 根据效果类型，返回哪些字段引擎实际不读取，应灰化 */
+function disabledByType(type: EffectType): { value: boolean; amount: boolean; reasonValue: string; reasonAmount: string } {
+  // 只有抽牌读 amount，其余全部读 value
+  if (type === 'draw') {
+    return { value: true, amount: false, reasonValue: '抽牌只看次数(amount)，此栏无效', reasonAmount: '' };
+  }
+  return { value: false, amount: true, reasonValue: '', reasonAmount: `当前类型"${type}"只看数值(value)，此栏无效` };
+}
+
+// 效果列表的结构化编辑器（可被「效果」列与「强化」列复用）
+export function EffectsEditor({
+  value,
+  onChange,
+  label,
+  hideEncoded,
+  hideHelp,
+}: {
+  value: CardEffect[];
+  onChange: (v: CardEffect[]) => void;
+  label?: string;
+  hideEncoded?: boolean;
+  hideHelp?: boolean;
+}) {
+  const effects = value ?? [];
+  const update = (next: CardEffect[]) => onChange(next);
+  const setEffect = (i: number, patch: Partial<CardEffect>) =>
+    update(effects.map((e, idx) => (idx === i ? { ...e, ...patch } : e)));
+  const add = () => update([...effects, { type: 'attack', value: 5, target: 'enemy' }]);
+  const remove = (i: number) => update(effects.filter((_, idx) => idx !== i));
+
+  return (
+    <div className="cfg-subedit">
+      {label && <div className="cfg-subedit-label">{label}</div>}
+      {!hideHelp && (
+        <div className="cfg-hint">
+          每条「效果」代表蛊虫发动时的一项作用。填写后上方卡片会自动算出总描述，底部「编码结果」可直接复制导入。
+        </div>
+      )}
+      {!hideHelp && (
+        <div className="cfg-field-legend">
+          <span><b>效果类型</b>：发动什么（攻击/护盾/抽牌/中毒…）</span>
+          <span><b>数值</b>：核心数字（伤害量、护盾量、抽牌数等）</span>
+          <span><b>次数</b>：作用几次（如中毒持续回合、回血次数）</span>
+          <span><b>目标</b>：打敌人还是作用自己</span>
+          <span><b>杀招联动</b>：同一流派连续出牌时额外触发的效果（留空=不联动）</span>
+        </div>
+      )}
+      {effects.length === 0 && (
+        <div className="cfg-subempty">（无效果，点下方按钮添加）</div>
+      )}
+      {effects.map((e, i) => {
+        const dm = disabledByType(e.type);
+        return (
+        <div className="cfg-effect-row" key={i}>
+          <div className="cfg-fld">
+            <label className="cfg-fld-label">效果类型</label>
+            <select
+              className="cfg-input"
+              value={e.type}
+              onChange={(ev) => {
+                const newType = ev.target.value as EffectType;
+                const patch: Partial<CardEffect> = { type: newType };
+                // 切换类型时自动清空不再读取的字段
+                if (newType === 'draw') patch.value = undefined;
+                else patch.amount = undefined;
+                setEffect(i, patch);
+              }}
+            >
+              {EFFECT_TYPE_OPTS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className={'cfg-fld' + (dm.value ? ' cfg-fld-disabled' : '')}>
+            <label className="cfg-fld-label" title={dm.reasonValue || '基础数值 value：伤害/护盾/回血/真元/中毒层数等核心数字'}>
+              数值 value
+            </label>
+            <input
+              className="cfg-input cfg-num"
+              type="number"
+              placeholder={dm.value ? '（无需填写）' : '如 5'}
+              disabled={dm.value}
+              value={dm.value ? '' : (e.value ?? '')}
+              onChange={(ev) => setEffect(i, { value: numOrUndef(ev.target.value) })}
+            />
+          </div>
+          <div className={'cfg-fld' + (dm.amount ? ' cfg-fld-disabled' : '')}>
+            <label className="cfg-fld-label" title={dm.reasonAmount || '数量/次数 amount：抽牌数'}>
+              次数 amount
+            </label>
+            <input
+              className="cfg-input cfg-num"
+              type="number"
+              placeholder={dm.amount ? '（无需填写）' : '如 2'}
+              disabled={dm.amount}
+              value={dm.amount ? '' : (e.amount ?? '')}
+              onChange={(ev) => setEffect(i, { amount: numOrUndef(ev.target.value) })}
+            />
+          </div>
+          <div className="cfg-fld">
+            <label className="cfg-fld-label" title="作用目标 target：敌人或自身。目前仅 attack 类型检查此字段（自伤/伤敌）">
+              目标 target
+            </label>
+            <select
+              className="cfg-input"
+              value={e.target ?? 'enemy'}
+              onChange={(ev) =>
+                setEffect(i, { target: ev.target.value as 'self' | 'enemy' })
+              }
+            >
+              {TARGET_OPTS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="cfg-fld cfg-fld-combo">
+            <label className="cfg-fld-label" title="杀招联动类型 comboType：同流派连出时额外触发的类型">
+              杀招联动类型
+            </label>
+            <select
+              className="cfg-input"
+              value={e.comboType ?? ''}
+              onChange={(ev) =>
+                setEffect(i, { comboType: (ev.target.value || undefined) as EffectType | undefined })
+              }
+            >
+              <option value="">（无联动）</option>
+              {EFFECT_TYPE_OPTS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="cfg-fld cfg-fld-combo">
+            <label className="cfg-fld-label" title="杀招联动数值 comboValue：联动时触发的数值">
+              联动数值
+            </label>
+            <input
+              className="cfg-input cfg-num"
+              type="number"
+              placeholder="如 3"
+              value={e.comboValue ?? ''}
+              onChange={(ev) => setEffect(i, { comboValue: numOrUndef(ev.target.value) })}
+            />
+          </div>
+          <button className="cfg-del" title="删除该效果" onClick={() => remove(i)}>
+            ✕ 删除
+          </button>
+        </div>
+        );
+      })}
+      <button className="cfg-btn cfg-btn-sm" onClick={add}>
+        ＋ 加效果
+      </button>
+      {!hideEncoded && (
+        <div className="cfg-encoded">
+          <span className="cfg-encoded-label">编码结果（参考）：</span>
+          <code>{encodeEffects(effects)}</code>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// 描述 + 效果 的组合编辑器（卡牌主体），参考强化覆盖：
+// 上方一个描述文本框，下方复用 EffectsEditor 编辑效果，并在底部展示编码串。
+export function CardBodyEditor({
+  desc,
+  effects,
+  onDescChange,
+  onEffectsChange,
+}: {
+  desc?: string;
+  effects: CardEffect[];
+  onDescChange: (v: string | undefined) => void;
+  onEffectsChange: (v: CardEffect[]) => void;
+}) {
+  return (
+    <div className="cfg-subedit">
+      <div className="cfg-subrow cfg-subrow-inline">
+        <label className="cfg-field-label" title="描述：玩家在卡面上看到的作用说明文字">
+          描述
+        </label>
+        <textarea
+          className="cfg-input cfg-ta"
+          placeholder="如：对敌人造成 5 点伤害"
+          value={desc ?? ''}
+          onChange={(ev) => onDescChange(ev.target.value === '' ? undefined : ev.target.value)}
+        />
+      </div>
+      <EffectsEditor label="效果" value={effects} onChange={onEffectsChange} />
+    </div>
+  );
+}
+
+// 强化覆盖的结构化编辑器：含 effects / desc / cost / rank，并展示编码串
+export function UpgradeEditor({
+  value,
+  onChange,
+}: {
+  value: Partial<Card>;
+  onChange: (v: Partial<Card>) => void;
+}) {
+  const up = value ?? ({} as Partial<Card>);
+  const setField = (k: keyof Card, v: unknown) => onChange({ ...up, [k]: v });
+
+  return (
+    <div className="cfg-subedit">
+      <div className="cfg-subrow cfg-subrow-inline">
+        <label className="cfg-field-label" title="描述：强化后卡面展示的作用说明">描述</label>
+        <input
+          className="cfg-input"
+          type="text"
+          placeholder="强化后展示的说明（留空=沿用原描述）"
+          value={up.desc ?? ''}
+          onChange={(ev) => setField('desc', ev.target.value === '' ? undefined : ev.target.value)}
+        />
+      </div>
+      <div className="cfg-subrow cfg-subrow-inline">
+        <label className="cfg-field-label" title="真元消耗 cost：打出此蛊需要消耗的真元，留空=不变">
+          真元消耗
+        </label>
+        <input
+          className="cfg-input cfg-num cfg-num-upgrade"
+          type="number"
+          placeholder="留空=不变"
+          value={up.cost ?? ''}
+          onChange={(ev) => setField('cost', numOrUndef(ev.target.value))}
+        />
+        <label className="cfg-field-label" title="转数 rank：强化后的品质/阶位，留空=不变">转数</label>
+        <input
+          className="cfg-input cfg-num cfg-num-upgrade"
+          type="number"
+          placeholder="留空=不变"
+          value={up.rank ?? ''}
+          onChange={(ev) => setField('rank', numOrUndef(ev.target.value))}
+        />
+      </div>
+      <EffectsEditor
+        label="强化效果（覆盖 effects）"
+        hideEncoded
+        hideHelp
+        value={up.effects ?? []}
+        onChange={(v) => setField('effects', v.length ? v : undefined)}
+      />
+      <div className="cfg-encoded">
+        <span className="cfg-encoded-label">编码结果（参考）：</span>
+        <code>{encodeUpgrade(up)}</code>
+      </div>
+    </div>
+  );
+}

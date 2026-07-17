@@ -20,7 +20,7 @@ function mkCard(school: Card['school'], effects: Card['effects'], cost = 0): Car
     name: '测试蛊',
     rank: 1 as Card['rank'],
     school,
-    rarity: 'common',
+    rarity: 'rare',
     cost,
     desc: '',
     effects,
@@ -47,7 +47,7 @@ function mkPlayer(relics: Relic[]): Player {
 }
 
 function relic(partial: Partial<Relic> & Pick<Relic, 'id' | 'name' | 'trigger'>): Relic {
-  return { desc: '', rarity: 'common', ...partial } as Relic;
+  return { desc: '', rarity: 'rare', ...partial } as Relic;
 }
 
 // 构造一个「已胜利」的战斗状态（包含 player，供 store 同步使用）

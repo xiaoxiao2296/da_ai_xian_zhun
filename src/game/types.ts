@@ -14,7 +14,7 @@ export type School =
 export type Rank = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 // 稀有度档位（用于 UI 配色与掉落权重）
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export type Rarity = 'rare' | 'epic' | 'legendary';
 
 // ===== 卡牌效果 =====
 export type EffectType =
@@ -22,7 +22,8 @@ export type EffectType =
   | 'defend'      // 获得真气护盾
   | 'draw'        // 抽牌
   | 'buff'        // 自身增益（攻击力/真元等）
-  | 'debuff'      // 给敌人上减益（毒）
+  | 'gainEnergy'  // 直接获得真元（不增加攻击）
+  | 'poison'      // 上中毒（毒）
   | 'weaken'      // 给敌人上【虚弱】：其造成伤害降低
   | 'vulnerable'  // 给敌人上【易伤】：其受到的伤害提高
   | 'heal';       // 回血
@@ -73,7 +74,7 @@ export interface CardDef extends Omit<Card, 'id' | 'upgraded'> {
 }
 
 // ===== 敌人 =====
-export type IntentType = 'attack' | 'defend' | 'buff' | 'debuff' | 'charge';
+export type IntentType = 'attack' | 'defend' | 'buff' | 'poison' | 'attackDown' | 'charge';
 
 export interface EnemyIntent {
   type: IntentType;
@@ -121,10 +122,7 @@ export interface Relic {
   hpBonus?: number;
   blockOnTurn?: number;
   healOnWin?: number;     // 每场战斗胜利回复生命
-  isImmortal?: boolean; // 仙蛊类至宝（唯一）
-  rarity: Rarity;        // 至宝稀有度
-  maxRarity?: Rarity;    // 最高可锻造至该稀有度（缺省则不可锻造）
-  forgeCost?: number;    // 锻造所需元石（基础值）
+  rarity: Rarity;        // 至宝稀有度（固定，不可锻造）
   school?: School;       // 流派专属（缺省则为通用至宝）
   category?: '通用' | '流派专属'; // 分类标签
   // 流派专属效果

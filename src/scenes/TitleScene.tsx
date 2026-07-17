@@ -2,10 +2,11 @@ import { useGame } from '../store/gameStore';
 
 interface Props {
   onOpenCompendium: () => void;
+  onOpenConfig: () => void;
 }
 
 // 江湖水墨风开始主界面
-export default function TitleScene({ onOpenCompendium }: Props) {
+export default function TitleScene({ onOpenCompendium, onOpenConfig }: Props) {
   const startGame = useGame((s) => s.startGame);
   const restart = useGame((s) => s.restart);
   const scene = useGame((s) => s.scene);
@@ -47,6 +48,10 @@ export default function TitleScene({ onOpenCompendium }: Props) {
           </button>
           <button className="title-btn title-btn-secondary" onClick={onOpenCompendium}>
             <span className="title-btn-text">蛊虫·至宝 图鉴</span>
+            <span className="title-btn-edge" />
+          </button>
+          <button className="title-btn title-btn-secondary" onClick={onOpenConfig}>
+            <span className="title-btn-text">⚙ 配置工具</span>
             <span className="title-btn-edge" />
           </button>
         </div>

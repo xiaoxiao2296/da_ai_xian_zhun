@@ -326,6 +326,11 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
     case 'draw':
       drawCards(state, e.amount || 1);
       break;
+    case 'gainEnergy': {
+      // 直接获得真元，不增加攻击（天机蛊/化劫蛊/通玄蛊/春秋蝉等「真元+X」用）
+      p.energy += e.value || 0;
+      break;
+    }
     case 'buff':
       // 势蛊（power 类型）攻击增益为「本场常驻」，其余为「本回合」（回合清零）
       if (card.cardType === 'power') {
@@ -333,9 +338,8 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
       } else {
         p.attackBuff += e.value || 0;
       }
-      p.energy += e.value || 0; // 天机蛊等同时加真元
       break;
-    case 'debuff':
+    case 'poison':
       en.debuffs = en.debuffs || {};
       en.debuffs.poison = (en.debuffs.poison || 0) + (e.value || 0);
       break;
@@ -488,19 +492,20 @@ function enemyAct(state: CombatState): void {
     case 'defend':
       en.block += intent.value || 0;
       break;
-    case 'debuff':
-      // 意图描述含「攻击」→ 削弱玩家本场攻击；否则 → 使玩家中毒
-    if (/攻击/.test(intent.desc)) {
+    case 'poison': {
+      // 使玩家中毒（每回合掉血，逐回合递减，与玩家给敌人的毒一致）
+      state.player.debuffs = state.player.debuffs || {};
+      state.player.debuffs.poison = (state.player.debuffs.poison || 0) + (intent.value || 0);
+      state.log.push(`${en.name} 使你中毒 ${intent.value}`);
+      break;
+    }
+    case 'attackDown': {
       // 诅咒：降低玩家攻击，下回合生效，逐回合递减（与中毒一致）
       state.player.debuffs = state.player.debuffs || {};
       state.player.debuffs.attackDown = (state.player.debuffs.attackDown || 0) + (intent.value || 0);
       state.log.push(`${en.name} 诅咒：你攻击 -${intent.value}`);
-    } else {
-        state.player.debuffs = state.player.debuffs || {};
-        state.player.debuffs.poison = (state.player.debuffs.poison || 0) + (intent.value || 0);
-        state.log.push(`${en.name} 使你中毒 ${intent.value}`);
-      }
       break;
+    }
     case 'buff':
       break;
   }

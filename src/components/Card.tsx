@@ -10,8 +10,6 @@ const ART_MAP: Record<string, string> = {
 };
 
 const RARITY_COLOR: Record<string, string> = {
-  common: '#ddd8cb',
-  uncommon: '#5fcf6a',
   rare: '#5aa9ff',
   epic: '#c77dff',
   legendary: '#ffb43d',
@@ -101,7 +99,7 @@ export default function CardView({
   const descText = hpThreshold != null ? card.desc.replace('{{HP}}', String(hpThreshold)) : card.desc;
   return (
     <div
-      className={`card ink-card ${disabled ? 'card-disabled' : ''} ${selected ? 'card-selected' : ''} ${immortal ? 'card-immortal' : ''} ${exhaust ? 'card-exhaust' : ''} ${retain ? 'card-retain' : ''}`}
+      className={`card ink-card ${disabled ? 'card-disabled' : ''} ${selected ? 'card-selected' : ''} ${card.rarity === 'legendary' ? 'card-immortal' : ''} ${exhaust ? 'card-exhaust' : ''} ${retain ? 'card-retain' : ''}`}
       style={{ borderColor: color, boxShadow: `0 0 10px ${color}55` }}
       onClick={onClick}
     >

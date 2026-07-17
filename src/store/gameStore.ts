@@ -10,11 +10,11 @@ import {
 } from '../game/combat';
 import { generateMap } from '../game/map';
 import { playSfx } from '../audio/sfx';
-import { STARTER_DECK, REWARD_POOL, IMMORTAL_POOL } from '../data/cards';
+import { STARTER_DECK, getRewardPool, getImmortalPool } from '../data/cards';
 import { RELIC_DEFS } from '../data/relics';
 import { EVENT_DEFS } from '../data/events';
 
-export type Scene = 'title' | 'map' | 'battle' | 'reward' | 'event' | 'shop' | 'rest' | 'result';
+export type Scene = 'title' | 'map' | 'battle' | 'reward' | 'event' | 'shop' | 'rest' | 'result' | 'config';
 
 interface GameStore {
   scene: Scene;
@@ -45,7 +45,6 @@ interface GameStore {
   sellCard: (card: Card) => void;
   restHeal: () => void;
   restUpgrade: (card: Card) => void;
-  forgeRelic: (relic: Relic) => { ok: boolean; msg: string; fail?: boolean; upgradedRelic?: Relic };
   leaveNode: () => void;
   nextChapter: () => void;
   enterHidden: () => void; // 进入隐藏秘境（第 4 层）
@@ -247,7 +246,7 @@ export const useGame = create<GameStore>((set, get) => ({
     }
     if (res.addCard) {
       const defId = res.addCard === 'random'
-        ? REWARD_POOL[Math.floor(Math.random() * REWARD_POOL.length)]
+        ? getRewardPool()[Math.floor(Math.random() * getRewardPool().length)]
         : res.addCard;
       addCard = instantiateCard(defId);
       newPlayer.deck = [...newPlayer.deck, addCard];
@@ -334,41 +333,6 @@ export const useGame = create<GameStore>((set, get) => ({
     advanceAfterNode(set, get, get().currentNode);
   },
 
-  forgeRelic: (relic) => {
-    const { player } = get();
-    // 检查是否可锻造
-    if (!relic.maxRarity || !relic.forgeCost) return { ok: false, msg: '该至宝无法锻造升级。' };
-    if (relic.rarity === relic.maxRarity) return { ok: false, msg: '已达最高稀有度。' };
-    if (player.yuanStone < relic.forgeCost) return { ok: false, msg: `元石不足，需要 ${relic.forgeCost} 元石。` };
-    
-    // 消耗元石
-    const newYuanStone = player.yuanStone - relic.forgeCost;
-    
-    // 根据当前稀有度计算成功率
-    const successRate = forgeSuccessRate(relic.rarity);
-    const success = Math.random() < successRate;
-    
-    if (!success) {
-      // 失败：只扣元石，至宝不变
-      set({ player: { ...player, yuanStone: newYuanStone } });
-      return { ok: false, msg: `锻造失败！${relic.name} 完好无损。`, fail: true };
-    }
-    
-    // 成功：升级稀有度并增强效果
-    const nextRarity = rarityUpgrade(relic.rarity);
-    const upgraded = upgradeRelic(relic, nextRarity);
-    set({
-      player: {
-        ...player,
-        yuanStone: newYuanStone,
-        relics: player.relics.map((r) => (r.id === relic.id ? upgraded : r)),
-        maxHp: player.maxHp + (upgraded.hpBonus || 0) - (relic.hpBonus || 0),
-        hp: Math.min(player.maxHp + (upgraded.hpBonus || 0) - (relic.hpBonus || 0), player.hp + (upgraded.hpBonus || 0) - (relic.hpBonus || 0)),
-      },
-    });
-    return { ok: true, msg: `锻造成功！${relic.name} 已升为 ${rarityLabel(nextRarity)}。`, upgradedRelic: upgraded };
-  },
-
   leaveNode: () => {
     advanceAfterNode(set, get, get().currentNode);
   },
@@ -439,7 +403,7 @@ function pickRewardCards(n: number, immortalTaken: string[], allowImmortal: bool
   const used = new Set<string>();
   // 小概率给仙蛊（精英/BOSS）
   if (allowImmortal && Math.random() < 0.4) {
-    const avail = IMMORTAL_POOL.filter((id) => !immortalTaken.includes(id));
+    const avail = getImmortalPool().filter((id) => !immortalTaken.includes(id));
     if (avail.length) {
       const id = avail[Math.floor(Math.random() * avail.length)];
       cards.push(instantiateCard(id));
@@ -447,7 +411,7 @@ function pickRewardCards(n: number, immortalTaken: string[], allowImmortal: bool
     }
   }
   while (cards.length < n) {
-    const id = REWARD_POOL[Math.floor(Math.random() * REWARD_POOL.length)];
+    const id = getRewardPool()[Math.floor(Math.random() * getRewardPool().length)];
     if (used.has(id)) continue;
     used.add(id);
     cards.push(instantiateCard(id));
@@ -456,97 +420,14 @@ function pickRewardCards(n: number, immortalTaken: string[], allowImmortal: bool
 }
 
 function cardRankPrice(card: Card): number {
-  const map: Record<string, number> = { common: 25, uncommon: 40, rare: 60, epic: 90, legendary: 150 };
+  const map: Record<string, number> = { rare: 40, epic: 70, legendary: 120 };
   return map[card.rarity] || 40;
 }
 
 // 卖蛊虫回收价（低于买入价）
 function cardSellPrice(card: Card): number {
-  const base: Record<string, number> = { common: 12, uncommon: 20, rare: 30, epic: 45, legendary: 70 };
+  const base: Record<string, number> = { rare: 20, epic: 35, legendary: 60 };
   return Math.max(5, (base[card.rarity] || 20) + (card.rank - 1) * 2);
-}
-
-// ===== 至宝锻造 =====
-
-// 稀有度升级链
-const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
-
-// 稀有度标签
-export function rarityLabel(r: Rarity): string {
-  const map: Record<string, string> = { common: '凡', uncommon: '异', rare: '珍', epic: '极', legendary: '仙' };
-  return map[r] || r;
-}
-
-// 稀有度升级：返回下一级
-function rarityUpgrade(r: Rarity): Rarity {
-  const idx = RARITY_ORDER.indexOf(r);
-  if (idx < 0 || idx >= RARITY_ORDER.length - 1) return r;
-  return RARITY_ORDER[idx + 1];
-}
-
-// 锻造成功率：稀有度越高越容易失败
-function forgeSuccessRate(r: Rarity): number {
-  const map: Record<string, number> = { common: 0.80, uncommon: 0.65, rare: 0.50, epic: 0.30, legendary: 0 };
-  return map[r] || 0.5;
-}
-
-// 升级至宝：稀有度升一级，效果增强
-function upgradeRelic(relic: Relic, nextRarity: Rarity): Relic {
-  const multiplier = rarityForgeMultiplier(nextRarity);
-  const upgraded: Relic = {
-    ...relic,
-    rarity: nextRarity,
-    name: relic.name.replace(/^\[.*\]\s*/, ''),
-  };
-  
-  // 按稀有度等级加前缀
-  const prefixMap: Record<string, string> = { common: '', uncommon: '[异] ', rare: '[珍] ', epic: '[极] ', legendary: '[仙] ' };
-  upgraded.name = (prefixMap[nextRarity] || '') + upgraded.name;
-  
-  // 增强数值
-  if (relic.energyBonus) upgraded.energyBonus = Math.round(relic.energyBonus * multiplier);
-  if (relic.drawBonus) upgraded.drawBonus = Math.round(relic.drawBonus * multiplier);
-  if (relic.hpBonus) upgraded.hpBonus = Math.round(relic.hpBonus * multiplier);
-  if (relic.blockOnTurn) upgraded.blockOnTurn = Math.round(relic.blockOnTurn * multiplier);
-  if (relic.healOnWin) upgraded.healOnWin = Math.round(relic.healOnWin * multiplier);
-  if (relic.schoolDamageOnPlay) upgraded.schoolDamageOnPlay = Math.round(relic.schoolDamageOnPlay * multiplier);
-  if (relic.schoolAttackBonus) upgraded.schoolAttackBonus = Math.round(relic.schoolAttackBonus * multiplier);
-  if (relic.schoolDefendBonus) upgraded.schoolDefendBonus = Math.round(relic.schoolDefendBonus * multiplier);
-  if (relic.schoolDrawBonus) upgraded.schoolDrawBonus = Math.round(relic.schoolDrawBonus * multiplier);
-  if (relic.schoolEnergyDiscount) upgraded.schoolEnergyDiscount = Math.round(relic.schoolEnergyDiscount * multiplier);
-  if (relic.schoolHealOnPlay) upgraded.schoolHealOnPlay = Math.round(relic.schoolHealOnPlay * multiplier);
-  if (relic.schoolBlockOnCombo) upgraded.schoolBlockOnCombo = Math.round(relic.schoolBlockOnCombo * multiplier);
-  
-  // 更新描述
-  upgraded.desc = buildRelicDesc(upgraded);
-  
-  return upgraded;
-}
-
-// 锻造倍率：根据目标稀有度
-function rarityForgeMultiplier(r: Rarity): number {
-  const map: Record<string, number> = { common: 1, uncommon: 1.4, rare: 1.8, epic: 2.4, legendary: 3.2 };
-  return map[r] || 1;
-}
-
-// 根据升级后至宝生成描述
-function buildRelicDesc(relic: Relic): string {
-  const parts: string[] = [];
-  if (relic.energyBonus) parts.push(`真元 +${relic.energyBonus}`);
-  if (relic.drawBonus) parts.push(`多抽 ${relic.drawBonus} 张牌`);
-  if (relic.hpBonus) parts.push(`生命上限 +${relic.hpBonus}`);
-  if (relic.blockOnTurn) parts.push(`每回合 +${relic.blockOnTurn} 真气`);
-  if (relic.healOnWin) parts.push(`胜利回复 ${relic.healOnWin} 点生命`);
-  if (relic.schoolDamageOnPlay) parts.push(`${relic.school || ''}蛊虫打出 +${relic.schoolDamageOnPlay} 伤`);
-  if (relic.schoolAttackBonus) parts.push(`${relic.school || ''}蛊虫伤害 +${relic.schoolAttackBonus}%`);
-  if (relic.schoolDefendBonus) parts.push(`${relic.school || ''}蛊虫护盾 +${relic.schoolDefendBonus}%`);
-  if (relic.schoolDrawBonus) parts.push(`${relic.school || ''}蛊虫打出抽 ${relic.schoolDrawBonus} 张`);
-  if (relic.schoolEnergyDiscount) parts.push(`${relic.school || ''}蛊虫真元 -${relic.schoolEnergyDiscount}`);
-  if (relic.schoolHealOnPlay) parts.push(`${relic.school || ''}蛊虫打出回复 ${relic.schoolHealOnPlay} 血`);
-  if (relic.schoolBlockOnCombo) parts.push(`${relic.school || ''}杀招联动 +${relic.schoolBlockOnCombo} 真气`);
-  const triggerMap: Record<string, string> = { combatStart: '每场战斗首回合', turnStart: '每回合开始时', passive: '常驻' };
-  const trigger = triggerMap[relic.trigger] || '';
-  return parts.length ? `${trigger ? trigger + '，' : ''}${parts.join('，')}。` : relic.desc;
 }
 
 // 节点处理完毕后：回到地图，或章节通关（boss 后），或死亡

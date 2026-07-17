@@ -11,6 +11,7 @@ import InkBackground from './components/InkBackground';
 import BgmToggle from './components/BgmToggle';
 import CollectionPanel from './components/CollectionPanel';
 import TitleScene from './scenes/TitleScene';
+import ConfigScene from './scenes/ConfigScene';
 
 export default function App() {
   const scene = useGame((s) => s.scene);
@@ -21,7 +22,10 @@ export default function App() {
       <InkBackground />
       <BgmToggle />
       {scene === 'title' && (
-        <TitleScene onOpenCompendium={() => setShowCompendium(true)} />
+        <TitleScene
+          onOpenCompendium={() => setShowCompendium(true)}
+          onOpenConfig={() => useGame.setState({ scene: 'config' })}
+        />
       )}
       {scene === 'map' && <MapScene />}
       {scene === 'battle' && <BattleScene />}
@@ -30,6 +34,9 @@ export default function App() {
       {scene === 'shop' && <ShopScene />}
       {scene === 'rest' && <RestScene />}
       {scene === 'result' && <ResultScene />}
+      {scene === 'config' && (
+        <ConfigScene onClose={() => useGame.setState({ scene: 'title' })} />
+      )}
       {showCompendium && <CollectionPanel onClose={() => setShowCompendium(false)} />}
     </div>
   );
