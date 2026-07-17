@@ -1,6 +1,7 @@
 import type { Card, CardDef, Enemy, EnemyDef, Player } from './types';
 import { CARD_DEFS } from '../data/cards';
 import { ENEMY_DEFS } from '../data/enemies';
+import { SETTINGS } from '../data/settings';
 
 // ===== 工具 =====
 let _uid = 0;
@@ -200,7 +201,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1): Co
 
   state.player.energy = state.player.baseEnergy + combatStartEnergy + perTurnEnergy;
   state.player.block += turnStartBlock;
-  drawCards(state, 5 + combatStartDraw + turnStartDraw);
+  drawCards(state, SETTINGS.drawPerTurn + combatStartDraw + turnStartDraw);
 
   // 敌人首意图
   return state;
@@ -455,7 +456,7 @@ export function endTurn(state: CombatState): void {
     else state.discardPile.push(c);
   }
   state.hand = retained;
-  drawCards(state, 5 + turnDraw);
+  drawCards(state, SETTINGS.drawPerTurn + turnDraw);
 }
 
 function enemyAct(state: CombatState): void {

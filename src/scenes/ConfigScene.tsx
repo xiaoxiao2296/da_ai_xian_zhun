@@ -17,11 +17,18 @@ import {
   relicsToCsv,
   currentCards,
   currentRelics,
+  applySettingsCsv,
+  settingsToCsv,
+  currentSettings,
 } from '../data/configLoader';
+import type { GameSettings } from '../data/settings';
+import { DEFAULT_SETTINGS } from '../data/settings';
+import { CARD_DEFS } from '../data/cards';
+import { RELIC_DEFS } from '../data/relics';
 import type { CardDef, Relic } from '../game/types';
 import '../styles/config.css';
 
-type Tab = 'card' | 'relic';
+type Tab = 'card' | 'relic' | 'settings';
 
 // 单个蛊虫的卡片式编辑面板：表头(名称/ID/删除) + 基础字段网格 + 描述效果 + 强化覆盖。
 // 相比横向宽表，整张蛊虫在一个面板内纵向展开，配置更直观。
@@ -179,7 +186,18 @@ export default function ConfigScene({ onClose }: Props) {
   const [tab, setTab] = useState<Tab>('card');
   const [cards, setCards] = useState<CardDef[]>(() => currentCards());
   const [relics, setRelics] = useState<Relic[]>(() => currentRelics());
+  const [settings, setSettings] = useState<GameSettings>(() => currentSettings());
   const [msg, setMsg] = useState('');
+
+  // 卡牌/至宝下拉选项（供初始牌组/初始至宝选择器使用）
+  const cardOptions = Object.values(CARD_DEFS).map((c) => ({
+    value: c.defId,
+    label: `${c.name} (${c.defId})`,
+  }));
+  const relicOptions = Object.values(RELIC_DEFS).map((r) => ({
+    value: r.id,
+    label: `${r.name} (${r.id})`,
+  }));
 
   // 蛊虫目录（TOC）：左侧快速跳转 + 流派分组
   const [tocQuery, setTocQuery] = useState('');
@@ -298,7 +316,8 @@ export default function ConfigScene({ onClose }: Props) {
     try {
       applyCardsCsv(cardsToCsv(cards));
       applyRelicsCsv(relicsToCsv(relics));
-      setMsg('✅ 已应用到当前游戏（仅本次运行生效）。如需永久保存，请点「导出 cards.csv / relics.csv」，并覆盖到项目 public/data/ 目录下的同名文件。');
+      applySettingsCsv(settingsToCsv(settings));
+      setMsg('✅ 已应用到当前游戏（仅本次运行生效）。如需永久保存，请点对应「导出 *.csv」，并覆盖到项目 public/data/ 目录下的同名文件。');
     } catch (e) {
       setMsg('❌ 应用失败：' + (e as Error).message);
     }
@@ -340,6 +359,7 @@ export default function ConfigScene({ onClose }: Props) {
 
   const exportCards = () => saveFile('cards.csv', cardsToCsv(cards));
   const exportRelics = () => saveFile('relics.csv', relicsToCsv(relics));
+  const exportSettings = () => saveFile('settings.csv', settingsToCsv(settings));
 
   const renderCell = (field: FieldDef, row: Record<string, unknown>, i: number) => {
     const key = field.key;
@@ -435,12 +455,16 @@ export default function ConfigScene({ onClose }: Props) {
               <button className={tab === 'relic' ? 'cfg-tab active' : 'cfg-tab'} onClick={() => setTab('relic')}>
                 至宝（遗物）
               </button>
+              <button className={tab === 'settings' ? 'cfg-tab active' : 'cfg-tab'} onClick={() => setTab('settings')}>
+                设置（初始）
+              </button>
             </div>
-            <div className="cfg-actions">
+              <div className="cfg-actions">
               <button className="cfg-btn" onClick={addRow}>＋ 新增</button>
               <button className="cfg-btn cfg-btn-primary" onClick={applyLive}>应用</button>
               <button className="cfg-btn" onClick={exportCards}>导出 cards.csv</button>
               <button className="cfg-btn" onClick={exportRelics}>导出 relics.csv</button>
+              <button className="cfg-btn" onClick={exportSettings}>导出 settings.csv</button>
               <button className="cfg-btn cfg-btn-ghost" onClick={onClose}>返回</button>
             </div>
           </div>
@@ -552,6 +576,101 @@ export default function ConfigScene({ onClose }: Props) {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {tab === 'settings' && (
+          <div className="cfg-settings">
+            <p className="cfg-set-tip">
+              以下为「新游戏」的初始配置：初始牌组、初始至宝、每回合抽牌数量。修改后点「应用」即时生效（仅本次运行），或点「导出 settings.csv」持久化。
+            </p>
+
+            <div className="cfg-set-sec">
+              <div className="cfg-set-sec-title">初始牌组（{settings.startingDeck.length} 张）</div>
+              <div className="cfg-set-list">
+                {settings.startingDeck.map((id, i) => (
+                  <div className="cfg-set-row" key={i}>
+                    <select
+                      className="cfg-input"
+                      value={id}
+                      onChange={(e) => {
+                        const next = [...settings.startingDeck];
+                        next[i] = e.target.value;
+                        setSettings({ ...settings, startingDeck: next });
+                      }}
+                    >
+                      {cardOptions.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                    <button
+                      className="cfg-del"
+                      title="移除该张"
+                      onClick={() =>
+                        setSettings({ ...settings, startingDeck: settings.startingDeck.filter((_, j) => j !== i) })
+                      }
+                    >✕</button>
+                  </div>
+                ))}
+                {settings.startingDeck.length === 0 && <div className="cfg-set-empty">（空：新游戏将无牌可抽）</div>}
+              </div>
+              <button
+                className="cfg-btn cfg-btn-sm"
+                onClick={() =>
+                  setSettings({ ...settings, startingDeck: [...settings.startingDeck, cardOptions[0]?.value ?? ''] })
+                }
+              >＋ 添加卡牌</button>
+            </div>
+
+            <div className="cfg-set-sec">
+              <div className="cfg-set-sec-title">初始至宝（{settings.startingRelics.length} 个）</div>
+              <div className="cfg-set-list">
+                {settings.startingRelics.map((id, i) => (
+                  <div className="cfg-set-row" key={i}>
+                    <select
+                      className="cfg-input"
+                      value={id}
+                      onChange={(e) => {
+                        const next = [...settings.startingRelics];
+                        next[i] = e.target.value;
+                        setSettings({ ...settings, startingRelics: next });
+                      }}
+                    >
+                      {relicOptions.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                    <button
+                      className="cfg-del"
+                      title="移除该至宝"
+                      onClick={() =>
+                        setSettings({ ...settings, startingRelics: settings.startingRelics.filter((_, j) => j !== i) })
+                      }
+                    >✕</button>
+                  </div>
+                ))}
+                {settings.startingRelics.length === 0 && <div className="cfg-set-empty">（空：新游戏无初始至宝）</div>}
+              </div>
+              <button
+                className="cfg-btn cfg-btn-sm"
+                onClick={() =>
+                  setSettings({ ...settings, startingRelics: [...settings.startingRelics, relicOptions[0]?.value ?? ''] })
+                }
+              >＋ 添加至宝</button>
+            </div>
+
+            <div className="cfg-set-sec">
+              <div className="cfg-set-sec-title">每回合抽牌数量</div>
+              <input
+                type="number"
+                className="cfg-input cfg-num"
+                min={1}
+                max={10}
+                value={settings.drawPerTurn}
+                onChange={(e) => setSettings({ ...settings, drawPerTurn: Number(e.target.value) || DEFAULT_SETTINGS.drawPerTurn })}
+              />
+              <span className="cfg-set-hint">含战斗起手抽牌；流派至宝的额外抽牌会在其基础上叠加。</span>
+            </div>
           </div>
         )}
 

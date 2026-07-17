@@ -17,6 +17,7 @@ import {
   encodePlayCondition,
   parsePlayCondition,
 } from './csv';
+import { applySettingsCsv, settingsToCsv, applySettings, SETTINGS, DEFAULT_SETTINGS, GameSettings } from './settings';
 
 let pass = 0;
 let fail = 0;
@@ -83,6 +84,28 @@ function finish() {
     relicMissing.size === 0,
     `所有至宝字段都能在配置工具中编辑（缺失: ${[...relicMissing].join(', ') || '无'}）`,
   );
+}
+
+// 4) 设置（初始牌组 / 初始至宝 / 每回合抽牌数）CSV 往返
+{
+  const sample: GameSettings = {
+    startingDeck: ['tie_gu', 'fan_tie', 'chun_qiu_chan'],
+    startingRelics: ['qing_luo'],
+    drawPerTurn: 6,
+  };
+  const csv = settingsToCsv(sample);
+  applySettingsCsv(csv);
+  assert(
+    SETTINGS.startingDeck.join(',') === 'tie_gu,fan_tie,chun_qiu_chan',
+    `设置：初始牌组经 CSV 往返后保留（实际 ${SETTINGS.startingDeck.join(',')}）`,
+  );
+  assert(
+    SETTINGS.startingRelics.join(',') === 'qing_luo',
+    '设置：初始至宝经 CSV 往返后保留',
+  );
+  assert(SETTINGS.drawPerTurn === 6, `设置：每回合抽牌数经 CSV 往返后为 6（实际 ${SETTINGS.drawPerTurn}）`);
+  // 复位，避免影响其它用例 / 后续运行
+  applySettings(DEFAULT_SETTINGS);
 }
 
 finish();

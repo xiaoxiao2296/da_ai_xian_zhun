@@ -18,18 +18,21 @@ import {
   CARD_FIELDS,
   RELIC_FIELDS,
 } from './csv';
+import { applySettingsCsv, settingsToCsv, currentSettings } from './settings';
 import type { CardDef, Relic } from '../game/types';
 
 // 兼容 Node（genConfig 脚本）与浏览器：BASE_URL 仅浏览器存在
 const BASE = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 const CARD_URL = `${BASE}data/cards.csv`;
 const RELIC_URL = `${BASE}data/relics.csv`;
+const SETTINGS_URL = `${BASE}data/settings.csv`;
 
 // 打包内置的 CSV（始终可用）：作为 dev/生产环境未正确托管 public/data 时的回退源。
 // dev 下编辑 public/data/*.csv，Vite 会通过 HMR 重新加载这些 ?raw 模块（整页刷新），
 // 从而让改动即时生效，无需手动重启服务。
 import cardsCsvBundled from '../../public/data/cards.csv?raw';
 import relicsCsvBundled from '../../public/data/relics.csv?raw';
+import settingsCsvBundled from '../../public/data/settings.csv?raw';
 
 async function safeFetch(url: string): Promise<string | null> {
   try {
@@ -51,11 +54,17 @@ async function safeFetch(url: string): Promise<string | null> {
 // 回退到打包的 CSV 资源，保证配置工具/游戏始终能读到最新编辑结果。
 export async function loadConfigFromFiles(): Promise<void> {
   try {
-    const [c, r] = await Promise.all([safeFetch(CARD_URL), safeFetch(RELIC_URL)]);
+    const [c, r, s] = await Promise.all([
+      safeFetch(CARD_URL),
+      safeFetch(RELIC_URL),
+      safeFetch(SETTINGS_URL),
+    ]);
     if (c != null) applyCardsCsv(c);
     else if (cardsCsvBundled) applyCardsCsv(cardsCsvBundled);
     if (r != null) applyRelicsCsv(r);
     else if (relicsCsvBundled) applyRelicsCsv(relicsCsvBundled);
+    if (s != null) applySettingsCsv(s);
+    else if (settingsCsvBundled) applySettingsCsv(settingsCsvBundled);
   } catch (e) {
     console.warn('[config] 加载外部配置失败，使用内置默认：', e);
   }
@@ -111,3 +120,6 @@ export function currentCards(): CardDef[] {
 export function currentRelics(): Relic[] {
   return Object.values(RELIC_DEFS).map((d) => ({ ...d }));
 }
+
+// 设置（初始牌组 / 初始至宝 / 每回合抽牌数）
+export { applySettingsCsv, settingsToCsv, currentSettings } from './settings';

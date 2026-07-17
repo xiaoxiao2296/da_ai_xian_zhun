@@ -43,7 +43,7 @@ export default function TitleScene({ onOpenCompendium, onOpenConfig }: Props) {
 
         <div className="title-actions">
           <button className="title-btn title-btn-primary" onClick={startGame}>
-            <span className="title-btn-text">皮皮蝉，我们走</span>
+            <span className="title-btn-text">春秋蝉鸣 少年归</span>
             <span className="title-btn-edge" />
           </button>
           <button className="title-btn title-btn-secondary" onClick={onOpenCompendium}>

@@ -10,9 +10,10 @@ import {
 } from '../game/combat';
 import { generateMap } from '../game/map';
 import { playSfx } from '../audio/sfx';
-import { STARTER_DECK, getRewardPool, getImmortalPool } from '../data/cards';
+import { getRewardPool, getImmortalPool, CARD_DEFS } from '../data/cards';
 import { RELIC_DEFS } from '../data/relics';
 import { EVENT_DEFS } from '../data/events';
+import { SETTINGS } from '../data/settings';
 
 export type Scene = 'title' | 'map' | 'battle' | 'reward' | 'event' | 'shop' | 'rest' | 'result' | 'config';
 
@@ -68,9 +69,28 @@ const CHAPTER_BOSSES: Record<number, string[]> = {
 };
 
 function makeInitialPlayer(): Player {
-  const deck = STARTER_DECK.map((id) => instantiateCard(id));
-  // 开局直接获得仙蛊【春秋蝉】
-  deck.push(instantiateCard('chun_qiu_chan'));
+  const cardIds = new Set(Object.keys(CARD_DEFS));
+  const deck = SETTINGS.startingDeck
+    .filter((id) => {
+      if (!cardIds.has(id)) {
+        console.warn(`[settings] 初始牌组含未知卡牌 defId: ${id}，已忽略`);
+        return false;
+      }
+      return true;
+    })
+    .map((id) => instantiateCard(id));
+
+  const relics = SETTINGS.startingRelics
+    .filter((id) => {
+      if (!RELIC_DEFS[id]) {
+        console.warn(`[settings] 初始至宝含未知 id: ${id}，已忽略`);
+        return false;
+      }
+      return true;
+    })
+    .map((id) => RELIC_DEFS[id]);
+
+  // 初始牌组里的仙蛊直接计入唯一性约束，避免后续奖励重复发放
   return {
     maxHp: 75,
     hp: 75,
@@ -79,7 +99,7 @@ function makeInitialPlayer(): Player {
     baseEnergy: 3,
     yuanStone: 30,
     deck,
-    relics: [],
+    relics,
     attackBuff: 0,
   };
 }
@@ -131,11 +151,13 @@ export const useGame = create<GameStore>((set, get) => ({
   log: '',
 
   startGame: () => {
+    const player = makeInitialPlayer();
+    const immortalTaken = player.deck.filter((c) => c.isImmortal).map((c) => c.defId);
     set({
-      player: makeInitialPlayer(),
+      player,
       map: generateMap(1),
       chapter: 1,
-      immortalTaken: ['chun_qiu_chan'], // 开局已得【春秋蝉】，保证仙蛊唯一性
+      immortalTaken, // 初始牌组里的仙蛊计入唯一性约束
       relicsTaken: [],
       scene: 'map',
       combat: null,
