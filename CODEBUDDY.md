@@ -34,6 +34,7 @@
 - `enemies.ts`：`ENEMY_DEFS`，含 `maxHp` 随机区间与 `intents` 意图池（按 `intentIndex` 循环）。`isBoss`/`isElite` 影响难度与奖励。
 - `relics.ts`：`RELIC_DEFS`，至宝（被动增益），`trigger` 分 `combatStart`/`turnStart`/`passive`，数值字段如 `energyBonus`/`drawBonus`/`hpBonus`/`blockOnTurn`。流派专属至宝（仅对 `school` 匹配流派生效）还含 `schoolEnergyDiscount`/`schoolDamageOnPlay`/`schoolHealOnPlay`/`schoolDrawBonus`/`schoolAttackBonus`(攻击伤害加成%)/`schoolDefendBonus`(护盾加成%)/`schoolBlockOnCombo`(杀招联动时获真气)；这些字段由 `combat.ts` 消费，**改动至宝数据后务必同步更新测试或引擎**，避免描述与实现再次脱节。
 - `events.ts`：`EVENT_DEFS`，奇遇事件与选项结果（元石/生命/加卡/加至宝）。
+- `settings.ts`：全局初始化配置 `GameSettings`（`startingDeck` 初始牌组 / `startingRelics` 初始至宝 / `drawPerTurn` 每回合抽牌数）。模块级可变单例 `SETTINGS` 在运行时被配置工具或 `settings.csv` 覆盖；`combat.ts` 起手/回合抽牌读取 `SETTINGS.drawPerTurn`，`gameStore.ts` 的 `makeInitialPlayer` 按 `SETTINGS.startingDeck`/`startingRelics` 构建初始牌组与遗物。`applySettingsCsv`/`settingsToCsv` 提供 key,value 格式 CSV 编解码（列表值用 `;` 分隔）。
 
 新增内容（如新蛊虫、敌人）优先在此加配置，逻辑层会自动消费，无需改战斗/地图代码。
 
@@ -43,6 +44,7 @@
   - **杀招联动**：`combat.ts:169` 的 `combo = state.comboSchool === card.school`，同流派牌在本回合内连续打出时触发 `comboType/comboValue` 额外效果；`comboSchool` 在回合结束（`endTurn`）清零。
   - **难度缩放**：`chapterScale`/`chapterHpScale` 让敌人伤害随章节递增（约每章 +18% 伤、+12% 血）。
   - **伤害浮动**：`rollDamage` 做 ±15% 随机；中毒（poison）每回合 -N 且 N 递减 1。
+  - **抽牌数量**：起手与回合结束抽牌不再硬编码 5，改为读取 `SETTINGS.drawPerTurn`（由配置工具「设置」标签或 `settings.csv` 控制）。
   - 函数直接**就地修改**传入的 `CombatState`（非纯函数式不可变），调用方负责再 `set({...})` 触发渲染。
 - `map.ts`：`generateMap(chapter)` 生成分支塔图 `GameMap`（`rows: MapNode[][]`），首行 1 个战斗节点、末行 1 个 BOSS，中间按 `TYPE_WEIGHTS` 加权随机并构建有向边（`next`）。区域按 `REGIONS[(chapter-1)%5]` 循环。
 - `*.test.ts`：对应逻辑的断言脚本。
@@ -59,9 +61,14 @@
 - `src/components/`：无状态的展示型小组件（`Card` 卡面、`PlayerPortrait`/`EnemyPortrait` 立绘、`CollectionPanel` 收藏、`RelicCard`、`InkBackground` 水墨背景、`BgmToggle` 背景音乐开关）。
 
 ### 5. 图形化配置工具（修改数据后必须同步适配并自测）
-- `src/scenes/ConfigScene.tsx` + `ConfigEditors.tsx`：可视化编辑卡牌/至宝，支持「应用」（仅本次运行生效）与「导出 CSV」（覆盖 `public/data/`）。蛊虫标签页左侧有按流派分组的「目录」侧栏，可搜索并点击跳转到对应蛊虫。
-- 数据编解码在 `src/data/csv.ts`：`CARD_FIELDS`/`RELIC_FIELDS` 是字段元数据（决定工具渲染哪些输入控件）；`encodeEffects`/`encodeUpgrade`/`encodePlayCondition` 把嵌套结构（效果/强化/打出门槛）序列化为文本，对应 `decode*` 还原。`src/data/configLoader.ts` 负责运行时加载/应用/导出。
+- `src/scenes/ConfigScene.tsx` + `ConfigEditors.tsx`：可视化编辑卡牌/至宝/初始设置，支持「应用」（仅本次运行生效）与「导出 CSV」（覆盖 `public/data/`）。三个标签页：
+  - **蛊虫（卡牌）**：左侧按流派分组的「目录」侧栏，可搜索并点击跳转到对应蛊虫；右侧纵向卡片式编辑面板。
+  - **至宝（遗物）**：表格编辑，每个至宝一行。
+  - **设置（初始）**：编辑初始牌组（下拉选卡+增删）、初始至宝（下拉选至宝+增删）、每回合抽牌数（数字输入）。
+  - 标签页渲染通过**三层三元嵌套**切换：`tab === 'card' ? (蛊虫布局) : tab === 'relic' ? (至宝表格) : null`，`settings` 面板单独 `{tab === 'settings' && (...)}` 渲染在下方。修改 `Tab` 联合类型或新增标签页时，务必同步更新这两个渲染分支，避免标签内容串页。
+- 数据编解码在 `src/data/csv.ts`：`CARD_FIELDS`/`RELIC_FIELDS` 是字段元数据（决定工具渲染哪些输入控件）；`encodeEffects`/`encodeUpgrade`/`encodePlayCondition` 把嵌套结构（效果/强化/打出门槛）序列化为文本，对应 `decode*` 还原。`src/data/configLoader.ts` 负责运行时加载/应用/导出，涵盖 `cards.csv`/`relics.csv`/`settings.csv` 三份配置文件。
 - **适配铁律**：凡在 `cards.ts`/`relics.ts`/`types.ts` 新增、删除或重命名字段，必须同步更新 `csv.ts` 的 `CARD_FIELDS`/`RELIC_FIELDS`（并在 `ConfigScene` 的 `basicKeys`/`renderControl` 中处理其显示，例如对象型字段 `playCondition` 不能裸用 `String()` 否则显示 `[object Object]`），否则配置工具会与游戏实际脱节。改完务必跑 `npx tsx src/data/config.test.ts` 回归。
+- **配置工具 UI 排版测试**：每次修改 `ConfigScene.tsx` 或 `config.css` 后，需**启动开发服务器并手动切换三个标签页**，确认：①每个标签页内容独立不串页（如设置标签不出现至宝表格）；②目录搜索/跳转/scroll-spy 高亮正常；③卡片式编辑面板字段渲染正确（特别是 `playCondition` 不显示 `[object Object]`）；④设置标签中下拉选项完整（cardOptions/relicOptions 从 `CARD_DEFS`/`RELIC_DEFS` 实时获取）。
 
 ### 数据流要点（改 bug 时的心智模型）
 1. 玩家在 `MapScene` 点节点 → `selectNode` 标记访问并按 `node.type` 进入对应场景（`battle/elite/boss` 调 `startCombat` 生成 `combat`）。
@@ -69,7 +76,7 @@
 3. 奖励/事件/商铺/休整结束后统一走 `advanceAfterNode`：玩家死亡→`result(lose)`，BOSS→`result(win)`（再 `nextChapter` 生成新章地图），否则回 `map` 继续向上爬。
 
 ### 关键约束与约定
-- **不引入图片资源**（设计偏好）：美术主体用 CSS 文字图标+配色区分五域/流派，保持轻量（设计文档备注）。静态资源已统一收敛到 `public/` 下并按类别分目录：`public/audio/`（音效）、`public/backgrounds/`（背景图 duiyi/wuzu）、`public/cards/`（卡面图）、`public/portraits/`（立绘）、`public/data/`（cards.csv/relics.csv）。原先散落在 `src/assets/` 的资源已迁移至此，卡面/立绘/背景均按 `/cards/`、`/portraits/`、`/backgrounds/` 静态路径引用，音效按 `/audio/` 引用。
+- **不引入图片资源**（设计偏好）：美术主体用 CSS 文字图标+配色区分五域/流派，保持轻量（设计文档备注）。静态资源已统一收敛到 `public/` 下并按类别分目录：`public/audio/`（音效）、`public/backgrounds/`（背景图 duiyi/wuzu）、`public/cards/`（卡面图）、`public/portraits/`（立绘）、`public/data/`（cards.csv / relics.csv / settings.csv 三份运行时配置文件）。原先散落在 `src/assets/` 的资源已迁移至此，卡面/立绘/背景均按 `/cards/`、`/portraits/`、`/backgrounds/` 静态路径引用，音效按 `/audio/` 引用。
 - **环境限制**：Windows + PowerShell 下 npm 脚本被禁，所有 `npm`/`npx` 命令用 `cmd /c "..."` 执行；测试用 `npx tsx` 直跑 TS，避免引入 vitest 配置。
 - **类型检查**：`tsconfig` 启用 `strict`，但 `noUnusedLocals`/`noUnusedParameters` 关闭；`src/**/*.test.ts` 不参与构建。
 - 设计文档在 `docs/plans/2026-07-15-daai-xianzun-design.md`（机制映射与数值框架）与 `2026-07-15-daai-xianzun-implementation.md`（分步实现计划），平衡与主题映射以这两份为准。

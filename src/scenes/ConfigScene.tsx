@@ -537,7 +537,7 @@ export default function ConfigScene({ onClose }: Props) {
               ))}
             </div>
           </div>
-        ) : (
+        ) : tab === 'relic' ? (
           <div className="cfg-table-wrap">
             <table className="cfg-table">
               <thead>
@@ -577,7 +577,7 @@ export default function ConfigScene({ onClose }: Props) {
               </tbody>
             </table>
           </div>
-        )}
+        ) : null}
 
         {tab === 'settings' && (
           <div className="cfg-settings">
