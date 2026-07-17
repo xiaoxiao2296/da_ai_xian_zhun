@@ -59,8 +59,8 @@ export interface Card {
   upgraded: boolean;      // 是否已强化
   isImmortal?: boolean;   // 是否为仙蛊（唯一）
   upgrade?: Partial<Card>; // 强化后覆盖字段（数值）
-  art?: string;            // 卡面图片文件名（位于 src/assets，如 'aijiangcv.png'），缺省则使用文字卡面
-  sfx?: string;            // 音效文件名（位于 src/assets/sfx，如 'attack.mp3'），战斗中成功打出该牌时触发播放；缺省则无音效
+  art?: string;            // 卡面图片文件名（位于 public/cards，如 'aijiangcv.png'），缺省则使用文字卡面
+  sfx?: string;            // 音效文件名（位于 public/audio，如 'chun_qiu_chan.mp3'），战斗中成功打出该牌时触发播放；缺省则无音效
   exhaust?: boolean;       // 消耗：打出后移出本场（不进弃牌堆）
   retain?: boolean;        // 保留：回合结束时仍留在手牌，不进入弃牌堆
   cardType?: CardType;     // 卡牌大类（攻/术/势/蚀），缺省按有无 attack 效果推断

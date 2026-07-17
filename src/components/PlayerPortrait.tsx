@@ -1,5 +1,5 @@
-// 主角立绘：使用外部图片资源
-import portraitImg from '../assets/hero_portrait.png';
+// 主角立绘：使用外部图片资源（public/portraits/hero_portrait.png）
+const portraitImg = '/portraits/hero_portrait.png';
 
 export default function PlayerPortrait({ hit }: { hit?: boolean }) {
   return (

@@ -14,7 +14,7 @@ export default function InkBackground() {
       <div
         className="ink-bg ink-bg-title"
         style={{
-          backgroundImage: 'url(/duiyi.png)',
+          backgroundImage: 'url(/backgrounds/duiyi.png)',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
@@ -45,7 +45,7 @@ export default function InkBackground() {
       <div
         className="ink-bg ink-bg-wuzu"
         style={{
-          backgroundImage: 'url(/wuzu.png)',
+          backgroundImage: 'url(/backgrounds/wuzu.png)',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',

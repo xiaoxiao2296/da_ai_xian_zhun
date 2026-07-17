@@ -1,29 +1,20 @@
-// 卡牌音效播放（HTMLAudioElement + Vite 资源映射）
-// 用法：在卡牌定义里给 sfx 字段填音效文件名（如 'attack.mp3'），
-// 并把对应文件放到 src/assets/sfx/ 目录下，战斗成功打出该牌时自动播放。
+// 卡牌音效播放（HTMLAudioElement）
+// 用法：在卡牌定义里给 sfx 字段填音效文件名（如 'chun_qiu_chan.mp3'），
+// 并把对应文件放到 public/audio/ 目录下，战斗成功打出该牌时自动播放。
+// 所有静态资源统一收敛在 public/ 下，按 audio/ backgrounds/ cards/ portraits/ data/ 分类。
 
 import { isMuted } from './bgm';
 
-// 自动收集 src/assets/sfx 下的音频文件（放入即可用，键为文件名）
-// 支持 mp3 / wav / ogg / m4a
-// 注：import.meta.glob 仅在 Vite 构建/开发环境可用；在 Node/tsx 单测环境下
-// 该调用不存在，用 try/catch 降级为空映射，避免测试崩溃。
-let modules: Record<string, string> = {};
-try {
-  modules = import.meta.glob('../assets/sfx/*.{mp3,wav,ogg,m4a}', {
-    eager: true,
-    query: '?url',
-    import: 'default',
-  }) as Record<string, string>;
-} catch {
-  modules = {};
-}
+// 音频文件统一放在 public/audio/ 下，按文件名引用（键为文件名）。
+// 新增音效：把文件放入 public/audio/ 并在此清单登记即可（public 目录为静态服务，
+// 无法用 import.meta.glob 在构建期自动收集，故用显式清单 + /audio/ 路径构造）。
+const SFX_BASE = '/audio/';
+const KNOWN_SFX = ['chun_qiu_chan.mp3', 'ding_xian_you.mp3'];
 
 // 文件名 -> 资源 URL
 const SFX_MAP: Record<string, string> = {};
-for (const [path, url] of Object.entries(modules)) {
-  const name = path.split('/').pop();
-  if (name) SFX_MAP[name] = url;
+for (const name of KNOWN_SFX) {
+  SFX_MAP[name] = SFX_BASE + name;
 }
 
 // 预加载缓存：每个音效保留一个基准 Audio 用于克隆

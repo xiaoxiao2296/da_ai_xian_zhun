@@ -2,11 +2,11 @@ import React from 'react';
 import type { Card } from '../game/types';
 import { useGame } from '../store/gameStore';
 
-// 卡面图片映射：art 文件名 -> 资源 URL（Vite 在构建期解析）
+// 卡面图片映射：art 文件名 -> 资源 URL（静态文件，统一放在 public/cards/ 下）
 const ART_MAP: Record<string, string> = {
-  'aijiangcv.png': new URL('../assets/aijiangcv.png', import.meta.url).href,
-  'boyixi_2.png': new URL('../assets/boyixi_2.png', import.meta.url).href,
-  '春秋蝉.png': new URL('../assets/春秋蝉.png', import.meta.url).href,
+  'aijiangcv.png': '/cards/aijiangcv.png',
+  'boyixi_2.png': '/cards/boyixi_2.png',
+  '春秋蝉.png': '/cards/春秋蝉.png',
 };
 
 const RARITY_COLOR: Record<string, string> = {

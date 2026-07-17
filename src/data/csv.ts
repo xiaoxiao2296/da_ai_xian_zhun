@@ -348,6 +348,27 @@ export function rowToCardDef(row: string[], idx: Map<string, number>): CardDef {
   return obj as unknown as CardDef;
 }
 
+// 打出门槛 playCondition 在游戏内是对象 { hpPercentBelow: number }，
+// 在 CSV / 配置工具里用文本 hpPercentBelow=0.2 表达，二者需要编解码互转。
+// 统一放在这里，供 csv 往返与配置工具 UI 复用，避免两处实现不一致（如曾经误显示为 [object Object]）。
+export function encodePlayCondition(v: unknown): string {
+  if (v && typeof v === 'object') {
+    const p = v as { hpPercentBelow?: number };
+    return p.hpPercentBelow != null ? `hpPercentBelow=${p.hpPercentBelow}` : '';
+  }
+  return v == null ? '' : String(v);
+}
+
+export function parsePlayCondition(s: string): { hpPercentBelow: number } | undefined {
+  const t = (s ?? '').trim();
+  if (!t) return undefined;
+  const m = t.match(/hpPercentBelow=([\d.]+)/);
+  if (m) return { hpPercentBelow: Number(m[1]) };
+  const n = Number(t);
+  if (!Number.isNaN(n) && t !== '') return { hpPercentBelow: n };
+  return undefined;
+}
+
 export function relicToRow(r: Relic): string[] {
   return RELIC_FIELDS.map((f) => fieldToCell((r as unknown as Record<string, unknown>)[f.key], f));
 }

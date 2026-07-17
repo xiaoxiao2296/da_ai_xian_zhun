@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CARD_FIELDS,
   RELIC_FIELDS,
   FieldDef,
   blankCardDef,
   blankRelic,
+  encodePlayCondition,
+  parsePlayCondition,
 } from '../data/csv';
-import type { CardEffect, Card } from '../game/types';
+import type { CardEffect, Card, School } from '../game/types';
 import { EffectsEditor, UpgradeEditor, CardBodyEditor } from './ConfigEditors';
 import {
   applyCardsCsv,
@@ -29,18 +31,38 @@ function CardPanel({
   fieldMap,
   setField,
   delRow,
+  innerRef,
+  dataIdx,
+  active,
+  onJump,
 }: {
   card: CardDef;
   index: number;
   fieldMap: Record<string, FieldDef>;
   setField: (i: number, key: string, value: unknown) => void;
   delRow: (i: number) => void;
+  innerRef?: (el: HTMLDivElement | null) => void;
+  dataIdx: number;
+  active: boolean;
+  onJump: (i: number) => void;
 }) {
   const row = card as unknown as Record<string, unknown>;
   const set = (k: string, v: unknown) => setField(index, k, v);
 
   const renderControl = (f: FieldDef) => {
     const val = row[f.key];
+    // 打出门槛是对象类型，单独编码为 hpPercentBelow=0.2 文本，编辑时再解析回对象
+    if (f.key === 'playCondition') {
+      return (
+        <input
+          type="text"
+          className="cfg-input"
+          value={encodePlayCondition(val)}
+          placeholder="如 hpPercentBelow=0.2"
+          onChange={(e) => set('playCondition', parsePlayCondition(e.target.value))}
+        />
+      );
+    }
     switch (f.kind) {
       case 'bool':
         return (
@@ -89,8 +111,13 @@ function CardPanel({
   ];
 
   return (
-    <div className="cfg-card">
-      <div className="cfg-card-head">
+    <div
+      className={'cfg-card' + (active ? ' cfg-card-active' : '')}
+      ref={innerRef}
+      data-idx={dataIdx}
+      id={'cfg-card-' + dataIdx}
+    >
+      <div className="cfg-card-head" onClick={() => onJump(index)} style={{ cursor: 'pointer' }}>
         <span className="cfg-card-idx">{index + 1}</span>
         <input
           className="cfg-input cfg-card-name"
@@ -153,6 +180,97 @@ export default function ConfigScene({ onClose }: Props) {
   const [cards, setCards] = useState<CardDef[]>(() => currentCards());
   const [relics, setRelics] = useState<Relic[]>(() => currentRelics());
   const [msg, setMsg] = useState('');
+
+  // 蛊虫目录（TOC）：左侧快速跳转 + 流派分组
+  const [tocQuery, setTocQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const listRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  // 流派固定排序（与 csv.ts 中 SCHOOL_OPTS 保持一致）
+  const SCHOOL_ORDER: School[] = ['力道', '智道', '炼道', '血道', '食道', '变化道'];
+
+  interface TocItem {
+    index: number;
+    name: string;
+    defId: string;
+    school: string;
+    isImmortal: boolean;
+  }
+  interface TocGroup {
+    school: string;
+    items: TocItem[];
+  }
+
+  // 把蛊虫按流派分组，便于目录排版
+  const buildToc = (list: CardDef[]): TocGroup[] => {
+    const map = new Map<string, TocItem[]>();
+    list.forEach((c, i) => {
+      const school = (c.school as string) || '未分类';
+      if (!map.has(school)) map.set(school, []);
+      map.get(school)!.push({
+        index: i,
+        name: (c.name as string) || '（未命名）',
+        defId: (c.defId as string) || '',
+        school,
+        isImmortal: !!c.isImmortal,
+      });
+    });
+    const groups: TocGroup[] = [];
+    SCHOOL_ORDER.forEach((s) => {
+      if (map.has(s)) groups.push({ school: s, items: map.get(s)! });
+    });
+    if (map.has('未分类')) groups.push({ school: '未分类', items: map.get('未分类')! });
+    return groups;
+  };
+
+  const tocGroups = buildToc(cards);
+  const q = tocQuery.trim().toLowerCase();
+  const filteredGroups = q
+    ? tocGroups
+        .map((g) => ({
+          ...g,
+          items: g.items.filter(
+            (it) =>
+              it.name.toLowerCase().includes(q) || it.defId.toLowerCase().includes(q),
+          ),
+        }))
+        .filter((g) => g.items.length > 0)
+    : tocGroups;
+
+  // 点击目录项：平滑滚动到对应蛊虫并高亮
+  const jumpTo = (i: number) => {
+    const el = cardRefs.current[i];
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      const byId = document.getElementById('cfg-card-' + i);
+      byId?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    setActiveIndex(i);
+  };
+
+  // 滚动监听：目录随当前可视蛊虫高亮（scroll-spy）
+  useEffect(() => {
+    if (tab !== 'card') return;
+    const root = listRef.current;
+    if (!root) return;
+    const visible = new Set<number>();
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          const i = Number((e.target as HTMLElement).dataset.idx);
+          if (e.isIntersecting) visible.add(i);
+          else visible.delete(i);
+        });
+        if (visible.size) setActiveIndex(Math.min(...visible));
+      },
+      { root, threshold: 0.25, rootMargin: '0px 0px -45% 0px' },
+    );
+    cardRefs.current.forEach((el) => el && obs.observe(el));
+    return () => obs.disconnect();
+  }, [tab, cards]);
+
 
   const fields: FieldDef[] = RELIC_FIELDS;
   const cardFieldMap: Record<string, FieldDef> = Object.fromEntries(
@@ -330,17 +448,70 @@ export default function ConfigScene({ onClose }: Props) {
         </header>
 
         {tab === 'card' ? (
-          <div className="cfg-cards-wrap">
-            {cards.map((card, i) => (
-              <CardPanel
-                key={(card.defId as string) ?? i}
-                card={card}
-                index={i}
-                fieldMap={cardFieldMap}
-                setField={setField}
-                delRow={delRow}
-              />
-            ))}
+          <div className="cfg-cards-layout">
+            <aside className="cfg-toc">
+              <div className="cfg-toc-search">
+                <input
+                  className="cfg-input"
+                  placeholder="搜索名称 / ID…"
+                  value={tocQuery}
+                  onChange={(e) => setTocQuery(e.target.value)}
+                />
+              </div>
+              <div className="cfg-toc-meta">
+                共 {cards.length} 张蛊虫 · {tocGroups.length} 个流派
+              </div>
+              <div className="cfg-toc-groups">
+                {filteredGroups.map((g) => (
+                  <div className="cfg-toc-group" key={g.school}>
+                    <div className="cfg-toc-group-title">
+                      <span className="cfg-toc-dot" />
+                      {g.school}
+                      <span className="cfg-toc-count">{g.items.length}</span>
+                    </div>
+                    <ul className="cfg-toc-list">
+                      {g.items.map((it) => (
+                        <li
+                          key={it.index}
+                          className={
+                            'cfg-toc-item' +
+                            (activeIndex === it.index ? ' active' : '') +
+                            (it.isImmortal ? ' immortal' : '')
+                          }
+                          title={it.defId}
+                          onClick={() => jumpTo(it.index)}
+                        >
+                          <span className="cfg-toc-name">
+                            {it.isImmortal ? '★ ' : ''}
+                            {it.name}
+                          </span>
+                          <span className="cfg-toc-id">{it.defId}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {filteredGroups.length === 0 && (
+                  <div className="cfg-toc-empty">未找到匹配的蛊虫</div>
+                )}
+              </div>
+            </aside>
+            <div className="cfg-cards-wrap" ref={listRef}>
+              {cards.map((card, i) => (
+                <CardPanel
+                  key={(card.defId as string) ?? i}
+                  card={card}
+                  index={i}
+                  fieldMap={cardFieldMap}
+                  setField={setField}
+                  delRow={delRow}
+                  innerRef={(el) => (cardRefs.current[i] = el)}
+                  dataIdx={i}
+                  active={activeIndex === i}
+                  onJump={jumpTo}
+                />
+              ))}
+            </div>
           </div>
         ) : (
           <div className="cfg-table-wrap">

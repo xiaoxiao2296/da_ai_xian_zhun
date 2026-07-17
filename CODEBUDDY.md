@@ -17,10 +17,13 @@
 `cmd /c "npm run preview"` 启动 Vite preview 服务。
 
 ### 运行单个逻辑测试
-`npx tsx src/game/combat.test.ts`（或 `map.test.ts` / `flow.test.ts` / `relics.test.ts`）。测试是手写断言脚本（非 vitest），直接 `process.exit(1)` 报错。
+`npx tsx src/game/combat.test.ts`（或 `map.test.ts` / `flow.test.ts` / `relics.test.ts` / `data/config.test.ts`）。测试是手写断言脚本（非 vitest），失败直接 `process.exit(1)` 报错。
 
 ### 运行所有逻辑测试
-依次 `npx tsx src/game/combat.test.ts && npx tsx src/game/map.test.ts && npx tsx src/game/flow.test.ts && npx tsx src/game/relics.test.ts`。
+依次 `npx tsx src/game/combat.test.ts && npx tsx src/game/map.test.ts && npx tsx src/game/flow.test.ts && npx tsx src/game/relics.test.ts && npx tsx src/data/config.test.ts`。
+
+### 配置工具自测试（重点）
+`npx tsx src/data/config.test.ts` 专门回归「图形化配置工具」依赖的数据编解码与字段覆盖：**每次修改卡牌/至宝数据结构或 `csv.ts` 后都必须跑它**。它校验：① `playCondition` 在引擎对象 `{hpPercentBelow}` 与工具文本 `hpPercentBelow=0.2` 之间编解码互转正确；② 卡片经 CSV 往返（`cardDefToRow`→`rowToCardDef`）后 `playCondition`/`upgrade`/`effects` 不丢；③ 每张蛊虫/至宝的字段都被 `CARD_FIELDS`/`RELIC_FIELDS` 覆盖（否则配置工具无法编辑该字段，会与实际脱节）。
 
 ## 架构总览
 
@@ -55,13 +58,18 @@
 - `src/scenes/`：每个场景是一个自包含页面组件，从 `useGame` 读取所需字段并调用 store actions。例如 `BattleScene` 渲染手牌/敌人意图/真元/护盾与「结束回合」；`MapScene` 渲染分支图与可走节点（`currentNode.next` 决定可前往节点）；`RewardScene` 做 3 选 1。
 - `src/components/`：无状态的展示型小组件（`Card` 卡面、`PlayerPortrait`/`EnemyPortrait` 立绘、`CollectionPanel` 收藏、`RelicCard`、`InkBackground` 水墨背景、`BgmToggle` 背景音乐开关）。
 
+### 5. 图形化配置工具（修改数据后必须同步适配并自测）
+- `src/scenes/ConfigScene.tsx` + `ConfigEditors.tsx`：可视化编辑卡牌/至宝，支持「应用」（仅本次运行生效）与「导出 CSV」（覆盖 `public/data/`）。蛊虫标签页左侧有按流派分组的「目录」侧栏，可搜索并点击跳转到对应蛊虫。
+- 数据编解码在 `src/data/csv.ts`：`CARD_FIELDS`/`RELIC_FIELDS` 是字段元数据（决定工具渲染哪些输入控件）；`encodeEffects`/`encodeUpgrade`/`encodePlayCondition` 把嵌套结构（效果/强化/打出门槛）序列化为文本，对应 `decode*` 还原。`src/data/configLoader.ts` 负责运行时加载/应用/导出。
+- **适配铁律**：凡在 `cards.ts`/`relics.ts`/`types.ts` 新增、删除或重命名字段，必须同步更新 `csv.ts` 的 `CARD_FIELDS`/`RELIC_FIELDS`（并在 `ConfigScene` 的 `basicKeys`/`renderControl` 中处理其显示，例如对象型字段 `playCondition` 不能裸用 `String()` 否则显示 `[object Object]`），否则配置工具会与游戏实际脱节。改完务必跑 `npx tsx src/data/config.test.ts` 回归。
+
 ### 数据流要点（改 bug 时的心智模型）
 1. 玩家在 `MapScene` 点节点 → `selectNode` 标记访问并按 `node.type` 进入对应场景（`battle/elite/boss` 调 `startCombat` 生成 `combat`）。
 2. 战斗：`playHandCard`/`endCombatTurn` 调 `combat.ts`，就地改 `combat` 后同步 `player.hp`，结束则 `finishCombat` → `scene='reward'`。
 3. 奖励/事件/商铺/休整结束后统一走 `advanceAfterNode`：玩家死亡→`result(lose)`，BOSS→`result(win)`（再 `nextChapter` 生成新章地图），否则回 `map` 继续向上爬。
 
 ### 关键约束与约定
-- **不引入图片资源**：美术用 CSS 文字图标+配色区分五域/流派，保持轻量（设计文档备注）。`public/`、`src/assets/`、`src/audio/`、`data/主角/` 多为占位。
+- **不引入图片资源**（设计偏好）：美术主体用 CSS 文字图标+配色区分五域/流派，保持轻量（设计文档备注）。静态资源已统一收敛到 `public/` 下并按类别分目录：`public/audio/`（音效）、`public/backgrounds/`（背景图 duiyi/wuzu）、`public/cards/`（卡面图）、`public/portraits/`（立绘）、`public/data/`（cards.csv/relics.csv）。原先散落在 `src/assets/` 的资源已迁移至此，卡面/立绘/背景均按 `/cards/`、`/portraits/`、`/backgrounds/` 静态路径引用，音效按 `/audio/` 引用。
 - **环境限制**：Windows + PowerShell 下 npm 脚本被禁，所有 `npm`/`npx` 命令用 `cmd /c "..."` 执行；测试用 `npx tsx` 直跑 TS，避免引入 vitest 配置。
 - **类型检查**：`tsconfig` 启用 `strict`，但 `noUnusedLocals`/`noUnusedParameters` 关闭；`src/**/*.test.ts` 不参与构建。
 - 设计文档在 `docs/plans/2026-07-15-daai-xianzun-design.md`（机制映射与数值框架）与 `2026-07-15-daai-xianzun-implementation.md`（分步实现计划），平衡与主题映射以这两份为准。
