@@ -36,7 +36,7 @@
 .cfg-sub {
   margin: 4px 0 10px;
   font-size: 12px;
-  color: #7a6543;
+  color: #523f24;
 }
 
 .cfg-toolbar {
@@ -179,7 +179,7 @@
   padding: 10px 16px;
   border-top: 1px solid #cdb98e;
   font-size: 12px;
-  color: #6b5638;
+  color: #46361f;
   line-height: 1.6;
   background: #efe3c8;
 }
@@ -209,7 +209,7 @@
 }
 .cfg-subempty {
   font-size: 12px;
-  color: #9a8358;
+  color: #6e5a38;
   font-style: italic;
 }
 .cfg-subrow {
@@ -220,7 +220,7 @@
 }
 .cfg-hint {
   font-size: 12px;
-  color: #6b5638;
+  color: #46361f;
   line-height: 1.6;
   background: #f1e6ca;
   border: 1px solid #d8c69a;
@@ -232,7 +232,7 @@
   flex-wrap: wrap;
   gap: 4px 14px;
   font-size: 11px;
-  color: #7a6543;
+  color: #523f24;
   line-height: 1.5;
   padding: 2px 2px 4px;
 }
@@ -278,12 +278,12 @@
 }
 .cfg-fld-disabled .cfg-input:disabled {
   background: #e8e0cc;
-  color: #9a8358;
+  color: #6e5a38;
   cursor: not-allowed;
   border-style: dotted;
 }
 .cfg-fld-disabled .cfg-fld-label {
-  color: #9a8358;
+  color: #6e5a38;
   text-decoration: line-through;
 }
 .cfg-effect-row .cfg-del {
@@ -296,7 +296,7 @@
 }
 .cfg-field-label {
   font-size: 12px;
-  color: #6b5638;
+  color: #46361f;
   white-space: nowrap;
 }
 .cfg-btn-sm {
@@ -344,7 +344,7 @@
 .cfg-toc-meta {
   padding: 6px 12px;
   font-size: 11px;
-  color: #7a6543;
+  color: #523f24;
   border-bottom: 1px dashed #cdb98e;
 }
 .cfg-toc-groups {
@@ -421,7 +421,7 @@
 }
 .cfg-toc-id {
   font-size: 10px;
-  color: #9a8358;
+  color: #6e5a38;
   font-family: ui-monospace, Menlo, Consolas, monospace;
   white-space: nowrap;
   overflow: hidden;
@@ -430,7 +430,7 @@
 .cfg-toc-empty {
   padding: 16px 12px;
   font-size: 12px;
-  color: #9a8358;
+  color: #6e5a38;
   font-style: italic;
 }
 .cfg-cards-wrap {
@@ -525,7 +525,7 @@
 }
 .cfg-cf-label {
   font-size: 11px;
-  color: #6b5638;
+  color: #46361f;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
