@@ -1,0 +1,532 @@
+import type { Card, CardDef, Enemy, EnemyDef, Player } from './types';
+import { CARD_DEFS } from '../data/cards';
+import { ENEMY_DEFS } from '../data/enemies';
+
+// ===== 工具 =====
+let _uid = 0;
+export function uid(prefix = 'c'): string {
+  _uid += 1;
+  return `${prefix}_${Date.now().toString(36)}_${_uid}`;
+}
+
+export function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// 伤害：固定值（取消 ±15% 浮动），保留至少 1 点下限避免 0 伤
+export function rollDamage(base: number): number {
+  return Math.max(1, Math.round(base));
+}
+
+// ===== 平衡：难度随章节缩放（借鉴杀戮尖塔层数递增）=====
+// 第 1 章为基准，之后敌人伤害/血量逐步提升，保持"每章更吃力"的曲线
+export function chapterScale(chapter: number): number {
+  return 1 + Math.max(0, chapter - 1) * 0.18; // 章1=1.0, 章2=1.18, 章3=1.36 ...
+}
+// 敌人血量额外缩放（比伤害更克制，避免拖回合）
+export function chapterHpScale(chapter: number): number {
+  return 1 + Math.max(0, chapter - 1) * 0.12;
+}
+
+// ===== 卡牌实例化 =====
+export function instantiateCard(defId: string, upgraded = false): Card {
+  const def = CARD_DEFS[defId] as CardDef;
+  const base: Card = {
+    id: uid('card'),
+    defId: def.defId,
+    name: def.name,
+    rank: def.rank,
+    school: def.school,
+    rarity: def.rarity,
+    cost: def.cost,
+    desc: def.desc,
+    effects: def.effects,
+    upgraded: false,
+    isImmortal: def.isImmortal,
+    upgrade: def.upgrade,
+    art: def.art,
+    sfx: def.sfx,
+    exhaust: def.exhaust,
+    retain: def.retain,
+    cardType: def.cardType,
+    playCondition: def.playCondition,
+    dudChance: def.dudChance,
+  forbidDraw: def.forbidDraw,
+  };
+  if (upgraded && def.upgrade) {
+    return applyUpgrade(base, def.upgrade);
+  }
+  return base;
+}
+
+export function applyUpgrade(card: Card, up: Partial<Card>): Card {
+  return { ...card, ...up, upgraded: true };
+}
+
+// 流派专属至宝减费：直接作用于卡牌 cost（用于结算与显示），而非打出时才结算。
+// 返回一张新的卡牌副本；若发生减费则记录 baseCost 供 UI 划线显示。
+export function applyCostDiscount(card: Card, relics: Player['relics']): Card {
+  const discount = relics
+    .filter((r) => r.school === card.school && r.schoolEnergyDiscount)
+    .reduce((s, r) => s + (r.schoolEnergyDiscount || 0), 0);
+  if (discount <= 0) return card;
+  const original = card.baseCost ?? card.cost;
+  const newCost = Math.max(0, original - discount);
+  if (newCost === card.cost && card.baseCost == null) return card;
+  return { ...card, cost: newCost, baseCost: original };
+}
+
+// ===== 战斗状态 =====
+export interface CombatState {
+  player: Player;
+  enemy: Enemy;
+  drawPile: Card[];
+  hand: Card[];
+  discardPile: Card[];
+  exhaustPile: Card[];      // 消耗堆：打出后移出本场，不再重新加入抽牌堆
+  turn: number;
+  comboSchool: string | null; // 本回合已打出的流派（杀招联动）
+  selfRamp: Record<string, number>; // 自伤类蛊虫按 defId 累计使用次数（用于递增扣血，如天机蛊）
+  over: boolean;
+  result: 'win' | 'lose' | null;
+  log: string[];
+  noDraw: boolean;        // 本回合是否已禁止抽卡（通玄蛊等发动后）
+}
+
+// 从敌人定义创建敌人实例（chapter 用于难度缩放）
+export function makeEnemy(defId: string, chapter = 1): Enemy {
+  const def = ENEMY_DEFS[defId] as EnemyDef;
+  const [lo, hi] = def.maxHp;
+
+  // Boss 的数值（血量/意图）已在 enemies.ts 中按章节硬编码递增，
+  // 不再叠加 chapterScale，避免双重放大；普通/精英则按章节缩放。
+  if (def.isBoss) {
+    const baseHp = lo + Math.floor(Math.random() * (hi - lo + 1));
+    return {
+      id: uid('enemy'),
+      defId,
+      name: def.name,
+      maxHp: baseHp,
+      hp: baseHp,
+      block: 0,
+      intents: def.intents.map((it) => ({ ...it })),
+      intentIndex: 0,
+      debuffs: {},
+      isBoss: true,
+      isElite: def.isElite,
+    };
+  }
+
+  const baseHp = lo + Math.floor(Math.random() * (hi - lo + 1));
+  const maxHp = Math.round(baseHp * chapterHpScale(chapter));
+
+  // 缩放意图数值（攻击/蓄力按伤害系数，防御适度，中毒层数不缩放）
+  const scale = chapterScale(chapter);
+  const intents = def.intents.map((it) => {
+    if (it.type === 'attack' || it.type === 'charge') {
+      return { ...it, value: Math.round((it.value || 0) * scale) };
+    }
+    if (it.type === 'defend') {
+      return { ...it, value: Math.round((it.value || 0) * (1 + (scale - 1) * 0.5)) };
+    }
+    return it;
+  });
+
+  return {
+    id: uid('enemy'),
+    defId,
+    name: def.name,
+    maxHp,
+    hp: maxHp,
+    block: 0,
+    intents,
+    intentIndex: 0,
+    debuffs: {},
+    isBoss: false,
+    isElite: def.isElite,
+  };
+}
+
+export function currentIntent(enemy: Enemy) {
+  const raw = enemy.intents[enemy.intentIndex % enemy.intents.length];
+  if (enemy.charged) {
+    // 蓄力已充能，下回合释放
+    return { ...raw, type: 'charge' as const, value: enemy.charged.damage, desc: `💥 释放蓄力！造成 ${enemy.charged.damage} 点伤` };
+  }
+  return raw;
+}
+
+// 创建战斗（附带至宝效果）
+export function startCombat(player: Player, enemyDefId: string, chapter = 1): CombatState {
+  const enemy = makeEnemy(enemyDefId, chapter);
+  // 流派专属至宝减费：进战斗时即作用于每张卡的 cost（影响显示与结算）
+  const drawPile = shuffle(player.deck.map((c) => applyCostDiscount({ ...c }, player.relics)));
+
+  const state: CombatState = {
+    player: { ...player, block: 0, attackBuff: 0, attackPower: 0 },
+    enemy,
+    drawPile,
+    hand: [],
+    discardPile: [],
+    exhaustPile: [],
+    turn: 0,
+    comboSchool: null,
+    selfRamp: {},
+    over: false,
+    result: null,
+    log: [`遭遇 ${enemy.name}！`],
+    noDraw: false,
+  };
+
+  // 至宝：战斗开始各类加成
+  const combatStartRelics = state.player.relics.filter((r) => r.trigger === 'combatStart');
+  const turnStartRelics = state.player.relics.filter((r) => r.trigger === 'turnStart');
+  const passiveRelics = state.player.relics.filter((r) => r.trigger === 'passive');
+
+  // 真元：首回合 = 基础 + 战斗开始(仅首回合) + 回合开始(常驻) + 常驻
+  const combatStartEnergy = combatStartRelics.reduce((s, r) => s + (r.energyBonus || 0), 0);
+  const perTurnEnergy = turnStartRelics.reduce((s, r) => s + (r.energyBonus || 0), 0)
+    + passiveRelics.reduce((s, r) => s + (r.energyBonus || 0), 0);
+  // 抽牌：战斗开始(仅首回合) + 回合开始(常驻)
+  const combatStartDraw = combatStartRelics.reduce((s, r) => s + (r.drawBonus || 0), 0);
+  const turnStartDraw = turnStartRelics.reduce((s, r) => s + (r.drawBonus || 0), 0);
+  // 护盾：回合开始(常驻)
+  const turnStartBlock = turnStartRelics.reduce((s, r) => s + (r.blockOnTurn || 0), 0);
+
+  state.player.energy = state.player.baseEnergy + combatStartEnergy + perTurnEnergy;
+  state.player.block += turnStartBlock;
+  drawCards(state, 5 + combatStartDraw + turnStartDraw);
+
+  // 敌人首意图
+  return state;
+}
+
+const MAX_HAND = 10;
+
+export function drawCards(state: CombatState, n: number): void {
+  if (state.noDraw) return; // 本回合已被禁止抽卡（通玄蛊等）
+  for (let i = 0; i < n; i++) {
+    if (state.drawPile.length === 0) {
+      if (state.discardPile.length === 0) break;
+      state.drawPile = shuffle(state.discardPile);
+      state.discardPile = [];
+    }
+    const card = state.drawPile.pop();
+    if (!card) continue;
+    if (state.hand.length >= MAX_HAND) {
+      // 手牌已满，超出部分直接弃掉
+      state.discardPile.push(card);
+      state.log.push(`手牌已满，${card.name} 弃入弃牌堆`);
+    } else {
+      state.hand.push(card);
+    }
+  }
+}
+
+// 出牌
+export function playCard(state: CombatState, handIndex: number): boolean {
+  if (state.over) return false;
+  const card = state.hand[handIndex];
+  if (!card) return false;
+
+  // 真元消耗：card.cost 已在进战斗时计入流派专属至宝减费，此处直接结算
+  if (card.cost > state.player.energy) return false;
+  // 打出门槛：生命百分比低于阈值才可打出（绝境逆转类仙蛊）
+  if (card.playCondition && state.player.hp > state.player.maxHp * card.playCondition.hpPercentBelow) {
+    const hpLimit = Math.floor(state.player.maxHp * card.playCondition.hpPercentBelow);
+    state.log.push(`${card.name} 需绝境（生命 < ${hpLimit}）方可催动`);
+    return false;
+  }
+
+  state.player.energy -= card.cost;
+  state.log.push(`催动 ${card.name}`);
+
+  // 哑火：按概率空放——效果不生效，但仍被消耗（如春秋蝉逆转时光有概率失败）
+  const dud = card.dudChance != null && Math.random() < card.dudChance;
+  if (dud) {
+    state.log.push(`${card.name} 逆转时光失败，空放！（效果未生效，仍被消耗）`);
+  } else {
+    // 杀招联动：本回合已用同流派蛊虫
+    const combo = state.comboSchool === card.school;
+
+    for (const e of card.effects) {
+      applyEffect(state, e, combo, card);
+    }
+
+    // 惩罚型蛊虫：发动后本回合禁止再抽卡（自身的抽牌已在本循环内完成）
+    if (card.forbidDraw) {
+      state.noDraw = true;
+      state.log.push(`${card.name} 发动，本回合无法再抽卡`);
+    }
+
+    // 记录流派用于后续联动
+    if (state.comboSchool === null) state.comboSchool = card.school;
+
+    // 流派专属至宝：打出该流派蛊虫时的额外效果
+    for (const r of state.player.relics.filter((rr) => rr.school === card.school)) {
+      if (r.schoolDamageOnPlay) dealToEnemy(state, rollDamage(r.schoolDamageOnPlay));
+      if (r.schoolHealOnPlay) state.player.hp = Math.min(state.player.maxHp, state.player.hp + r.schoolHealOnPlay);
+      if (r.schoolDrawBonus) drawCards(state, r.schoolDrawBonus);
+      if (r.schoolBlockOnCombo && combo) state.player.energy += r.schoolBlockOnCombo;
+    }
+  }
+
+  // 离手：打出即用掉。消耗牌（含哑火）进消耗堆（本场不再用）；其余进弃牌堆。
+  // 注：retain 仅影响"回合结束弃手牌"时是否留手，不改变"打出后"的去向。
+  state.hand.splice(handIndex, 1);
+  if (card.exhaust || dud) {
+    state.exhaustPile.push(card);
+    state.log.push(`${card.name} 消耗`);
+  } else {
+    state.discardPile.push(card);
+  }
+
+  checkDeath(state);
+  return true;
+}
+
+function applyEffect(state: CombatState, e: Card['effects'][number], combo: boolean, card: Card): void {
+  const p = state.player;
+  const en = state.enemy;
+  switch (e.type) {
+    case 'attack': {
+      if (e.target === 'self') {
+        // 自伤（如天机蛊窥天机折寿）：每使用一次递增扣血，初始扣 1，递增值 2（1,3,5,7…）
+        const n = state.selfRamp[card.defId] || 0; // 第几次使用（0-based）
+        const selfDmg = 1 + 2 * n;
+        state.selfRamp[card.defId] = n + 1;
+        p.hp = Math.max(0, p.hp - selfDmg);
+        state.log.push(`窥探天机，折寿 ${selfDmg} 点`);
+      } else {
+        let dmg = rollDamage((e.value || 0) + p.attackBuff + (p.attackPower || 0) - (p.debuffs?.attackDown || 0));
+        if (combo && e.comboType === 'attack') dmg += e.comboValue || 0;
+        // 流派专属至宝：该流派攻击伤害加成（百分比）
+        const atkBonus = state.player.relics
+          .filter((r) => r.school === card.school && r.schoolAttackBonus)
+          .reduce((s, r) => s + (r.schoolAttackBonus || 0), 0);
+        if (atkBonus) dmg = Math.round(dmg * (1 + atkBonus / 100));
+        dealToEnemy(state, dmg);
+      }
+      break;
+    }
+    case 'defend': {
+      // 流派专属至宝：该流派真气护盾加成（百分比）
+      const defBonus = state.player.relics
+        .filter((r) => r.school === card.school && r.schoolDefendBonus)
+        .reduce((s, r) => s + (r.schoolDefendBonus || 0), 0);
+      const val = Math.round((e.value || 0) * (1 + defBonus / 100));
+      p.block += val;
+      break;
+    }
+    case 'draw':
+      drawCards(state, e.amount || 1);
+      break;
+    case 'buff':
+      // 势蛊（power 类型）攻击增益为「本场常驻」，其余为「本回合」（回合清零）
+      if (card.cardType === 'power') {
+        p.attackPower = (p.attackPower || 0) + (e.value || 0);
+      } else {
+        p.attackBuff += e.value || 0;
+      }
+      p.energy += e.value || 0; // 天机蛊等同时加真元
+      break;
+    case 'debuff':
+      en.debuffs = en.debuffs || {};
+      en.debuffs.poison = (en.debuffs.poison || 0) + (e.value || 0);
+      break;
+    case 'weaken': {
+      en.debuffs = en.debuffs || {};
+      en.debuffs.weak = (en.debuffs.weak || 0) + (e.value || 0);
+      state.log.push(`${en.name} 陷入虚弱 ${e.value}`);
+      break;
+    }
+    case 'vulnerable': {
+      en.debuffs = en.debuffs || {};
+      en.debuffs.vulnerable = (en.debuffs.vulnerable || 0) + (e.value || 0);
+      state.log.push(`${en.name} 陷入易伤 ${e.value}`);
+      break;
+    }
+    case 'heal':
+      p.hp = Math.min(p.maxHp, p.hp + (e.value || 0));
+      break;
+  }
+}
+
+function dealToEnemy(state: CombatState, dmg: number): void {
+  const en = state.enemy;
+  let final = dmg;
+  // 易伤：受到的伤害提高 50%
+  if (en.debuffs?.vulnerable) final = Math.round(final * 1.5);
+  let remain = final;
+  if (en.block > 0) {
+    const absorbed = Math.min(en.block, remain);
+    en.block -= absorbed;
+    remain -= absorbed;
+  }
+  en.hp -= remain;
+  if (en.hp < 0) en.hp = 0;
+}
+
+// 结束回合：敌人行动 + 新的玩家回合
+export function endTurn(state: CombatState): void {
+  if (state.over) return;
+
+  // 敌人中毒结算（每层每回合 -1，避免无限叠加；真气可抵消）
+  if (state.enemy.debuffs?.poison) {
+    const p = state.enemy.debuffs.poison;
+    let remain = p;
+    let absorbed = 0;
+    if (state.enemy.block > 0) {
+      absorbed = Math.min(state.enemy.block, remain);
+      state.enemy.block -= absorbed;
+      remain -= absorbed;
+    }
+    state.enemy.hp -= remain;
+    state.log.push(`${state.enemy.name} 中毒掉血 ${remain}${absorbed > 0 ? `（真气抵消 ${absorbed}）` : ''}`);
+    state.enemy.debuffs.poison = Math.max(0, p - 1);
+    if (state.enemy.hp <= 0) { checkDeath(state); return; }
+  }
+
+  // 清除敌人上回合的真气：保留到玩家下回合攻击时抵挡，于下次敌人行动前清零
+  state.enemy.block = 0;
+
+  // 玩家中毒结算（与敌人对称，真气可抵消）
+  if (state.player.debuffs?.poison) {
+    const p = state.player.debuffs.poison;
+    let remain = p;
+    let absorbed = 0;
+    if (state.player.block > 0) {
+      absorbed = Math.min(state.player.block, remain);
+      state.player.block -= absorbed;
+      remain -= absorbed;
+    }
+    state.player.hp -= remain;
+    state.log.push(`你中毒掉血 ${remain}${absorbed > 0 ? `（真气抵消 ${absorbed}）` : ''}`);
+    state.player.debuffs.poison = Math.max(0, p - 1);
+    if (state.player.hp <= 0) { checkDeath(state); return; }
+  }
+
+  // 虚弱/易伤随回合递减（与中毒一致）
+  if (state.enemy.debuffs?.weak) state.enemy.debuffs.weak = Math.max(0, state.enemy.debuffs.weak - 1);
+  if (state.enemy.debuffs?.vulnerable) state.enemy.debuffs.vulnerable = Math.max(0, state.enemy.debuffs.vulnerable - 1);
+
+  // 敌人行动
+  enemyAct(state);
+
+  if (state.over) return;
+  checkDeath(state); // 敌人攻击可能导致玩家死亡
+  if (state.over) return;
+
+  // 新回合
+  state.turn += 1;
+  state.player.block = 0; // 真气回合结束清除（用于抵挡本回合敌人攻击）
+  state.player.attackBuff = 0;
+  // 诅咒减攻为整场 debuff，不随回合递减（与「本场攻击」语义一致）
+  state.comboSchool = null;
+  state.noDraw = false; // 新回合解除禁抽限制
+
+  // 至宝：回合开始（回合开始 + 常驻 的真元加成）
+  const turnEnergy = state.player.relics
+    .filter((r) => r.trigger === 'turnStart' || r.trigger === 'passive')
+    .reduce((s, r) => s + (r.energyBonus || 0), 0);
+  const turnBlock = state.player.relics
+    .filter((r) => r.trigger === 'turnStart')
+    .reduce((s, r) => s + (r.blockOnTurn || 0), 0);
+  const turnDraw = state.player.relics
+    .filter((r) => r.trigger === 'turnStart')
+    .reduce((s, r) => s + (r.drawBonus || 0), 0);
+
+  state.player.energy = state.player.baseEnergy + turnEnergy;
+  state.player.block += turnBlock;
+
+  // 弃掉手牌：保留牌（retain）留在本回合手中，其余进弃牌堆
+  const retained: Card[] = [];
+  for (const c of state.hand) {
+    if (c.retain) retained.push(c);
+    else state.discardPile.push(c);
+  }
+  state.hand = retained;
+  drawCards(state, 5 + turnDraw);
+}
+
+function enemyAct(state: CombatState): void {
+  const en = state.enemy;
+
+  // 如果上回合蓄力已充能，本回合优先释放蓄力攻击
+  if (en.charged) {
+    let dmg = rollDamage(en.charged.damage);
+    if (en.debuffs?.weak) dmg = Math.round(dmg * 0.75);
+    dealToPlayer(state, dmg);
+    state.log.push(`${en.name} 释放蓄力，造成 ${dmg} 点伤！`);
+    en.charged = undefined;
+    en.intentIndex += 1; // 蓄力释放完成，推进意图指针
+    checkDeath(state);
+    return;
+  }
+
+  const intent = currentIntent(en);
+  state.log.push(`${en.name}：${intent.desc}`);
+  switch (intent.type) {
+    case 'attack': {
+      let dmg = rollDamage(intent.value || 0);
+      if (en.debuffs?.weak) dmg = Math.round(dmg * 0.75);
+      dealToPlayer(state, dmg);
+      break;
+    }
+    case 'charge': {
+      // 蓄力第1段：充能，本回合不造成伤害
+      en.charged = { damage: intent.value || 0 };
+      state.log.push(`${en.name} 正在蓄力…（下回合释放）`);
+      // 不推进 intentIndex：下回合同一位置释放后推进
+      break;
+    }
+    case 'defend':
+      en.block += intent.value || 0;
+      break;
+    case 'debuff':
+      // 意图描述含「攻击」→ 削弱玩家本场攻击；否则 → 使玩家中毒
+    if (/攻击/.test(intent.desc)) {
+      // 诅咒：降低玩家攻击，下回合生效，逐回合递减（与中毒一致）
+      state.player.debuffs = state.player.debuffs || {};
+      state.player.debuffs.attackDown = (state.player.debuffs.attackDown || 0) + (intent.value || 0);
+      state.log.push(`${en.name} 诅咒：你攻击 -${intent.value}`);
+    } else {
+        state.player.debuffs = state.player.debuffs || {};
+        state.player.debuffs.poison = (state.player.debuffs.poison || 0) + (intent.value || 0);
+        state.log.push(`${en.name} 使你中毒 ${intent.value}`);
+      }
+      break;
+    case 'buff':
+      break;
+  }
+  en.intentIndex += 1;
+}
+
+function dealToPlayer(state: CombatState, dmg: number): void {
+  const p = state.player;
+  let remain = dmg;
+  if (p.block > 0) {
+    const absorbed = Math.min(p.block, remain);
+    p.block -= absorbed;
+    remain -= absorbed;
+  }
+  p.hp -= remain;
+  if (p.hp < 0) p.hp = 0;
+}
+
+function checkDeath(state: CombatState): void {
+  if (state.enemy.hp <= 0) {
+    state.over = true;
+    state.result = 'win';
+    state.log.push(`${state.enemy.name} 被击败！`);
+  } else if (state.player.hp <= 0) {
+    state.over = true;
+    state.result = 'lose';
+    state.log.push('你陨落于蛊界…');
+  }
+}

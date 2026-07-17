@@ -1,0 +1,203 @@
+// 《大爱仙尊》核心类型定义
+
+// ===== 流派（对应小说修行流派）=====
+export type School =
+  | '力道'
+  | '智道'
+  | '炼道'
+  | '血道'
+  | '食道'
+  | '变化道';
+
+// ===== 蛊虫转数（1-9），决定稀有度 =====
+// 1-5 凡蛊（可重复），6-9 仙蛊（唯一、强力）
+export type Rank = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+
+// 稀有度档位（用于 UI 配色与掉落权重）
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+
+// ===== 卡牌效果 =====
+export type EffectType =
+  | 'attack'      // 造成伤害
+  | 'defend'      // 获得真气护盾
+  | 'draw'        // 抽牌
+  | 'buff'        // 自身增益（攻击力/真元等）
+  | 'debuff'      // 给敌人上减益（毒）
+  | 'weaken'      // 给敌人上【虚弱】：其造成伤害降低
+  | 'vulnerable'  // 给敌人上【易伤】：其受到的伤害提高
+  | 'heal';       // 回血
+
+// 卡牌大类（用于 UI 标注与机制区分）
+export type CardType =
+  | 'attack'   // 攻蛊：造成伤害
+  | 'skill'    // 术蛊：功能/防御/抽牌等
+  | 'power'    // 势蛊：本场常驻强化
+  | 'status';  // 蚀蛊：施加负面状态（多为消耗）
+
+export interface CardEffect {
+  type: EffectType;     //卡牌效果
+  value?: number;       // 基础数值
+  amount?: number;      // 次数/数量（如抽牌张数）
+  target?: 'self' | 'enemy';  // 作用对象（默认自身）
+  // 杀招联动：当本回合已打出过同流派蛊虫时，额外效果
+  comboType?: EffectType;
+  comboValue?: number;
+}
+
+export interface Card {
+  id: string;             // 唯一实例 id（运行时生成）
+  defId: string;          // 配置定义 id
+  name: string;
+  rank: Rank;             // 转数
+  school: School;         //流派
+  rarity: Rarity;         //稀有度
+  cost: number;           // 真元消耗（已计入流派专属至宝减费，用于结算与显示）
+  baseCost?: number;      // 未减费前的原始消耗（仅当被至宝减费时设置，用于 UI 划线显示）
+  desc: string;           // 描述
+  effects: CardEffect[];
+  upgraded: boolean;      // 是否已强化
+  isImmortal?: boolean;   // 是否为仙蛊（唯一）
+  upgrade?: Partial<Card>; // 强化后覆盖字段（数值）
+  art?: string;            // 卡面图片文件名（位于 src/assets，如 'aijiangcv.png'），缺省则使用文字卡面
+  sfx?: string;            // 音效文件名（位于 src/assets/sfx，如 'attack.mp3'），战斗中成功打出该牌时触发播放；缺省则无音效
+  exhaust?: boolean;       // 消耗：打出后移出本场（不进弃牌堆）
+  retain?: boolean;        // 保留：回合结束时仍留在手牌，不进入弃牌堆
+  cardType?: CardType;     // 卡牌大类（攻/术/势/蚀），缺省按有无 attack 效果推断
+  playCondition?: { hpPercentBelow: number }; // 打出门槛：生命百分比低于该值时才能打出（如 {hpPercentBelow:0.2} 表示血量<20%）
+  dudChance?: number;        // 哑火概率（0~1）：打出后按此概率"空放"——效果不生效，但仍被消耗（呼应春秋蝉逆转时光有概率失败）
+  forbidDraw?: boolean;      // 打出后本回合禁止再抽卡（惩罚型蛊虫，如通玄蛊）
+}
+
+export interface CardDef extends Omit<Card, 'id' | 'upgraded'> {
+  upgrade?: Partial<Card>;
+}
+
+// ===== 敌人 =====
+export type IntentType = 'attack' | 'defend' | 'buff' | 'debuff' | 'charge';
+
+export interface EnemyIntent {
+  type: IntentType;
+  value?: number;
+  desc: string;
+}
+
+export interface Enemy {
+  id: string;             // 运行时唯一实例 id
+  defId: string;          // 敌人定义 id（用于立绘/特性匹配）
+  name: string;
+  maxHp: number;
+  hp: number;
+  block: number;          // 真气护盾
+  intents: EnemyIntent[]; // 意图池，按回合循环/随机
+  intentIndex: number;    // 当前意图指针
+  debuffs?: { poison?: number; weak?: number; vulnerable?: number }; // 蛊毒/虚弱/易伤
+  charged?: { damage: number }; // 蓄力中：下回合将释放该伤害
+  isBoss?: boolean;
+  isElite?: boolean;
+}
+
+export interface EnemyDef {
+  name: string;
+  maxHp: [number, number]; // 随机区间
+  intents: EnemyIntent[];
+  isBoss?: boolean;
+  isElite?: boolean;
+}
+
+// ===== 至宝（遗物）=====
+export type RelicTrigger =
+  | 'combatStart'   // 每场战斗开始
+  | 'turnStart'     // 每回合开始
+  | 'passive';      // 常驻
+
+export interface Relic {
+  id: string;
+  name: string;
+  desc: string;
+  trigger: RelicTrigger;
+  // 效果数值（如 +真元、+抽牌）
+  energyBonus?: number;
+  drawBonus?: number;
+  hpBonus?: number;
+  blockOnTurn?: number;
+  healOnWin?: number;     // 每场战斗胜利回复生命
+  isImmortal?: boolean; // 仙蛊类至宝（唯一）
+  rarity: Rarity;        // 至宝稀有度
+  maxRarity?: Rarity;    // 最高可锻造至该稀有度（缺省则不可锻造）
+  forgeCost?: number;    // 锻造所需元石（基础值）
+  school?: School;       // 流派专属（缺省则为通用至宝）
+  category?: '通用' | '流派专属'; // 分类标签
+  // 流派专属效果
+  schoolAttackBonus?: number;    // 该流派攻击伤害加成
+  schoolDefendBonus?: number;    // 该流派真气护盾加成
+  schoolDrawBonus?: number;      // 该流派额外抽牌
+  schoolEnergyDiscount?: number; // 该流派卡牌真元消耗降低
+  schoolHealOnPlay?: number;     // 该流派打出卡牌时回血
+  schoolDamageOnPlay?: number;   // 该流派打出卡牌时额外造成伤害
+  schoolBlockOnCombo?: number;   // 杀招联动时额外真气
+}
+
+// ===== 奇遇事件 =====
+export interface EventOption {
+  label: string;
+  desc: string;
+  // 结果：元石/生命/加卡/加至宝/随机
+  result: {
+    yuanStone?: number;
+    hp?: number;
+    maxHp?: number;
+    addCard?: string;     // cardDefId
+    addRelic?: string;    // relicId
+    randomRelic?: boolean;
+    text: string;         // 反馈文案
+  };
+}
+
+export interface GameEvent {
+  id: string;
+  title: string;
+  text: string;
+  options: EventOption[];
+}
+
+// ===== 地图节点 =====
+export type MapNodeType =
+  | 'battle'
+  | 'elite'
+  | 'shop'
+  | 'rest'
+  | 'event'
+  | 'boss';
+
+export interface MapNode {
+  id: string;
+  row: number;
+  col: number;
+  type: MapNodeType;
+  next: string[];      // 可前往的下一行节点 id
+  visited?: boolean;
+}
+
+export type Region = '中州' | '北原' | '南疆' | '西漠' | '东海';
+
+export interface GameMap {
+  chapter: number;
+  region: Region;
+  sceneName: string;   // 章节场景名（如「青茅山」「天庭」）
+  rows: MapNode[][];
+}
+
+// ===== 玩家 =====
+export interface Player {
+  maxHp: number;
+  hp: number;
+  energy: number;        // 每回合真元
+  block: number;
+  baseEnergy: number;
+  yuanStone: number;     // 元石
+  deck: Card[];          // 牌组（抽牌堆来源）
+  relics: Relic[];
+  attackBuff: number;    // 本回合攻击增益（回合结束清零）
+  attackPower?: number;  // 本场常驻攻击增益（势蛊/战魂蛊，整场不清零）
+  debuffs?: { poison?: number; weak?: number; vulnerable?: number; attackDown?: number }; // 蛊毒/虚弱/易伤/诅咒减攻
+}

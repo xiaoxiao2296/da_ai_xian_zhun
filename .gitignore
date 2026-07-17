@@ -1,0 +1,27 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+dist-ssr/
+
+# 日志（运行时生成，可随时重建）
+*.log
+vite.log
+combat-test-err.log
+
+# 编辑器/系统
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+*.local
+
+# 杂散/误生成文件（非游戏内容）
+c_remote.txt
+{const
+x.name))
+
+# 大型参考素材（非游戏运行所需，体积过大）
+docs/UI.zip
+docs/蛊真人全集.txt
+docs/UI/

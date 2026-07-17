@@ -1,0 +1,118 @@
+import { useGame, cardRankPrice, cardSellPrice } from '../store/gameStore';
+import { instantiateCard } from '../game/combat';
+import { REWARD_POOL, IMMORTAL_POOL } from '../data/cards';
+import { RELIC_DEFS } from '../data/relics';
+import { useState } from 'react';
+import CardView from '../components/Card';
+import RelicCard from '../components/RelicCard';
+import CollectionPanel from '../components/CollectionPanel';
+import type { Card, Relic } from '../game/types';
+
+export default function ShopScene() {
+  const { player, buyCard, buyRelic, relicsTaken, leaveNode, sellCard } = useGame();
+  const [sold, setSold] = useState(false); // 每个商铺仅可售卖一次
+  const [showCollection, setShowCollection] = useState(false);
+  const [stock, setStock] = useState(() => {
+    const cards: Card[] = [];
+    const used = new Set<string>();
+    while (cards.length < 4) {
+      const id = REWARD_POOL[Math.floor(Math.random() * REWARD_POOL.length)];
+      if (used.has(id)) continue;
+      used.add(id);
+      cards.push(instantiateCard(id));
+    }
+    // 仙蛊小概率出现
+    if (Math.random() < 0.3) {
+      const avail = IMMORTAL_POOL.filter((id) => !player.deck.some((c) => c.isImmortal && c.defId === id));
+      if (avail.length) cards.push(instantiateCard(avail[Math.floor(Math.random() * avail.length)]));
+    }
+    // 至宝池：通用至宝 + 玩家牌组中出现的流派专属至宝
+    const playerSchools = new Set(player.deck.map((c) => c.school));
+    const relics = Object.values(RELIC_DEFS)
+      .filter((r) => !relicsTaken.includes(r.id) && (!r.school || playerSchools.has(r.school)))
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+    return { cards, relics };
+  });
+
+  return (
+    <div className="scene shop-scene">
+      <div className="shop-header">
+        <div className="shop-head-left">
+          <h2 className="scene-title">游方商铺</h2>
+          <p className="shop-yuan">元石：{player.yuanStone}</p>
+        </div>
+        <div className="shop-head-actions">
+          <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
+          <button className="btn-skip" onClick={leaveNode}>离开商铺</button>
+        </div>
+      </div>
+      <div className="shop-section">
+        <h3>蛊虫</h3>
+        <div className="shop-cards">
+          {stock.cards.map((c) => {
+            const price = cardRankPrice(c);
+            const can = player.yuanStone >= price && !(c.isImmortal && player.deck.some((d) => d.isImmortal && d.defId === c.defId));
+            return (
+              <div key={c.id} className="shop-item">
+                <CardView
+                  card={c}
+                  disabled={!can}
+                  onClick={() => {
+                    if (!can) return;
+                    buyCard(c);
+                    setStock((s) => ({ ...s, cards: s.cards.filter((x) => x.id !== c.id) }));
+                  }}
+                />
+                <div className="price">{price} 元石</div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="shop-section">
+        <h3>至宝</h3>
+        <div className="shop-relics">
+          {stock.relics.map((r: Relic) => {
+            const price = 50;
+            const can = player.yuanStone >= price && !relicsTaken.includes(r.id);
+            return (
+              <RelicCard
+                key={r.id}
+                relic={r}
+                price={price}
+                disabled={!can}
+                onClick={() => {
+                  if (!can) return;
+                  buyRelic(r);
+                  setStock((s) => ({ ...s, relics: s.relics.filter((x) => x.id !== r.id) }));
+                }}
+              />
+            );
+          })}
+        </div>
+      </div>
+      <div className="shop-section">
+        <h3>变卖蛊虫（每个商铺仅可售卖一次）</h3>
+        <div className="shop-sell-list">
+          {player.deck.filter((c) => !c.isImmortal).map((c) => {
+            const price = cardSellPrice(c);
+            const canSell = !sold && player.deck.length > 1;
+            return (
+              <div key={c.id} className="shop-item">
+                <CardView
+                  card={c}
+                  disabled={!canSell}
+                  onClick={() => { if (!canSell) return; sellCard(c); setSold(true); }}
+                />
+                <div className="price sell-price">+{price} 元石</div>
+              </div>
+            );
+          })}
+        </div>
+        {sold && <p className="shop-tip">本商铺已售卖，离开后可前往其他商铺。</p>}
+      </div>
+      {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
+    </div>
+  );
+}

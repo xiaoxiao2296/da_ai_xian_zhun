@@ -1,0 +1,67 @@
+# CODEBUDDY.md This file provides guidance to CodeBuddy when working with code in this repository.
+
+《大爱仙尊》是一款纯前端的 Roguelike 卡牌爬塔网页游戏，背景取材于小说《蛊真人》。蛊虫=卡牌、真元=能量、流派=卡牌阵营、仙蛊=唯一的史诗卡、五域=塔的章节。核心循环：随机生成分支塔图 → 选节点前进 → 战斗/事件/商铺/休整 → 成长（拿蛊、拿至宝、开窍、强化）→ 登顶或陨落。
+
+## 常用命令
+
+### 安装依赖
+`cmd /c "npm install"`（Windows PowerShell 会禁用裸 `npm` 脚本，所有 npm 命令需用 `cmd /c "..."` 包裹）。
+
+### 开发服务器
+`cmd /c "npm run dev"` 启动 Vite，默认 http://localhost:5173。代码中 `vite.config.ts` 已设 `host:true`、`port:5173`。
+
+### 类型检查 + 生产构建
+`cmd /c "npm run build"` 等价于 `tsc && vite build`。`tsc` 用 `noEmit` 仅做类型检查（`tsconfig.json` 开启 `strict`），`src/**/*.test.ts` 被排除在构建之外。
+
+### 预览构建产物
+`cmd /c "npm run preview"` 启动 Vite preview 服务。
+
+### 运行单个逻辑测试
+`npx tsx src/game/combat.test.ts`（或 `map.test.ts` / `flow.test.ts` / `relics.test.ts`）。测试是手写断言脚本（非 vitest），直接 `process.exit(1)` 报错。根目录 `combat-test.cjs`、`map-test.cjs`、`flow-test.cjs` 是编译/独立的等价版本，可用 `node combat-test.cjs` 运行。
+
+### 运行所有逻辑测试
+依次 `npx tsx src/game/combat.test.ts && npx tsx src/game/map.test.ts && npx tsx src/game/flow.test.ts && npx tsx src/game/relics.test.ts`。
+
+## 架构总览
+
+整体是一个**数据驱动、逻辑与 UI 分离**的单页应用：**配置数据 → 纯逻辑引擎 → Zustand 全局状态 → 场景组件**。把握这个分层是高效开发的关键。
+
+### 1. 数据配置层 `src/data/`（被逻辑层消费，不与 React 耦合）
+- `cards.ts`：`CARD_DEFS` 记录表，键为 `defId`。每张蛊虫含 `school`（流派）、`cost`（真元）、`effects`（效果数组）、`upgrade`（强化覆盖值）、`isImmortal`（仙蛊唯一标记）。末尾由 `CARD_DEFS` 推导 `REWARD_POOL`（凡蛊）与 `IMMORTAL_POOL`（仙蛊）。
+- `enemies.ts`：`ENEMY_DEFS`，含 `maxHp` 随机区间与 `intents` 意图池（按 `intentIndex` 循环）。`isBoss`/`isElite` 影响难度与奖励。
+- `relics.ts`：`RELIC_DEFS`，至宝（被动增益），`trigger` 分 `combatStart`/`turnStart`/`passive`，数值字段如 `energyBonus`/`drawBonus`/`hpBonus`/`blockOnTurn`。流派专属至宝（仅对 `school` 匹配流派生效）还含 `schoolEnergyDiscount`/`schoolDamageOnPlay`/`schoolHealOnPlay`/`schoolDrawBonus`/`schoolAttackBonus`(攻击伤害加成%)/`schoolDefendBonus`(护盾加成%)/`schoolBlockOnCombo`(杀招联动时获真气)；这些字段由 `combat.ts` 消费，**改动至宝数据后务必同步更新测试或引擎**，避免描述与实现再次脱节。
+- `events.ts`：`EVENT_DEFS`，奇遇事件与选项结果（元石/生命/加卡/加至宝）。
+
+新增内容（如新蛊虫、敌人）优先在此加配置，逻辑层会自动消费，无需改战斗/地图代码。
+
+### 2. 纯逻辑引擎层 `src/game/`（无 React 依赖，可单测）
+- `types.ts`：所有领域类型（`Card`、`Enemy`、`Relic`、`GameEvent`、`MapNode`、`GameMap`、`Player`、`School`、`EffectType`、`Rarity`、`MapNodeType`、`Region`）。注意 `CombatState` 并不在这里，它定义在 `combat.ts`。
+- `combat.ts`：回合制战斗引擎，是整个游戏最核心的模块。导出 `CombatState`（战斗内聚状态：玩家副本、敌人、抽牌堆/手牌/弃牌堆、`turn`、`comboSchool`、`over`/`result`、日志）及 `startCombat`/`playCard`/`endTurn`/`drawCards`/`instantiateCard`/`applyUpgrade`/`makeEnemy`/`chapterScale`。关键机制：
+  - **杀招联动**：`combat.ts:169` 的 `combo = state.comboSchool === card.school`，同流派牌在本回合内连续打出时触发 `comboType/comboValue` 额外效果；`comboSchool` 在回合结束（`endTurn`）清零。
+  - **难度缩放**：`chapterScale`/`chapterHpScale` 让敌人伤害随章节递增（约每章 +18% 伤、+12% 血）。
+  - **伤害浮动**：`rollDamage` 做 ±15% 随机；中毒（poison）每回合 -N 且 N 递减 1。
+  - 函数直接**就地修改**传入的 `CombatState`（非纯函数式不可变），调用方负责再 `set({...})` 触发渲染。
+- `map.ts`：`generateMap(chapter)` 生成分支塔图 `GameMap`（`rows: MapNode[][]`），首行 1 个战斗节点、末行 1 个 BOSS，中间按 `TYPE_WEIGHTS` 加权随机并构建有向边（`next`）。区域按 `REGIONS[(chapter-1)%5]` 循环。
+- `*.test.ts`：对应逻辑的断言脚本。
+
+### 3. 全局状态层 `src/store/gameStore.ts`（Zustand，串联一切）
+这是 UI 与逻辑之间的唯一枢纽。持有 `scene`、`map`、`player`、`combat`、`currentNode`、`rewardCards`、`rewardRelic`、`immortalTaken`、`relicsTaken` 等，并暴露全部 actions（`startGame`/`selectNode`/`playHandCard`/`endCombatTurn`/`chooseReward`/`resolveEvent`/`buyCard`/`buyRelic`/`restHeal`/`restUpgrade`/`leaveNode`/`nextChapter`/`restart`）。
+- 战斗 action 仅做薄封装：调用 `combat.ts` 的纯函数后，把玩家 `hp/block` 同步回 `player`，并在 `combat.over` 时调内部 `finishCombat` 分发奖励或结算。
+- **唯一性约束**靠 `immortalTaken`/`relicsTaken` 数组维护（仙蛊与至宝每局至多 1 张），奖励/购买时校验。
+- 内部辅助函数 `finishCombat`/`pickRewardCards`/`cardRankPrice`/`advanceAfterNode` 处理胜负、3 选 1 奖励、元石价格、章节推进。
+
+### 4. 场景路由与 UI 层
+- `src/App.tsx`：根据 `scene` 字段（`'title'|'map'|'battle'|'reward'|'event'|'shop'|'rest'|'result'`）渲染对应场景组件，并常驻 `InkBackground` 与 `BgmToggle`。改新增界面需同时在此加分支。
+- `src/scenes/`：每个场景是一个自包含页面组件，从 `useGame` 读取所需字段并调用 store actions。例如 `BattleScene` 渲染手牌/敌人意图/真元/护盾与「结束回合」；`MapScene` 渲染分支图与可走节点（`currentNode.next` 决定可前往节点）；`RewardScene` 做 3 选 1。
+- `src/components/`：无状态的展示型小组件（`Card` 卡面、`PlayerPortrait`/`EnemyPortrait` 立绘、`CollectionPanel` 收藏、`RelicCard`、`InkBackground` 水墨背景、`BgmToggle` 背景音乐开关）。
+
+### 数据流要点（改 bug 时的心智模型）
+1. 玩家在 `MapScene` 点节点 → `selectNode` 标记访问并按 `node.type` 进入对应场景（`battle/elite/boss` 调 `startCombat` 生成 `combat`）。
+2. 战斗：`playHandCard`/`endCombatTurn` 调 `combat.ts`，就地改 `combat` 后同步 `player.hp`，结束则 `finishCombat` → `scene='reward'`。
+3. 奖励/事件/商铺/休整结束后统一走 `advanceAfterNode`：玩家死亡→`result(lose)`，BOSS→`result(win)`（再 `nextChapter` 生成新章地图），否则回 `map` 继续向上爬。
+
+### 关键约束与约定
+- **不引入图片资源**：美术用 CSS 文字图标+配色区分五域/流派，保持轻量（设计文档备注）。`public/`、`src/assets/`、`src/audio/`、`data/主角/` 多为占位。
+- **环境限制**：Windows + PowerShell 下 npm 脚本被禁，所有 `npm`/`npx` 命令用 `cmd /c "..."` 执行；测试用 `npx tsx` 直跑 TS，避免引入 vitest 配置。
+- **类型检查**：`tsconfig` 启用 `strict`，但 `noUnusedLocals`/`noUnusedParameters` 关闭；`src/**/*.test.ts` 不参与构建。
+- 设计文档在 `docs/plans/2026-07-15-daai-xianzun-design.md`（机制映射与数值框架）与 `2026-07-15-daai-xianzun-implementation.md`（分步实现计划），平衡与主题映射以这两份为准。
