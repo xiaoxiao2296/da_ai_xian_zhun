@@ -5,6 +5,7 @@ import CardView from '../components/Card';
 import RelicCard from '../components/RelicCard';
 import PlayerPortrait from '../components/PlayerPortrait';
 import EnemyPortrait from '../components/EnemyPortrait';
+import CollectionPanel from '../components/CollectionPanel';
 import type { Card } from '../game/types';
 
 type Modal =
@@ -15,6 +16,7 @@ type Modal =
 export default function BattleScene() {
   const { combat, playHandCard, endCombatTurn, player } = useGame();
   const [modal, setModal] = useState<Modal>(null);
+  const [showCollection, setShowCollection] = useState(false);
   const [pHit, setpHit] = useState(0);
   const [eHit, setEHit] = useState(0);
   const prevP = useRef(combat?.player.hp);
@@ -41,8 +43,23 @@ export default function BattleScene() {
     return intent;
   })();
 
+  // 所有手牌均无法打出（真元不足 / 未达打出门槛）时，结束回合按钮才流光提示
+  const isUnplayable = (c: typeof combat.hand[number]) =>
+    c.cost > combat.player.energy ||
+    (c.playCondition != null && combat.player.hp > combat.player.maxHp * c.playCondition.hpPercentBelow);
+  const allUnplayable = combat.hand.length > 0 && combat.hand.every(isUnplayable);
+
   return (
       <div className="scene battle-scene">
+      <div className="map-header">
+        <div>
+          <h2 className="scene-title">战斗</h2>
+        </div>
+        <div className="player-mini">
+          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 牌组 {player.deck.length} ｜ 至宝 {player.relics.length}
+          <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
+        </div>
+      </div>
       <div className="battle-top">
         <div className="combatant player-combatant">
           <PlayerPortrait hit={pHit > 0} />
@@ -119,7 +136,7 @@ export default function BattleScene() {
           <span className="pile-sep">｜</span>
           <button className="pile-btn pile-exhaust" onClick={() => setModal({ kind: 'pile', title: '消耗堆', cards: combat.exhaustPile })}>消耗 {combat.exhaustPile.length}</button>
         </div>
-        <button className="btn-end" onClick={endCombatTurn} disabled={combat.over}>结束回合</button>
+        <button className={`btn-end${allUnplayable ? ' glow' : ''}`} onClick={endCombatTurn} disabled={combat.over}>结束回合</button>
       </div>
 
       {modal && (
@@ -154,6 +171,7 @@ export default function BattleScene() {
           </div>
         </div>
       )}
+      {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
     </div>
   );
 }

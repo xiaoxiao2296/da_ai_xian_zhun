@@ -37,14 +37,13 @@ export default function ShopScene() {
 
   return (
     <div className="scene shop-scene">
-      <div className="shop-header">
-        <div className="shop-head-left">
+      <div className="map-header">
+        <div>
           <h2 className="scene-title">游方商铺</h2>
-          <p className="shop-yuan">元石：{player.yuanStone}</p>
         </div>
-        <div className="shop-head-actions">
+        <div className="player-mini">
+          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 牌组 {player.deck.length} ｜ 至宝 {player.relics.length}
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
-          <button className="btn-skip" onClick={leaveNode}>离开商铺</button>
         </div>
       </div>
       <div className="shop-section">
@@ -111,6 +110,9 @@ export default function ShopScene() {
           })}
         </div>
         {sold && <p className="shop-tip">本商铺已售卖，离开后可前往其他商铺。</p>}
+      </div>
+      <div className="shop-footer">
+        <button className="btn-skip" onClick={leaveNode}>离开商铺</button>
       </div>
       {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
     </div>
