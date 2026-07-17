@@ -17,7 +17,7 @@
 `cmd /c "npm run preview"` 启动 Vite preview 服务。
 
 ### 运行单个逻辑测试
-`npx tsx src/game/combat.test.ts`（或 `map.test.ts` / `flow.test.ts` / `relics.test.ts`）。测试是手写断言脚本（非 vitest），直接 `process.exit(1)` 报错。根目录 `combat-test.cjs`、`map-test.cjs`、`flow-test.cjs` 是编译/独立的等价版本，可用 `node combat-test.cjs` 运行。
+`npx tsx src/game/combat.test.ts`（或 `map.test.ts` / `flow.test.ts` / `relics.test.ts`）。测试是手写断言脚本（非 vitest），直接 `process.exit(1)` 报错。
 
 ### 运行所有逻辑测试
 依次 `npx tsx src/game/combat.test.ts && npx tsx src/game/map.test.ts && npx tsx src/game/flow.test.ts && npx tsx src/game/relics.test.ts`。
