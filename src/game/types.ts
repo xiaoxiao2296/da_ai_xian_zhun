@@ -26,7 +26,8 @@ export type EffectType =
   | 'poison'      // 上中毒（毒）
   | 'weaken'      // 给敌人上【虚弱】：其造成伤害降低
   | 'vulnerable'  // 给敌人上【易伤】：其受到的伤害提高
-  | 'heal';       // 回血
+  | 'heal'        // 回血
+  | 'selfDamage'; // 自伤（反噬）：自身扣血，用于“以伤换力”类蛊虫
 
 // 卡牌大类（用于 UI 标注与机制区分）
 export type CardType =

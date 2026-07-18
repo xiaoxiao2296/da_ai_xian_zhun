@@ -359,6 +359,12 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
     case 'heal':
       p.hp = Math.min(p.maxHp, p.hp + (e.value || 0));
       break;
+    case 'selfDamage': {
+      const dmg = e.value || 0;
+      p.hp = Math.max(0, p.hp - dmg);
+      state.log.push(`${card.name} 反噬，自伤 ${dmg}`);
+      break;
+    }
   }
 }
 

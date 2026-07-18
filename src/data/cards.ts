@@ -194,6 +194,161 @@ export const CARD_DEFS: Record<string, CardDef> = {
     upgrade: { effects: [{ type: 'buff', value: 5, target: 'self' }], desc: '本场攻击 +5（持续整场战斗）。' },
   },
 
+  // ===== 力道体系扩展（设计方案落地：docs/plans/力道体系_设计方案.md）=====
+  // 注意：combat.ts 的杀招联动(combo)仅对 attack 效果生效，故纯增益/防御卡的
+  //       “联动”通过附加小额 attack 落地（棕熊本力蛊/硬气蛊/金罡蛊），保持力道连招体系。
+
+  ku_li: {
+    defId: 'ku_li', name: '苦力蛊', rank: 4, school: '力道', rarity: 'rare', cost: 2,
+    cardType: 'attack',
+    desc: '自伤 4 点，造成 14 点伤。若本回合已用力道蛊，额外 +5 伤。',
+    effects: [
+      { type: 'selfDamage', value: 4, target: 'self' },
+      { type: 'attack', value: 14, target: 'enemy', comboType: 'attack', comboValue: 5 },
+    ],
+    upgrade: { effects: [
+      { type: 'selfDamage', value: 4, target: 'self' },
+      { type: 'attack', value: 20, target: 'enemy', comboType: 'attack', comboValue: 5 },
+    ], desc: '自伤 4 点，造成 20 点伤。若本回合已用力道蛊，额外 +5 伤。' },
+    sfx: 'attack.mp3',
+  },
+  quan_li_yi_fu: {
+    defId: 'quan_li_yi_fu', name: '全力以赴蛊', rank: 3, school: '力道', rarity: 'rare', cost: 2,
+    cardType: 'skill',
+    desc: '本回合攻击 +3，抽 1 张牌。',
+    effects: [
+      { type: 'buff', value: 3, target: 'self' },
+      { type: 'draw', amount: 1, target: 'self' },
+    ],
+    upgrade: { effects: [
+      { type: 'buff', value: 5, target: 'self' },
+      { type: 'draw', amount: 2, target: 'self' },
+    ], desc: '本回合攻击 +5，抽 2 张牌。' },
+  },
+  guan_li: {
+    defId: 'guan_li', name: '惯力蛊', rank: 4, school: '力道', rarity: 'rare', cost: 2,
+    cardType: 'attack',
+    desc: '造成 12 点伤，并获得 4 真气。',
+    effects: [
+      { type: 'attack', value: 12, target: 'enemy' },
+      { type: 'defend', value: 4, target: 'self' },
+    ],
+    upgrade: { effects: [
+      { type: 'attack', value: 17, target: 'enemy' },
+      { type: 'defend', value: 6, target: 'self' },
+    ], desc: '造成 17 点伤，并获得 6 真气。' },
+    sfx: 'attack.mp3',
+  },
+  li_qi: {
+    defId: 'li_qi', name: '力气蛊', rank: 3, school: '力道', rarity: 'rare', cost: 2,
+    cardType: 'attack',
+    desc: '造成 8 点伤，再造成 8 点伤。若本回合已用力道蛊，额外 +3 伤。',
+    effects: [
+      { type: 'attack', value: 8, target: 'enemy', comboType: 'attack', comboValue: 3 },
+      { type: 'attack', value: 8, target: 'enemy' },
+    ],
+    upgrade: { effects: [
+      { type: 'attack', value: 12, target: 'enemy', comboType: 'attack', comboValue: 3 },
+      { type: 'attack', value: 12, target: 'enemy' },
+    ], desc: '造成 12 点伤，再造成 12 点伤。若本回合已用力道蛊，额外 +3 伤。' },
+    sfx: 'attack.mp3',
+  },
+  zi_li_geng_sheng: {
+    defId: 'zi_li_geng_sheng', name: '自力更生蛊', rank: 3, school: '力道', rarity: 'rare', cost: 1,
+    cardType: 'skill',
+    desc: '回 4 血，本回合攻击 +1。',
+    effects: [
+      { type: 'heal', value: 4, target: 'self' },
+      { type: 'buff', value: 1, target: 'self' },
+    ],
+    upgrade: { effects: [
+      { type: 'heal', value: 6, target: 'self' },
+      { type: 'buff', value: 2, target: 'self' },
+    ], desc: '回 6 血，本回合攻击 +2。' },
+  },
+  zong_xiong_ben_li: {
+    defId: 'zong_xiong_ben_li', name: '棕熊本力蛊', rank: 2, school: '力道', rarity: 'rare', cost: 1,
+    cardType: 'skill',
+    desc: '本回合攻击 +2，造成 2 点伤。若本回合已用力道蛊，额外 +2 伤。',
+    effects: [
+      { type: 'buff', value: 2, target: 'self' },
+      { type: 'attack', value: 2, target: 'enemy', comboType: 'attack', comboValue: 2 },
+    ],
+    upgrade: { effects: [
+      { type: 'buff', value: 3, target: 'self' },
+      { type: 'attack', value: 2, target: 'enemy', comboType: 'attack', comboValue: 2 },
+    ], desc: '本回合攻击 +3，造成 2 点伤。若本回合已用力道蛊，额外 +2 伤。' },
+    sfx: 'attack.mp3',
+  },
+  jin_gang: {
+    defId: 'jin_gang', name: '金罡蛊', rank: 3, school: '力道', rarity: 'rare', cost: 1,
+    cardType: 'skill',
+    desc: '获得 5 真气，造成 3 点伤。若本回合已用力道蛊，额外 +2 伤。',
+    effects: [
+      { type: 'defend', value: 5, target: 'self' },
+      { type: 'attack', value: 3, target: 'enemy', comboType: 'attack', comboValue: 2 },
+    ],
+    upgrade: { effects: [
+      { type: 'defend', value: 8, target: 'self' },
+      { type: 'attack', value: 5, target: 'enemy', comboType: 'attack', comboValue: 2 },
+    ], desc: '获得 8 真气，造成 5 点伤。若本回合已用力道蛊，额外 +2 伤。' },
+    sfx: 'defend.mp3',
+  },
+  tong_pi: {
+    defId: 'tong_pi', name: '铜皮蛊', rank: 1, school: '力道', rarity: 'rare', cost: 1,
+    cardType: 'skill',
+    desc: '获得 3 真气，本回合攻击 +1。',
+    effects: [
+      { type: 'defend', value: 3, target: 'self' },
+      { type: 'buff', value: 1, target: 'self' },
+    ],
+    upgrade: { effects: [
+      { type: 'defend', value: 5, target: 'self' },
+      { type: 'buff', value: 2, target: 'self' },
+    ], desc: '获得 5 真气，本回合攻击 +2。' },
+    sfx: 'defend.mp3',
+  },
+  heng_chong: {
+    defId: 'heng_chong', name: '横冲蛊', rank: 2, school: '力道', rarity: 'rare', cost: 1,
+    cardType: 'attack',
+    desc: '造成 5 点伤。若本回合已用力道蛊，额外 +4 伤。',
+    effects: [
+      { type: 'attack', value: 5, target: 'enemy', comboType: 'attack', comboValue: 4 },
+    ],
+    upgrade: { effects: [
+      { type: 'attack', value: 8, target: 'enemy', comboType: 'attack', comboValue: 4 },
+    ], desc: '造成 8 点伤。若本回合已用力道蛊，额外 +4 伤。' },
+    sfx: 'attack.mp3',
+  },
+  ying_qi: {
+    defId: 'ying_qi', name: '硬气蛊', rank: 2, school: '力道', rarity: 'rare', cost: 1,
+    cardType: 'skill',
+    desc: '获得 6 真气，造成 3 点伤。若本回合已用力道蛊，额外 +3 伤。',
+    effects: [
+      { type: 'defend', value: 6, target: 'self' },
+      { type: 'attack', value: 3, target: 'enemy', comboType: 'attack', comboValue: 3 },
+    ],
+    upgrade: { effects: [
+      { type: 'defend', value: 9, target: 'self' },
+      { type: 'attack', value: 3, target: 'enemy', comboType: 'attack', comboValue: 3 },
+    ], desc: '获得 9 真气，造成 3 点伤。若本回合已用力道蛊，额外 +3 伤。' },
+    sfx: 'defend.mp3',
+  },
+  da_li_zhen_wu: {
+    defId: 'da_li_zhen_wu', name: '大力真武蛊', rank: 9, school: '力道', rarity: 'legendary',
+    isImmortal: true, cost: 2, cardType: 'attack', exhaust: true,
+    desc: '造成 14 点伤，本回合攻击 +3。若本回合已用力道蛊，额外 +10 伤。',
+    effects: [
+      { type: 'attack', value: 14, target: 'enemy', comboType: 'attack', comboValue: 10 },
+      { type: 'buff', value: 3, target: 'self' },
+    ],
+    upgrade: { effects: [
+      { type: 'attack', value: 20, target: 'enemy', comboType: 'attack', comboValue: 14 },
+      { type: 'buff', value: 4, target: 'self' },
+    ], desc: '造成 20 点伤，本回合攻击 +4。若本回合已用力道蛊，额外 +14 伤。' },
+    sfx: 'attack.mp3',
+  },
+
   // —— 仙蛊（消耗型，唯一）——
   wang_chuan: {
     defId: 'wang_chuan', name: '忘川蛊', rank: 8, school: '血道', rarity: 'legendary', isImmortal: true,
