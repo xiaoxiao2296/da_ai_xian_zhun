@@ -145,22 +145,22 @@ export const CARD_DEFS: Record<string, CardDef> = {
     upgrade: { effects: [{ type: 'draw', amount: 3, target: 'self' }, { type: 'gainEnergy', value: 1, target: 'self' }], desc: '抽 3 张牌，本回合真元 +1。' },
   },
 
-  // —— 状态牌（给敌人施加负面状态，多为消耗）——
+  // —— 术蛊·软控牌（给敌人施加负面状态，多为消耗）——
   xu_ruo: {
     defId: 'xu_ruo', name: '虚弱蛊', rank: 2, school: '智道', rarity: 'rare',
-    cost: 1, cardType: 'status', exhaust: true, desc: '使敌人陷入虚弱 3（其伤害 -25%，每回合 -1）。',
+    cost: 1, cardType: 'skill', exhaust: true, desc: '使敌人陷入虚弱 3（其伤害 -25%，每回合 -1）。',
     effects: [{ type: 'weaken', value: 3, target: 'enemy' }],
     upgrade: { effects: [{ type: 'weaken', value: 5, target: 'enemy' }], desc: '使敌人陷入虚弱 5（其伤害 -25%，每回合 -1）。' },
   },
   yi_shang: {
     defId: 'yi_shang', name: '易伤蛊', rank: 2, school: '血道', rarity: 'rare',
-    cost: 1, cardType: 'status', exhaust: true, desc: '使敌人陷入易伤 3（其受到伤害 +50%，每回合 -1）。',
+    cost: 1, cardType: 'skill', exhaust: true, desc: '使敌人陷入易伤 3（其受到伤害 +50%，每回合 -1）。',
     effects: [{ type: 'vulnerable', value: 3, target: 'enemy' }],
     upgrade: { effects: [{ type: 'vulnerable', value: 5, target: 'enemy' }], desc: '使敌人陷入易伤 5（其受到伤害 +50%，每回合 -1）。' },
   },
   wu_mian: {
     defId: 'wu_mian', name: '五眠蛊', rank: 4, school: '变化道', rarity: 'epic',
-    cost: 2, cardType: 'status', exhaust: true, desc: '使敌人陷入虚弱 3 且易伤 3。',
+    cost: 2, cardType: 'skill', exhaust: true, desc: '使敌人陷入虚弱 3 且易伤 3。',
     effects: [{ type: 'weaken', value: 3, target: 'enemy' }, { type: 'vulnerable', value: 3, target: 'enemy' }],
     upgrade: { effects: [{ type: 'weaken', value: 4, target: 'enemy' }, { type: 'vulnerable', value: 4, target: 'enemy' }], desc: '使敌人陷入虚弱 4 且易伤 4。' },
   },

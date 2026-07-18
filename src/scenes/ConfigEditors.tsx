@@ -1,5 +1,5 @@
 import type { Card, CardEffect, EffectType } from '../game/types';
-import { encodeEffects, encodeUpgrade } from '../data/csv';
+import { encodeEffects, encodeUpgrade, encodePlayCondition, parsePlayCondition } from '../data/csv';
 
 // -------------------------------------------------------------
 // 结构化编辑器：把「效果 effects」与「强化覆盖 upgrade」做成和其它
@@ -43,6 +43,10 @@ function disabledByType(type: EffectType): { value: boolean; amount: boolean; re
   // 只有抽牌读 amount，其余全部读 value
   if (type === 'draw') {
     return { value: true, amount: false, reasonValue: '抽牌只看次数(amount)，此栏无效', reasonAmount: '' };
+  }
+  // 重演(replayPlayed)只读 school/times，value/target/amount 均无效
+  if (type === 'replayPlayed') {
+    return { value: true, amount: true, reasonValue: '重演只看「重演流派/重演次数」，数值 value 无效', reasonAmount: '重演不看次数 amount，此栏无效' };
   }
   return { value: false, amount: true, reasonValue: '', reasonAmount: `当前类型"${type}"只看数值(value)，此栏无效` };
 }
@@ -103,6 +107,10 @@ export function EffectsEditor({
                 // 切换类型时自动清空不再读取的字段
                 if (newType === 'draw') patch.value = undefined;
                 else patch.amount = undefined;
+                if (newType === 'replayPlayed') {
+                  patch.value = undefined;
+                  patch.target = undefined;
+                }
                 setEffect(i, patch);
               }}
             >
@@ -261,8 +269,9 @@ export function CardBodyEditor({
         <label className="cfg-field-label" title="描述：玩家在卡面上看到的作用说明文字">
           描述
         </label>
-        <textarea
-          className="cfg-input cfg-ta"
+        <input
+          className="cfg-input cfg-input-short"
+          type="text"
           placeholder="如：对敌人造成 5 点伤害"
           value={desc ?? ''}
           onChange={(ev) => onDescChange(ev.target.value === '' ? undefined : ev.target.value)}
@@ -289,7 +298,7 @@ export function UpgradeEditor({
       <div className="cfg-subrow cfg-subrow-inline">
         <label className="cfg-field-label" title="描述：强化后卡面展示的作用说明">描述</label>
         <input
-          className="cfg-input"
+          className="cfg-input cfg-input-short"
           type="text"
           placeholder="强化后展示的说明（留空=沿用原描述）"
           value={up.desc ?? ''}
@@ -315,6 +324,49 @@ export function UpgradeEditor({
           value={up.rank ?? ''}
           onChange={(ev) => setField('rank', numOrUndef(ev.target.value))}
         />
+        <label className="cfg-field-label" title="哑火概率 dudChance：强化后逆转失败概率(0~1)，留空=沿用原概率">
+          哑火概率
+        </label>
+        <input
+          className="cfg-input cfg-num cfg-num-upgrade"
+          type="number"
+          step="0.05"
+          min="0"
+          max="1"
+          placeholder="留空=不变"
+          value={up.dudChance ?? ''}
+          onChange={(ev) => setField('dudChance', numOrUndef(ev.target.value))}
+        />
+      </div>
+      <div className="cfg-subrow cfg-subrow-inline">
+        <label className="cfg-field-label" title="打出门槛 playCondition：强化后限制打出条件，如 hpPercentBelow=0.2，留空=沿用原门槛">
+          打出门槛
+        </label>
+        <input
+          className="cfg-input cfg-input-narrow"
+          type="text"
+          placeholder="如 hpPercentBelow=0.2"
+          value={up.playCondition ? encodePlayCondition(up.playCondition) : ''}
+          onChange={(ev) =>
+            setField('playCondition', ev.target.value.trim() ? parsePlayCondition(ev.target.value) : undefined)
+          }
+        />
+        <label className="cfg-checkbox-label" title="消耗 exhaust：强化后打出即移出本场（不进弃牌堆）">
+          <input
+            type="checkbox"
+            checked={!!up.exhaust}
+            onChange={(ev) => setField('exhaust', ev.target.checked)}
+          />
+          消耗
+        </label>
+        <label className="cfg-checkbox-label" title="保留 retain：强化后回合结束仍留手牌（不进弃牌堆）">
+          <input
+            type="checkbox"
+            checked={!!up.retain}
+            onChange={(ev) => setField('retain', ev.target.checked)}
+          />
+          保留
+        </label>
       </div>
       <EffectsEditor
         label="强化效果（覆盖 effects）"

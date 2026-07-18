@@ -158,6 +158,16 @@
 .cfg-num-upgrade {
   width: 105px;
 }
+/* 强化覆盖排版微调：打出门槛输入框收窄、描述输入框压低 */
+.cfg-input.cfg-input-narrow {
+  width: 175px;
+  flex: 0 0 auto;
+}
+.cfg-input.cfg-input-short {
+  min-height: 24px;
+  padding: 2px 7px;
+  font-size: 12px;
+}
 .cfg-ta {
   min-height: 64px;
   font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;

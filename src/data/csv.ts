@@ -158,8 +158,13 @@ export function encodeUpgrade(up?: Partial<Card>): string {
   const parts: string[] = [];
   if (up.effects) parts.push('effects:' + encodeEffects(up.effects));
   if (up.desc != null) parts.push('desc:' + up.desc);
-  for (const k of ['cost', 'rank'] as const) {
+  if (up.playCondition != null) parts.push('playCondition:' + encodePlayCondition(up.playCondition));
+  for (const k of ['cost', 'rank', 'dudChance'] as const) {
     if (up[k] != null) parts.push(`${k}:${up[k]}`);
+  }
+  // 布尔类：未设置(exhaust/retain 为 undefined)不编码；false 也需编码以覆盖原值
+  for (const k of ['exhaust', 'retain'] as const) {
+    if (up[k] != null) parts.push(`${k}:${up[k] ? 'true' : 'false'}`);
   }
   return parts.join(' ## ');
 }
@@ -174,7 +179,9 @@ export function decodeUpgrade(s: string): Partial<Card> | undefined {
     const val = seg.slice(ci + 1);
     if (key === 'effects') up.effects = decodeEffects(val);
     else if (key === 'desc') up.desc = val;
-    else if (key === 'cost' || key === 'rank') up[key] = Number(val);
+    else if (key === 'playCondition') up.playCondition = parsePlayCondition(val);
+    else if (key === 'cost' || key === 'rank' || key === 'dudChance') up[key] = Number(val);
+    else if (key === 'exhaust' || key === 'retain') up[key] = val === 'true' || val === '1' || val === 'yes';
     else up[key] = val;
   }
   return up as Partial<Card>;
@@ -213,7 +220,6 @@ const CARD_TYPE_OPTS: { value: CardType; label: string }[] = [
   { value: 'attack', label: '攻蛊 attack' },
   { value: 'skill', label: '术蛊 skill' },
   { value: 'power', label: '势蛊 power' },
-  { value: 'status', label: '蚀蛊 status' },
 ];
 
 export const CARD_FIELDS: FieldDef[] = [

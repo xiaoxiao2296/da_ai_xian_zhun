@@ -25,9 +25,9 @@ const SCHOOL_SEAL: Record<string, string> = {
   血道: '#a02b2b', 食道: '#5b8c3a', 变化道: '#6a4fb5',
 };
 
-// 卡牌大类中文标注（攻蛊/术蛊/势蛊/蚀蛊）
+// 卡牌大类中文标注（攻蛊/术蛊/势蛊）
 const CARD_TYPE_LABEL: Record<string, string> = {
-  attack: '攻', skill: '术', power: '势', status: '蚀',
+  attack: '攻', skill: '术', power: '势',
 };
 
 // 将描述中的关键词替换为带颜色的 span

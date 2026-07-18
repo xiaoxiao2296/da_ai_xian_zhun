@@ -30,12 +30,11 @@ export type EffectType =
   | 'selfDamage'  // 自伤（反噬）：自身扣血，用于“以伤换力”类蛊虫
   | 'replayPlayed'; // 重演（仙蛊特效）：再现本回合已打出蛊虫的效果，可指定 school 过滤与 times 次数
 
-// 卡牌大类（用于 UI 标注与机制区分）
+// 卡牌大类（用于 UI 标注与机制区分；后续可按类别实现差异化效果）
 export type CardType =
   | 'attack'   // 攻蛊：造成伤害
-  | 'skill'    // 术蛊：功能/防御/抽牌等
-  | 'power'    // 势蛊：本场常驻强化
-  | 'status';  // 蚀蛊：施加负面状态（多为消耗）
+  | 'skill'    // 术蛊：功能/防御/抽牌/负面状态等（原"蚀蛊"已并入）
+  | 'power';   // 势蛊：本场常驻强化
 
 export interface CardEffect {
   type: EffectType;     //卡牌效果
@@ -68,7 +67,7 @@ export interface Card {
   sfx?: string;            // 音效文件名（位于 public/audio，如 'chun_qiu_chan.mp3'），战斗中成功打出该牌时触发播放；缺省则无音效
   exhaust?: boolean;       // 消耗：打出后移出本场（不进弃牌堆）
   retain?: boolean;        // 保留：回合结束时仍留在手牌，不进入弃牌堆
-  cardType?: CardType;     // 卡牌大类（攻/术/势/蚀），缺省按有无 attack 效果推断
+  cardType?: CardType;     // 卡牌大类（攻/术/势），缺省按有无 attack 效果推断
   playCondition?: { hpPercentBelow: number }; // 打出门槛：生命百分比低于该值时才能打出（如 {hpPercentBelow:0.2} 表示血量<20%）
   dudChance?: number;        // 哑火概率（0~1）：打出后按此概率"空放"——效果不生效，但仍被消耗（呼应春秋蝉逆转时光有概率失败）
   forbidDraw?: boolean;      // 打出后本回合禁止再抽卡（惩罚型蛊虫，如通玄蛊）
