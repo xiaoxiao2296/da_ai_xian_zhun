@@ -336,16 +336,14 @@ export const CARD_DEFS: Record<string, CardDef> = {
   },
   da_li_zhen_wu: {
     defId: 'da_li_zhen_wu', name: '大力真武蛊', rank: 9, school: '力道', rarity: 'legendary',
-    isImmortal: true, cost: 2, cardType: 'attack', exhaust: true,
-    desc: '造成 14 点伤，本回合攻击 +3。若本回合已用力道蛊，额外 +10 伤。',
+    isImmortal: true, cost: 2, cardType: 'skill', exhaust: true,
+    desc: '【仙蛊·力道灵魂】重演本回合已打出的所有力道蛊——再现它们发动过的全部效果。',
     effects: [
-      { type: 'attack', value: 14, target: 'enemy', comboType: 'attack', comboValue: 10 },
-      { type: 'buff', value: 3, target: 'self' },
+      { type: 'replayPlayed', school: '力道', times: 1 },
     ],
     upgrade: { effects: [
-      { type: 'attack', value: 20, target: 'enemy', comboType: 'attack', comboValue: 14 },
-      { type: 'buff', value: 4, target: 'self' },
-    ], desc: '造成 20 点伤，本回合攻击 +4。若本回合已用力道蛊，额外 +14 伤。' },
+      { type: 'replayPlayed', school: '力道', times: 2 },
+    ], desc: '【仙蛊·力道灵魂】重演本回合已打出的所有力道蛊两次——再现它们发动过的全部效果。' },
     sfx: 'attack.mp3',
   },
 

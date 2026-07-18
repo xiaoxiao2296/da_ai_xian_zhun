@@ -17,6 +17,17 @@ const EFFECT_TYPE_OPTS: { value: EffectType; label: string }[] = [
   { value: 'weaken', label: '虚弱 weaken' },
   { value: 'vulnerable', label: '易伤 vulnerable' },
   { value: 'heal', label: '回血 heal' },
+  { value: 'selfDamage', label: '自伤 selfDamage' },
+  { value: 'replayPlayed', label: '重演 replayPlayed' },
+];
+
+const SCHOOL_OPTS = [
+  { value: '力道', label: '力道' },
+  { value: '智道', label: '智道' },
+  { value: '炼道', label: '炼道' },
+  { value: '血道', label: '血道' },
+  { value: '食道', label: '食道' },
+  { value: '变化道', label: '变化道' },
 ];
 
 const TARGET_OPTS = [
@@ -158,7 +169,9 @@ export function EffectsEditor({
               }
             >
               <option value="">（无联动）</option>
-              {EFFECT_TYPE_OPTS.map((o) => (
+              {EFFECT_TYPE_OPTS.filter(
+                (o) => o.value !== 'replayPlayed' && o.value !== 'selfDamage',
+              ).map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
@@ -177,6 +190,39 @@ export function EffectsEditor({
               onChange={(ev) => setEffect(i, { comboValue: numOrUndef(ev.target.value) })}
             />
           </div>
+          {e.type === 'replayPlayed' && (
+            <>
+              <div className="cfg-fld">
+                <label className="cfg-fld-label" title="重演过滤流派 school：只重演该流派的蛊虫；留空=不限流派">
+                  重演流派
+                </label>
+                <select
+                  className="cfg-input"
+                  value={e.school ?? ''}
+                  onChange={(ev) => setEffect(i, { school: (ev.target.value || undefined) as CardEffect['school'] })}
+                >
+                  <option value="">（不限流派）</option>
+                  {SCHOOL_OPTS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="cfg-fld">
+                <label className="cfg-fld-label" title="重演次数 times：本效果将已打出的蛊虫效果再现几次">
+                  重演次数
+                </label>
+                <input
+                  className="cfg-input cfg-num"
+                  type="number"
+                  placeholder="如 1"
+                  value={e.times ?? 1}
+                  onChange={(ev) => setEffect(i, { times: numOrUndef(ev.target.value) })}
+                />
+              </div>
+            </>
+          )}
           <button className="cfg-del" title="删除该效果" onClick={() => remove(i)}>
             ✕ 删除
           </button>

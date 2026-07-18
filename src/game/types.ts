@@ -27,7 +27,8 @@ export type EffectType =
   | 'weaken'      // 给敌人上【虚弱】：其造成伤害降低
   | 'vulnerable'  // 给敌人上【易伤】：其受到的伤害提高
   | 'heal'        // 回血
-  | 'selfDamage'; // 自伤（反噬）：自身扣血，用于“以伤换力”类蛊虫
+  | 'selfDamage'  // 自伤（反噬）：自身扣血，用于“以伤换力”类蛊虫
+  | 'replayPlayed'; // 重演（仙蛊特效）：再现本回合已打出蛊虫的效果，可指定 school 过滤与 times 次数
 
 // 卡牌大类（用于 UI 标注与机制区分）
 export type CardType =
@@ -44,6 +45,9 @@ export interface CardEffect {
   // 杀招联动：当本回合已打出过同流派蛊虫时，额外效果
   comboType?: EffectType;
   comboValue?: number;
+  // 重演（replayPlayed）：过滤重演的流派与次数
+  school?: School;        // 重演时过滤的流派；缺省=不限流派
+  times?: number;         // 重演次数（默认 1）
 }
 
 export interface Card {

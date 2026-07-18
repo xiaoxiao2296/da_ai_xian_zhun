@@ -119,9 +119,11 @@ export function encodeEffects(effects?: CardEffect[]): string {
       if (e.value != null) parts.push(`value=${e.value}`);
       if (e.amount != null) parts.push(`amount=${e.amount}`);
       if (e.target) parts.push(`target=${e.target}`);
-      if (e.comboType) parts.push(`comboType=${e.comboType}`);
-      if (e.comboValue != null) parts.push(`comboValue=${e.comboValue}`);
-      return parts.join('|');
+    if (e.comboType) parts.push(`comboType=${e.comboType}`);
+    if (e.comboValue != null) parts.push(`comboValue=${e.comboValue}`);
+    if (e.school) parts.push(`school=${e.school}`);
+    if (e.times != null) parts.push(`times=${e.times}`);
+    return parts.join('|');
     })
     .join(';');
 }
@@ -137,7 +139,7 @@ export function decodeEffects(s: string): CardEffect[] {
       if (eq < 0) continue;
       const key = parts[k].slice(0, eq);
       const val = parts[k].slice(eq + 1);
-      if (key === 'value' || key === 'amount' || key === 'comboValue') {
+      if (key === 'value' || key === 'amount' || key === 'comboValue' || key === 'times') {
         eff[key] = Number(val);
       } else {
         eff[key] = val;

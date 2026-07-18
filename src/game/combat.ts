@@ -92,6 +92,7 @@ export interface CombatState {
   exhaustPile: Card[];      // 消耗堆：打出后移出本场，不再重新加入抽牌堆
   turn: number;
   comboSchool: string | null; // 本回合已打出的流派（杀招联动）
+  playedThisTurn: Card[];       // 本回合已打出的蛊虫实例（用于「重演」仙蛊特效），endTurn 清零
   selfRamp: Record<string, number>; // 自伤类蛊虫按 defId 累计使用次数（用于递增扣血，如天机蛊）
   over: boolean;
   result: 'win' | 'lose' | null;
@@ -177,6 +178,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1): Co
     exhaustPile: [],
     turn: 0,
     comboSchool: null,
+    playedThisTurn: [],
     selfRamp: {},
     over: false,
     result: null,
@@ -283,12 +285,15 @@ export function playCard(state: CombatState, handIndex: number): boolean {
   if (card.exhaust || dud) {
     state.exhaustPile.push(card);
     state.log.push(`${card.name} 消耗`);
-  } else {
-    state.discardPile.push(card);
-  }
+    } else {
+      state.discardPile.push(card);
+    }
 
-  checkDeath(state);
-  return true;
+    // 记录本回合打出的蛊虫，供「重演」类仙蛊特效（如大力真武蛊）再现
+    state.playedThisTurn.push(card);
+
+    checkDeath(state);
+    return true;
 }
 
 function applyEffect(state: CombatState, e: Card['effects'][number], combo: boolean, card: Card): void {
@@ -365,6 +370,30 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
       state.log.push(`${card.name} 反噬，自伤 ${dmg}`);
       break;
     }
+    case 'replayPlayed': {
+      const filterSchool = e.school;
+      const times = Math.max(1, e.times || 1);
+      const played = state.playedThisTurn.filter(
+        (c) =>
+          c.defId !== card.defId &&                                   // 不重演自身
+          !c.effects.some((ef) => ef.type === 'replayPlayed') &&     // 避免重演类蛊虫递归
+          (!filterSchool || c.school === filterSchool),
+      );
+      if (played.length === 0) {
+        state.log.push(
+          `${card.name} 重演：本回合${filterSchool ? `未打出${filterSchool}蛊` : '无可用蛊虫'}。`,
+        );
+        break;
+      }
+      for (let t = 0; t < times; t++) {
+        for (const pc of played) {
+          const combo = state.comboSchool === pc.school; // 重演时沿用本回合杀招联动状态
+          state.log.push(`【重演】${card.name} 再现 ${pc.name}！`);
+          for (const ef of pc.effects) applyEffect(state, ef, combo, pc);
+        }
+      }
+      break;
+    }
   }
 }
 
@@ -438,8 +467,9 @@ export function endTurn(state: CombatState): void {
   state.player.block = 0; // 真气回合结束清除（用于抵挡本回合敌人攻击）
   state.player.attackBuff = 0;
   // 诅咒减攻为整场 debuff，不随回合递减（与「本场攻击」语义一致）
-  state.comboSchool = null;
-  state.noDraw = false; // 新回合解除禁抽限制
+    state.comboSchool = null;
+    state.playedThisTurn = []; // 新回合清空本回合出牌记录
+    state.noDraw = false; // 新回合解除禁抽限制
 
   // 至宝：回合开始（回合开始 + 常驻 的真元加成）
   const turnEnergy = state.player.relics
