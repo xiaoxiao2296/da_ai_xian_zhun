@@ -134,10 +134,14 @@ body {
   linear-gradient(165deg, #e7dccb 0%, #d9c9b0 55%, #cdb99c 100%); }
 /* 名称行：保留在左、名称居中、消耗在右，同行不拉长 */
 .card-name-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
   position: relative; z-index: 1; min-height: 22px;
   padding: 0 6px;
 }
+.card-school-row {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.card-name-tag:empty { display: none; }
 .card-name-tag {
   font-size: 10px; font-weight: 700; color: #fff; line-height: 1;
   border-radius: 3px; padding: 1px 5px;
@@ -354,6 +358,7 @@ body {
 .hand { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; min-height: 260px; padding: 8px; position: relative; }
 .hand-count { position: absolute; top: 0; left: 12px; font-size: 13px; color: var(--muted); z-index: 5; }
 .battle-bottom { display: flex; justify-content: space-between; align-items: center; }
+.battle-hand-row { display: flex; flex-direction: column; }
 .pile-info { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 8px; }
 .pile-btn { background: var(--panel2); color: var(--jade); border: 1px solid var(--jade); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
 .pile-btn:hover { background: var(--jade); color: #1a1426; }
@@ -953,5 +958,204 @@ body {
   0%, 100% { opacity: 0.15; transform: scale(0.8); }
   50%      { opacity: 0.95; transform: scale(1.25); }
 }
+
+/* ============================================================
+   手机适配：固定 874×402 设备（横向）
+   所有 fixed 定位元素（水墨背景/BGM/弹窗/跳过）因 .phone-screen
+   的 transform 而成为相对本设备定位，被限制在设备内。
+   ============================================================ */
+.phone-stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 120% at 50% 0%, #1a1426 0%, #0b0814 55%, #060409 100%);
+}
+.phone-screen {
+  width: 874px;
+  height: 402px;
+  box-sizing: content-box;
+  position: relative;
+  overflow: hidden;
+  transform-origin: center center;
+  border: 10px solid #221b2e;
+  border-radius: 22px;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 2px rgba(120, 90, 160, 0.25),
+    0 18px 50px rgba(0, 0, 0, 0.6);
+}
+.phone-screen .app { min-height: 100%; height: 100%; }
+
+/* 通用：压缩场景内边距与间距 */
+.phone-screen .scene { padding: 6px 12px; gap: 6px; }
+.phone-screen .map-header { padding-right: 92px; }
+.phone-screen .scene-title { font-size: 18px; }
+.phone-screen .player-mini { font-size: 12px; gap: 8px; }
+.phone-screen .player-mini .mini-hp,
+.phone-screen .player-mini .mini-yuan { font-size: 12px; }
+
+/* 地图 */
+.phone-screen .map-rows { gap: 6px; padding: 4px 0; }
+.phone-screen .map-row { gap: 16px; }
+.phone-screen .map-node {
+  width: 64px; height: 64px;
+  font-size: 11px;
+  border-radius: 9px;
+  gap: 2px;
+}
+.phone-screen .map-node .node-icon { font-size: 18px; }
+.phone-screen .map-legend { font-size: 11px; gap: 12px; flex-wrap: wrap; }
+
+/* 战斗 */
+.phone-screen .battle-scene { gap: 4px; }
+.phone-screen .portrait { width: 92px; height: 132px; }
+.phone-screen .portrait-enemy.is-boss { width: 108px; height: 152px; }
+.phone-screen .portrait-enemy.is-elite { width: 100px; height: 142px; }
+.phone-screen .combatant { gap: 8px; }
+.phone-screen .player-panel,
+.phone-screen .enemy-panel { padding: 7px; border-radius: 9px; }
+.phone-screen .hp-bar { font-size: 12px; gap: 6px; }
+.phone-screen .hp-bar .bar { height: 11px; border-radius: 6px; }
+.phone-screen .hp-bar .hp-num { font-size: 12px; }
+.phone-screen .enemy-name { font-size: 14px; }
+.phone-screen .intent { font-size: 10px; margin-top: 3px; }
+.phone-screen .stats,
+.phone-screen .enemy-stats { font-size: 12px; gap: 7px; margin-top: 5px; }
+.phone-screen .relics { margin-top: 4px; gap: 3px; }
+.phone-screen .relic-chip { font-size: 9px; padding: 2px 6px; }
+
+.phone-screen .battle-hand-row {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: -10px;
+}
+/* 手牌 */
+.phone-screen .hand {
+  flex: 1 1 auto;
+  min-height: 220px;
+  gap: 3px;
+  padding: 3px 8px;
+  position: relative;
+  z-index: 2;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  justify-content: flex-start;
+  scrollbar-width: thin;
+}
+.phone-screen .hand::-webkit-scrollbar { height: 5px; }
+.phone-screen .hand::-webkit-scrollbar-thumb { background: rgba(180,150,210,0.4); border-radius: 3px; }
+.phone-screen .hand .card.ink-card:hover { transform: translateY(-12px) scale(1.1); }
+/* 手牌卡片 */
+.phone-screen .card.ink-card {
+  width: 128px;
+  height: 226px;
+  min-height: 226px;
+  padding: 6px;
+  gap: 2px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.phone-screen .card-art { width: 104px; height: auto; aspect-ratio: 16 / 9; }
+.phone-screen .card-top { font-size: 10.5px; }
+.phone-screen .card-type-tag { font-size: 10.5px; line-height: 15px; padding: 0 5px; }
+.phone-screen .card-name { font-size: 13px; }
+.phone-screen .card-name-row { min-height: 18px; padding: 0 4px; justify-content: center; }
+.phone-screen .card-school-row { gap: 4px; }
+.phone-screen .card-school { font-size: 11.5px; }
+.phone-screen .card-art { margin: 2px auto 4px; }
+.phone-screen .card-desc {
+  font-size: 11.5px;
+  line-height: 1.32;
+  padding-top: 3px;
+}
+.phone-screen .card.immortal .card-desc { padding: 3px 2px 0; }
+.phone-screen .card-seal { font-size: 26px; }
+/* 战斗按钮区 */
+.phone-screen .battle-bottom {
+  flex: 0 0 auto;
+  width: 45px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 4px;
+  position: relative;
+  z-index: 1;
+}
+.phone-screen .pile-info {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  font-size: 10.5px;
+}
+.phone-screen .pile-sep { display: none; }
+.phone-screen .pile-btn { width: 100%; padding: 4px 4px; font-size: 8px; }
+.phone-screen .btn-end {
+  width: 100%;
+  padding: 7px 6px;
+  font-size: 8px;
+  border-radius: 8px;
+}
+
+.phone-screen .combat-log {
+  margin-top: 3px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.phone-screen .combat-log .combat-log-title { font-size: 11px; }
+.phone-screen .combat-log-body { height: calc(2em + 2px); }
+
+/* 奖励 */
+.phone-screen .reward-yuan { font-size: 14px; }
+.phone-screen .reward-tip { font-size: 12px; }
+.phone-screen .reward-relic .relic-card { padding: 4px 10px; }
+.phone-screen .reward-pick-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.phone-screen .reward-actions { margin-top: 10px; align-self: flex-end; }
+
+/* 商铺 */
+.phone-screen .shop-scene { overflow-y: auto; }
+.phone-screen .shop-sell-list { max-height: 178px; }
+.phone-screen .shop-section h3 { font-size: 14px; margin: 6px 0; }
+.phone-screen .shop-footer { margin-top: 6px; }
+
+/* 休整 */
+.phone-screen .rest-tab { padding: 8px 14px; font-size: 13px; }
+.phone-screen .rest-btn { padding: 12px 18px; min-width: 180px; font-size: 14px; }
+.phone-screen .rest-tip { font-size: 13px; }
+
+/* 事件 */
+.phone-screen .event-text { font-size: 14px; line-height: 1.5; }
+.phone-screen .event-option { padding: 10px 14px; font-size: 13px; }
+
+/* 结算 */
+.phone-screen .result-stats { padding: 10px; font-size: 13px; gap: 8px; }
+.phone-screen .result-actions { gap: 10px; margin-top: 10px; }
+
+/* 标题 */
+.phone-screen .title-scene { padding: 16px; }
+.phone-screen .title-calligraphy {
+  font-size: 60px;
+  letter-spacing: 8px;
+  padding-left: 8px;
+}
+.phone-screen .title-subtitle { font-size: 14px; margin-top: 6px; }
+.phone-screen .title-rules { max-width: 560px; font-size: 12px; padding: 0 12px; }
+.phone-screen .title-btn { min-width: 220px; padding: 9px 28px; font-size: 15px; }
+.phone-screen .title-hint { font-size: 11px; margin-top: 8px; }
+
+/* 配置工具（开发用，允许滚动） */
+.phone-screen .config-scene { overflow-y: auto; }
+
+/* 收藏弹窗：限制在设备内 */
+.phone-screen .collection-modal { width: 96%; max-height: 92%; }
 
 

@@ -28,13 +28,15 @@ export default function RewardScene() {
         </div>
       )}
       <p className="reward-tip">选择一枚蛊虫纳入牌组（或跳过）：</p>
-      <div className="reward-cards">
-        {rewardCards.map((c) => (
-          <CardView key={c.id} card={c} onClick={() => chooseReward(c)} />
-        ))}
-      </div>
-      <div className="reward-actions">
-        <button className="btn-skip" onClick={() => chooseReward(null)}>跳过奖励</button>
+      <div className="reward-pick-row">
+        <div className="reward-cards">
+          {rewardCards.map((c) => (
+            <CardView key={c.id} card={c} onClick={() => chooseReward(c)} />
+          ))}
+        </div>
+        <div className="reward-actions">
+          <button className="btn-skip" onClick={() => chooseReward(null)}>跳过奖励</button>
+        </div>
       </div>
       {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
     </div>

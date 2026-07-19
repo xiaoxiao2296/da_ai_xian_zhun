@@ -129,6 +129,7 @@ export default function BattleScene() {
         </div>
       </div>
 
+      <div className="battle-hand-row">
       <div className="hand">
         <div className="hand-count">{combat.hand.length}/10</div>
         {combat.hand.map((card, i) => (
@@ -150,7 +151,8 @@ export default function BattleScene() {
           <span className="pile-sep">｜</span>
           <button className="pile-btn pile-exhaust" onClick={() => setModal({ kind: 'pile', title: '消耗堆', cards: combat.exhaustPile })}>消耗 {combat.exhaustPile.length}</button>
         </div>
-        <button className={`btn-end${allUnplayable ? ' glow' : ''}`} onClick={endCombatTurn} disabled={combat.over}>结束回合</button>
+        <button className={`btn-end${allUnplayable ? ' glow' : ''}`} onClick={endCombatTurn} disabled={combat.over}>结束</button>
+      </div>
       </div>
 
       <div className="combat-log">

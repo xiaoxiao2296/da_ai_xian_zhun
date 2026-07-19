@@ -149,11 +149,13 @@ export default function CardView({
         )}
       </div>
       <div className="card-name-row">
-        <span className="card-name-tag card-retain-tag">{retain ? '保留' : ''}</span>
         <span className="card-name" style={{ color }}>{card.name}</span>
+      </div>
+      <div className="card-school-row">
+        <span className="card-name-tag card-retain-tag">{retain ? '保留' : ''}</span>
+        <span className="card-school">{card.school}</span>
         <span className="card-name-tag card-exhaust-tag">{exhaust ? '消耗' : ''}</span>
       </div>
-      <div className="card-school">{card.school}</div>
       <div className="card-desc">{highlightDesc(descText)}</div>
       {card.upgraded && <div className="card-up">已强化</div>}
     </div>
