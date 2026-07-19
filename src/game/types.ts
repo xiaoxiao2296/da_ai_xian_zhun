@@ -22,6 +22,8 @@ export type EffectType =
   | 'defend'      // 获得真气护盾
   | 'draw'        // 抽牌
   | 'buff'        // 自身增益（攻击力/真元等）
+  | 'power'       // 力量：本场常驻攻击增益（势蛊）
+  | 'guard'       // 护体：本场常驻，每次获得真元额外 +guard 真元
   | 'gainEnergy'  // 直接获得真元（不增加攻击）
   | 'poison'      // 上中毒（毒）
   | 'weaken'      // 给敌人上【虚弱】：其造成伤害降低
@@ -71,6 +73,7 @@ export interface Card {
   playCondition?: { hpPercentBelow: number }; // 打出门槛：生命百分比低于该值时才能打出（如 {hpPercentBelow:0.2} 表示血量<20%）
   dudChance?: number;        // 哑火概率（0~1）：打出后按此概率"空放"——效果不生效，但仍被消耗（呼应春秋蝉逆转时光有概率失败）
   forbidDraw?: boolean;      // 打出后本回合禁止再抽卡（惩罚型蛊虫，如通玄蛊）
+  selfRamp?: { base: number; step: number }; // 自伤递增：打出时按 base + step*使用次数 扣血（如天机蛊窥天机折寿 base=1 step=2 → 首次1、二用3、三用5…），缺省默认 1/2
 }
 
 export interface CardDef extends Omit<Card, 'id' | 'upgraded'> {
@@ -200,6 +203,7 @@ export interface Player {
   deck: Card[];          // 牌组（抽牌堆来源）
   relics: Relic[];
   attackBuff: number;    // 本回合攻击增益（回合结束清零）
-  attackPower?: number;  // 本场常驻攻击增益（势蛊/战魂蛊，整场不清零）
-  debuffs?: { poison?: number; weak?: number; vulnerable?: number; attackDown?: number }; // 蛊毒/虚弱/易伤/诅咒减攻
+  power?: number;        // 力量：本场常驻攻击增益（势蛊/战魂蛊，整场不清零）
+  debuffs?: { poison?: number; weak?: number; vulnerable?: number }; // 蛊毒/虚弱/易伤（诅咒减攻已合并入「力量」，力量可为负）
+  guard?: number;       // 护体：本场常驻，每次获得真元时额外 +guard 真元
 }

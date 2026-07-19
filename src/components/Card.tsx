@@ -33,41 +33,47 @@ const CARD_TYPE_LABEL: Record<string, string> = {
 // 将描述中的关键词替换为带颜色的 span
 function highlightDesc(desc: string): React.ReactNode {
   const parts: React.ReactNode[] = [];
-  // 匹配顺序：回 X 血 > 真气/护盾/中毒/虚弱/易伤 + 数字 > 真元 > 数字+伤 > 生命阈值 > 扣血/掉血
-  const regex = /(回) ?(\d+) ?(血)|(\d+) ?(真气|护盾)|(真气|护盾|中毒|虚弱|易伤) ?(\d+)|(真元) ?([+-] ?\d+)|([+]?\d+) ?(点伤|点|伤)|(生命) ?< ?(\d+)%|(扣血|掉血)/g;
+  // 匹配顺序：本回合伤害+N > 回 X 血 > 真气/护盾/中毒/虚弱/易伤 + 数字 > 真元 > 数字+伤 > 生命阈值 > 扣血/掉血(可带数字) > 抽/摸 X 张牌
+  const regex = /(本回合伤害) ?([+] ?\d+)|(回) ?(\d+) ?(血)|(\d+) ?(真气|护盾)|(真气|护盾|中毒|虚弱|易伤) ?(\d+)|(真元) ?([+-] ?\d+)|([+]?\d+) ?(点伤|点|伤)|(生命) ?< ?(\d+)%|(扣血|掉血) ?(\d+)?|(抽|摸) ?(\d+) ?(张)?(牌)?/g;
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(desc)) !== null) {
     if (match.index > last) parts.push(desc.slice(last, match.index));
 
     if (match[1]) {
+      // "本回合伤害 +2" → 本回合增益用 desc-buff（琥珀色）突出
+      parts.push(<span key={match.index} className="desc-buff">{match[0]}</span>);
+    } else if (match[3]) {
       // "回 12 血" → 治疗数值用 desc-heal
       parts.push(<span key={match.index} className="desc-heal">{match[0]}</span>);
-    } else if (match[4]) {
-      // "5 真气" 或 "14 护盾" → 数字+词都标蓝
-      parts.push(<span key={match.index} className="desc-block">{match[4]} {match[5]}</span>);
     } else if (match[6]) {
+      // "5 真气" 或 "14 护盾" → 数字+词都标蓝
+      parts.push(<span key={match.index} className="desc-block">{match[6]} {match[7]}</span>);
+    } else if (match[8]) {
       // 真气/护盾/中毒/虚弱/易伤 后跟数字
-      const word = match[6];
-      const num = match[7];
+      const word = match[8];
+      const num = match[9];
       let cls = 'desc-block';
       if (word === '中毒') cls = 'desc-poison';
       else if (word === '虚弱') cls = 'desc-weak';
       else if (word === '易伤') cls = 'desc-vuln';
       parts.push(<span key={match.index} className={cls}>{word} {num}</span>);
-    } else if (match[8]) {
-      // 真元 ±数字：青色
-      const num = match[9].replace(/\s/g, '');
-      parts.push(<span key={match.index} className="desc-energy">{match[8]} {num}</span>);
     } else if (match[10]) {
-      // 数字 + 伤：红色
-      parts.push(<span key={match.index} className="desc-dmg">{match[10]} {match[11]}</span>);
+      // 真元 ±数字：青色
+      const num = match[11].replace(/\s/g, '');
+      parts.push(<span key={match.index} className="desc-energy">{match[10]} {num}</span>);
     } else if (match[12]) {
-      // "生命 < X%" → 阈值用 desc-hp
-      parts.push(<span key={match.index} className="desc-hp">{match[12]} {'<'} {match[13]}%</span>);
+      // 数字 + 伤：红色
+      parts.push(<span key={match.index} className="desc-dmg">{match[12]} {match[13]}</span>);
     } else if (match[14]) {
-      // "扣血" / "掉血" → 生命流失用 desc-hp
-      parts.push(<span key={match.index} className="desc-hp">{match[14]}</span>);
+      // "生命 < X%" → 阈值用 desc-hp
+      parts.push(<span key={match.index} className="desc-hp">{match[14]} {'<'} {match[15]}%</span>);
+    } else if (match[16]) {
+      // "扣血" / "掉血"（可带数字，如"本次打出扣血 3"）→ 生命流失整体用 desc-hp
+      parts.push(<span key={match.index} className="desc-hp">{match[16]}{match[17] ? ' ' + match[17] : ''}</span>);
+    } else if (match[18]) {
+      // "抽 1 张牌" / "摸 2 张" → 抽牌动作用 desc-draw（翠绿，对比明显），整段（含"牌"字）一起高亮
+      parts.push(<span key={match.index} className="desc-draw">{match[0]}</span>);
     }
     last = match.index + match[0].length;
   }
@@ -95,8 +101,24 @@ export default function CardView({
   const retain = card.retain;
   // 计算绝境阈值的具体血量值（随最大生命变化）
   const player = useGame((s) => s.player);
-  const hpThreshold = card.playCondition ? Math.floor(player.maxHp * card.playCondition.hpPercentBelow) : null;
-  const descText = hpThreshold != null ? card.desc.replace('{{HP}}', String(hpThreshold)) : card.desc;
+  const combat = useGame((s) => s.combat);
+  let descText = card.desc;
+  if (card.playCondition) {
+    // 绝境阈值：随最大生命变化
+    const hpThreshold = Math.floor(player.maxHp * card.playCondition.hpPercentBelow);
+    descText = descText.replace('{{HP}}', String(hpThreshold));
+  }
+  if (card.selfRamp) {
+    // 自伤递增：直接展示"本次打出实际扣血值"，而非 base/step 规则参数。
+    // 已使用次数从战斗状态读取（战斗外/图鉴按首次计），公式与 combat.ts 一致：base + step*次数。
+    const used = combat?.selfRamp?.[card.defId] ?? 0;
+    const dmg = card.selfRamp.base + card.selfRamp.step * used;
+    descText = descText
+      .replace('{{DMG}}', String(dmg))
+      // 兼容旧模板占位符，避免残留
+      .replace('{{BASE}}', String(card.selfRamp.base))
+      .replace('{{STEP}}', String(card.selfRamp.step));
+  }
   return (
     <div
       className={`card ink-card ${disabled ? 'card-disabled' : ''} ${selected ? 'card-selected' : ''} ${card.rarity === 'legendary' ? 'card-immortal' : ''} ${exhaust ? 'card-exhaust' : ''} ${retain ? 'card-retain' : ''}`}

@@ -7,6 +7,8 @@ import {
   blankRelic,
   encodePlayCondition,
   parsePlayCondition,
+  encodeSelfRamp,
+  parseSelfRamp,
 } from '../data/csv';
 import type { CardEffect, Card, School } from '../game/types';
 import { EffectsEditor, UpgradeEditor, CardBodyEditor } from './ConfigEditors';
@@ -70,6 +72,18 @@ function CardPanel({
         />
       );
     }
+    // 自伤递增是对象类型，单独编码为 base=1|step=2 文本，编辑时再解析回对象
+    if (f.key === 'selfRamp') {
+      return (
+        <input
+          type="text"
+          className="cfg-input"
+          value={encodeSelfRamp(val)}
+          placeholder="如 base=1|step=2"
+          onChange={(e) => set('selfRamp', parseSelfRamp(e.target.value))}
+        />
+      );
+    }
     switch (f.kind) {
       case 'bool':
         return (
@@ -114,7 +128,7 @@ function CardPanel({
   const basicKeys = [
     'school', 'cardType', 'rarity', 'rank', 'cost',
     'isImmortal', 'exhaust', 'retain', 'forbidDraw',
-    'playCondition', 'dudChance', 'art', 'sfx',
+    'playCondition', 'selfRamp', 'dudChance', 'art', 'sfx',
   ];
 
   return (
@@ -417,9 +431,11 @@ export default function ConfigScene({ onClose }: Props) {
         const display =
           key === 'playCondition' && val && typeof val === 'object'
             ? `hpPercentBelow=${(val as { hpPercentBelow?: number }).hpPercentBelow ?? ''}`
-            : val == null
-              ? ''
-              : String(val);
+            : key === 'selfRamp' && val && typeof val === 'object'
+              ? `base=${(val as { base?: number }).base ?? 0}|step=${(val as { step?: number }).step ?? 0}`
+              : val == null
+                ? ''
+                : String(val);
         // 描述类字段用多行文本框，避免长文本被单行裁切
         if (key === 'desc') {
           return (

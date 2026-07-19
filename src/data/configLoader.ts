@@ -36,7 +36,9 @@ import settingsCsvBundled from '../../public/data/settings.csv?raw';
 
 async function safeFetch(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url);
+    // cache:'no-store' 强制每次向服务器取最新，避免浏览器缓存 public/data/*.csv
+    // 导致运行时 CARD_DEFS 被旧配置覆盖（表现为图鉴/战斗用旧数据，而配置工具因 HMR 显示新）。
+    const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) return null;
     const text = await res.text();
     // 若 dev 服务器未正确托管 public/data，会返回 index.html；这种「伪成功」要丢弃，

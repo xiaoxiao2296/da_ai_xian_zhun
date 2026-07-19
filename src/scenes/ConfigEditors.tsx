@@ -1,5 +1,5 @@
 import type { Card, CardEffect, EffectType } from '../game/types';
-import { encodeEffects, encodeUpgrade, encodePlayCondition, parsePlayCondition } from '../data/csv';
+import { encodeEffects, encodeUpgrade, encodePlayCondition, parsePlayCondition, encodeSelfRamp, parseSelfRamp } from '../data/csv';
 
 // -------------------------------------------------------------
 // 结构化编辑器：把「效果 effects」与「强化覆盖 upgrade」做成和其它
@@ -12,6 +12,8 @@ const EFFECT_TYPE_OPTS: { value: EffectType; label: string }[] = [
   { value: 'defend', label: '护盾 defend' },
   { value: 'draw', label: '抽牌 draw' },
   { value: 'buff', label: '增益 buff' },
+  { value: 'power', label: '力量 power' },
+  { value: 'guard', label: '护体 guard' },
   { value: 'gainEnergy', label: '真元 gainEnergy' },
   { value: 'poison', label: '中毒 poison' },
   { value: 'weaken', label: '虚弱 weaken' },
@@ -349,6 +351,18 @@ export function UpgradeEditor({
           value={up.playCondition ? encodePlayCondition(up.playCondition) : ''}
           onChange={(ev) =>
             setField('playCondition', ev.target.value.trim() ? parsePlayCondition(ev.target.value) : undefined)
+          }
+        />
+        <label className="cfg-field-label" title="自伤递增 selfRamp：强化后按 base + step*使用次数 扣血，如 base=1|step=2，留空=沿用原配置">
+          自伤递增
+        </label>
+        <input
+          className="cfg-input cfg-input-narrow"
+          type="text"
+          placeholder="如 base=1|step=2"
+          value={up.selfRamp ? encodeSelfRamp(up.selfRamp) : ''}
+          onChange={(ev) =>
+            setField('selfRamp', ev.target.value.trim() ? parseSelfRamp(ev.target.value) : undefined)
           }
         />
         <label className="cfg-checkbox-label" title="消耗 exhaust：强化后打出即移出本场（不进弃牌堆）">

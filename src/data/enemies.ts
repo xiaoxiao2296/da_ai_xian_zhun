@@ -17,7 +17,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     name: '低阶异人', maxHp: [26, 32],
     intents: [
       { type: 'attack', value: 10, desc: '挥击：造成 10 点伤' },
-      { type: 'attackDown', value: 2, desc: '诅咒：使你攻击 -2' },
+      { type: 'attackDown', value: 2, desc: '诅咒：使你力量 -2' },
       { type: 'defend', value: 6, desc: '守势：获得 6 真气' },
     ],
   },
@@ -36,7 +36,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     intents: [
       { type: 'attack', value: 15, desc: '血刃：造成 15 点伤' },
       { type: 'charge', value: 22, desc: '蓄势：下回合造成 22 点伤' },
-      { type: 'attackDown', value: 3, desc: '乱神：使你攻击 -3' },
+      { type: 'attackDown', value: 3, desc: '乱神：使你力量 -3' },
     ],
   },
 
@@ -117,7 +117,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
       { type: 'attack', value: 18, desc: '鹤唳：造成 18 点伤' },
       { type: 'defend', value: 14, desc: '御风：获得 14 真气' },
       { type: 'charge', value: 28, desc: '鹤影千击：蓄力造成 28 点伤' },
-      { type: 'attackDown', value: 4, desc: '定身：使你攻击 -4' },
+      { type: 'attackDown', value: 4, desc: '定身：使你力量 -4' },
     ],
   },
   gu_yue_yidai: {
@@ -164,7 +164,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     name: '监天塔主', maxHp: [270, 270], isBoss: true,
     intents: [
       { type: 'attack', value: 28, desc: '天罚：造成 28 点伤' },
-      { type: 'attackDown', value: 8, desc: '监察：使你攻击 -8' },
+      { type: 'attackDown', value: 8, desc: '监察：使你力量 -8' },
       { type: 'charge', value: 46, desc: '塔镇乾坤：蓄力造成 46 点伤' },
       { type: 'defend', value: 26, desc: '镇塔：获得 26 真气' },
     ],
@@ -216,7 +216,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     intents: [
       { type: 'attack', value: 40, desc: '龙威：造成 40 点伤' },
       { type: 'charge', value: 66, desc: '苍龙噬日：蓄力造成 66 点伤' },
-      { type: 'attackDown', value: 12, desc: '镇压：使你攻击 -12' },
+      { type: 'attackDown', value: 12, desc: '镇压：使你力量 -12' },
       { type: 'defend', value: 44, desc: '龙鳞：获得 44 真气' },
       { type: 'attack', value: 30, desc: '龙爪连击：造成 30 点伤' },
     ],

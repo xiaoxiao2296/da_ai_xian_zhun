@@ -29,9 +29,9 @@ export const CARD_DEFS: Record<string, CardDef> = {
   },
   zhan_yi: {
     defId: 'zhan_yi', name: '战意蛊', rank: 3, school: '力道', rarity: 'rare',
-    cost: 1, desc: '本回合攻击 +2。',
+    cost: 1, desc: '本回合伤害 +2。',
     effects: [{ type: 'buff', value: 2, target: 'self' }],
-    upgrade: { effects: [{ type: 'buff', value: 3, target: 'self' }], desc: '本回合攻击 +3。' },
+    upgrade: { effects: [{ type: 'buff', value: 3, target: 'self' }], desc: '本回合伤害 +3。' },
   },
 
   // —— 智道：抽牌/控场 ——
@@ -49,9 +49,10 @@ export const CARD_DEFS: Record<string, CardDef> = {
   },
   tian_ji: {
     defId: 'tian_ji', name: '天机蛊', rank: 4, school: '智道', rarity: 'rare',
-    cost: 0, desc: '抽 1 张牌，本回合真元 +1。窥探天机折寿：每使用一次递增扣血（初始 1，每次 +2）。',
+    cost: 0, desc: '抽 1 张牌，本回合真元 +1。窥探天机折寿：本次打出扣血 {{DMG}}，之后逐次递增。',
     effects: [{ type: 'draw', amount: 1, target: 'self' }, { type: 'gainEnergy', value: 1, target: 'self' }, { type: 'attack', value: 0, target: 'self' }],
-    upgrade: { effects: [{ type: 'draw', amount: 2, target: 'self' }, { type: 'gainEnergy', value: 1, target: 'self' }, { type: 'attack', value: 0, target: 'self' }], desc: '抽 2 张牌，本回合真元 +1。窥探天机折寿：每使用一次递增扣血（初始 1，每次 +2）。' },
+    selfRamp: { base: 1, step: 2 },
+    upgrade: { effects: [{ type: 'draw', amount: 2, target: 'self' }, { type: 'gainEnergy', value: 1, target: 'self' }, { type: 'attack', value: 0, target: 'self' }], desc: '抽 2 张牌，本回合真元 +1。窥探天机折寿：本次打出扣血 {{DMG}}，之后逐次递增。' },
   },
 
   // —— 炼道：防御/强化 ——
@@ -99,32 +100,32 @@ export const CARD_DEFS: Record<string, CardDef> = {
   // —— 变化道：形态/强化攻击 ——
   bian_hua: {
     defId: 'bian_hua', name: '变化蛊', rank: 2, school: '变化道', rarity: 'rare',
-    cost: 1, desc: '造成 4 点伤并本回合攻击 +1。',
+    cost: 1, desc: '造成 4 点伤并本回合伤害 +1。',
     effects: [{ type: 'attack', value: 4, target: 'enemy' }, { type: 'buff', value: 1, target: 'self' }],
-    upgrade: { effects: [{ type: 'attack', value: 7, target: 'enemy' }, { type: 'buff', value: 1, target: 'self' }], desc: '造成 7 点伤并本回合攻击 +1。' },
+    upgrade: { effects: [{ type: 'attack', value: 7, target: 'enemy' }, { type: 'buff', value: 1, target: 'self' }], desc: '造成 7 点伤并本回合伤害 +1。' },
   },
   hua_shen: {
     defId: 'hua_shen', name: '化神蛊', rank: 4, school: '变化道', rarity: 'epic',
-    cost: 2, desc: '造成 10 点伤，获得 6 真气，本回合攻击 +2。若本回合已用过渡蛊，额外 +4 伤。',
+    cost: 2, desc: '造成 10 点伤，获得 6 真气，本回合伤害 +2。若本回合已用过渡蛊，额外 +4 伤。',
     effects: [{ type: 'attack', value: 10, target: 'enemy', comboType: 'attack', comboValue: 4 }, { type: 'defend', value: 6, target: 'self' }, { type: 'buff', value: 2, target: 'self' }],
-    upgrade: { effects: [{ type: 'attack', value: 14, target: 'enemy', comboType: 'attack', comboValue: 4 }, { type: 'defend', value: 8, target: 'self' }, { type: 'buff', value: 2, target: 'self' }], desc: '造成 14 点伤，获得 8 真气，本回合攻击 +2。若本回合已用过渡蛊，额外 +4 伤。' },
+    upgrade: { effects: [{ type: 'attack', value: 14, target: 'enemy', comboType: 'attack', comboValue: 4 }, { type: 'defend', value: 8, target: 'self' }, { type: 'buff', value: 2, target: 'self' }], desc: '造成 14 点伤，获得 8 真气，本回合伤害 +2。若本回合已用过渡蛊，额外 +4 伤。' },
   },
 
   // —— 仙蛊（6-9转，唯一、强力，作为顶级奖励）——
   chun_qiu_chan: {
     defId: 'chun_qiu_chan', name: '春秋蝉', rank: 6, school: '智道', rarity: 'legendary', isImmortal: true,
-    cost: 1, exhaust: true, retain: true, playCondition: { hpPercentBelow: 0.2 }, dudChance: 0.1,
-    desc: '仅当生命 < 20% ({{HP}}) 方可催动：回 12 血，抽 2 张牌，真元 +2。有 10% 概率失败。',
+    cost: 1, exhaust: true, retain: true, playCondition: { hpPercentBelow: 0.2 }, dudChance: 0.2,
+    desc: '仅当生命 < 20% ({{HP}}) 方可催动：回 12 血，抽 2 张牌，真元 +2。有 20% 概率失败。',
     effects: [{ type: 'heal', value: 12, target: 'self' }, { type: 'draw', amount: 2, target: 'self' }, { type: 'gainEnergy', value: 2, target: 'self' }],
-    upgrade: { effects: [{ type: 'heal', value: 18, target: 'self' }, { type: 'draw', amount: 2, target: 'self' }, { type: 'gainEnergy', value: 2, target: 'self' }], desc: '仅当生命 < 20% ({{HP}}) 方可催动：回 18 血，抽 2 张牌，真元 +2。有 10% 概率失败。' },
+    upgrade: { playCondition: { hpPercentBelow: 0.25 }, dudChance: 0.15, exhaust: true, retain: true, effects: [{ type: 'heal', value: 18, target: 'self' }, { type: 'draw', amount: 2, target: 'self' }, { type: 'gainEnergy', value: 3, target: 'self' }], desc: '仅当生命 < 25% ({{HP}}) 方可催动：回 18 血，抽 2 张牌，真元 +3。有 15% 概率失败。' },
     art: '春秋蝉.png',
     sfx: 'chun_qiu_chan.mp3',
   },
   ding_xian_you: {
     defId: 'ding_xian_you', name: '定仙游', rank: 7, school: '变化道', rarity: 'legendary', isImmortal: true,
-    cost: 2, desc: '造成 18 点伤，获得 12 真气，本回合攻击 +3。',exhaust: true,
+    cost: 2, desc: '造成 18 点伤，获得 12 真气，本回合伤害 +3。',exhaust: true,
     effects: [{ type: 'attack', value: 18, target: 'enemy' }, { type: 'defend', value: 12, target: 'self' }, { type: 'buff', value: 3, target: 'self' }],
-    upgrade: { effects: [{ type: 'attack', value: 24, target: 'enemy' }, { type: 'defend', value: 16, target: 'self' }, { type: 'buff', value: 3, target: 'self' }], desc: '造成 24 点伤，获得 16 真气，本回合攻击 +3。' },
+    upgrade: { effects: [{ type: 'attack', value: 24, target: 'enemy' }, { type: 'defend', value: 16, target: 'self' }, { type: 'buff', value: 3, target: 'self' }], desc: '造成 24 点伤，获得 16 真气，本回合伤害 +3。' },
     art: 'boyixi_2.png',
     sfx: 'ding_xian_you.mp3',
   },
@@ -189,9 +190,9 @@ export const CARD_DEFS: Record<string, CardDef> = {
   // —— 势蛊（本场常驻强化）——
   zhan_hun: {
     defId: 'zhan_hun', name: '战魂蛊', rank: 3, school: '力道', rarity: 'rare',
-    cost: 1, cardType: 'power', desc: '本场攻击 +3（持续整场战斗）。',
-    effects: [{ type: 'buff', value: 3, target: 'self' }],
-    upgrade: { effects: [{ type: 'buff', value: 5, target: 'self' }], desc: '本场攻击 +5（持续整场战斗）。' },
+    cost: 1, cardType: 'power', desc: '力量 +3（持续整场战斗）。',
+    effects: [{ type: 'power', value: 3, target: 'self' }],
+    upgrade: { effects: [{ type: 'power', value: 5, target: 'self' }], desc: '力量 +5（持续整场战斗）。' },
   },
 
   // ===== 力道体系扩展（设计方案落地：docs/plans/力道体系_设计方案.md）=====
@@ -215,7 +216,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
   quan_li_yi_fu: {
     defId: 'quan_li_yi_fu', name: '全力以赴蛊', rank: 3, school: '力道', rarity: 'rare', cost: 2,
     cardType: 'skill',
-    desc: '本回合攻击 +3，抽 1 张牌。',
+    desc: '本回合伤害 +3，抽 1 张牌。',
     effects: [
       { type: 'buff', value: 3, target: 'self' },
       { type: 'draw', amount: 1, target: 'self' },
@@ -223,7 +224,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
     upgrade: { effects: [
       { type: 'buff', value: 5, target: 'self' },
       { type: 'draw', amount: 2, target: 'self' },
-    ], desc: '本回合攻击 +5，抽 2 张牌。' },
+    ], desc: '本回合伤害 +5，抽 2 张牌。' },
   },
   guan_li: {
     defId: 'guan_li', name: '惯力蛊', rank: 4, school: '力道', rarity: 'rare', cost: 2,
@@ -256,7 +257,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
   zi_li_geng_sheng: {
     defId: 'zi_li_geng_sheng', name: '自力更生蛊', rank: 3, school: '力道', rarity: 'rare', cost: 1,
     cardType: 'skill',
-    desc: '回 4 血，本回合攻击 +1。',
+    desc: '回 4 血，本回合伤害 +1。',
     effects: [
       { type: 'heal', value: 4, target: 'self' },
       { type: 'buff', value: 1, target: 'self' },
@@ -264,12 +265,12 @@ export const CARD_DEFS: Record<string, CardDef> = {
     upgrade: { effects: [
       { type: 'heal', value: 6, target: 'self' },
       { type: 'buff', value: 2, target: 'self' },
-    ], desc: '回 6 血，本回合攻击 +2。' },
+    ], desc: '回 6 血，本回合伤害 +2。' },
   },
   zong_xiong_ben_li: {
     defId: 'zong_xiong_ben_li', name: '棕熊本力蛊', rank: 2, school: '力道', rarity: 'rare', cost: 1,
     cardType: 'skill',
-    desc: '本回合攻击 +2，造成 2 点伤。若本回合已用力道蛊，额外 +2 伤。',
+    desc: '本回合伤害 +2，造成 2 点伤。若本回合已用力道蛊，额外 +2 伤。',
     effects: [
       { type: 'buff', value: 2, target: 'self' },
       { type: 'attack', value: 2, target: 'enemy', comboType: 'attack', comboValue: 2 },
@@ -277,7 +278,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
     upgrade: { effects: [
       { type: 'buff', value: 3, target: 'self' },
       { type: 'attack', value: 2, target: 'enemy', comboType: 'attack', comboValue: 2 },
-    ], desc: '本回合攻击 +3，造成 2 点伤。若本回合已用力道蛊，额外 +2 伤。' },
+    ], desc: '本回合伤害 +3，造成 2 点伤。若本回合已用力道蛊，额外 +2 伤。' },
     sfx: 'attack.mp3',
   },
   jin_gang: {
@@ -297,7 +298,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
   tong_pi: {
     defId: 'tong_pi', name: '铜皮蛊', rank: 1, school: '力道', rarity: 'rare', cost: 1,
     cardType: 'skill',
-    desc: '获得 3 真气，本回合攻击 +1。',
+    desc: '获得 3 真气，本回合伤害 +1。',
     effects: [
       { type: 'defend', value: 3, target: 'self' },
       { type: 'buff', value: 1, target: 'self' },
@@ -305,7 +306,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
     upgrade: { effects: [
       { type: 'defend', value: 5, target: 'self' },
       { type: 'buff', value: 2, target: 'self' },
-    ], desc: '获得 5 真气，本回合攻击 +2。' },
+    ], desc: '获得 5 真气，本回合伤害 +2。' },
     sfx: 'defend.mp3',
   },
   heng_chong: {

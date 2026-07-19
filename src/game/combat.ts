@@ -58,6 +58,7 @@ export function instantiateCard(defId: string, upgraded = false): Card {
     playCondition: def.playCondition,
     dudChance: def.dudChance,
   forbidDraw: def.forbidDraw,
+  selfRamp: def.selfRamp,
   };
   if (upgraded && def.upgrade) {
     return applyUpgrade(base, def.upgrade);
@@ -163,6 +164,14 @@ export function currentIntent(enemy: Enemy) {
   return raw;
 }
 
+// 获得真气（护盾）：本场护体（guard）联动，额外获得 guard 点真气
+function gainBlock(state: CombatState, amount: number) {
+  if (amount <= 0) { state.player.block += amount; return; }
+  const extra = state.player.guard || 0;
+  state.player.block += amount + extra;
+  if (extra) state.log.push(`护体生效：额外真气 +${extra}`);
+}
+
 // 创建战斗（附带至宝效果）
 export function startCombat(player: Player, enemyDefId: string, chapter = 1): CombatState {
   const enemy = makeEnemy(enemyDefId, chapter);
@@ -170,7 +179,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1): Co
   const drawPile = shuffle(player.deck.map((c) => applyCostDiscount({ ...c }, player.relics)));
 
   const state: CombatState = {
-    player: { ...player, block: 0, attackBuff: 0, attackPower: 0 },
+    player: { ...player, block: 0, attackBuff: 0, power: 0, guard: 0 },
     enemy,
     drawPile,
     hand: [],
@@ -202,7 +211,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1): Co
   const turnStartBlock = turnStartRelics.reduce((s, r) => s + (r.blockOnTurn || 0), 0);
 
   state.player.energy = state.player.baseEnergy + combatStartEnergy + perTurnEnergy;
-  state.player.block += turnStartBlock;
+  gainBlock(state, turnStartBlock);
   drawCards(state, SETTINGS.drawPerTurn + combatStartDraw + turnStartDraw);
 
   // 敌人首意图
@@ -272,10 +281,13 @@ export function playCard(state: CombatState, handIndex: number): boolean {
 
     // 流派专属至宝：打出该流派蛊虫时的额外效果
     for (const r of state.player.relics.filter((rr) => rr.school === card.school)) {
-      if (r.schoolDamageOnPlay) dealToEnemy(state, rollDamage(r.schoolDamageOnPlay));
+      if (r.schoolDamageOnPlay) {
+        const hit = dealToEnemy(state, rollDamage(r.schoolDamageOnPlay));
+        state.log.push(`${r.name} 额外造成 ${hit.dealt} 点伤${hit.absorbed > 0 ? `（真气抵消 ${hit.absorbed}）` : ''}`);
+      }
       if (r.schoolHealOnPlay) state.player.hp = Math.min(state.player.maxHp, state.player.hp + r.schoolHealOnPlay);
       if (r.schoolDrawBonus) drawCards(state, r.schoolDrawBonus);
-      if (r.schoolBlockOnCombo && combo) state.player.energy += r.schoolBlockOnCombo;
+      if (r.schoolBlockOnCombo && combo) gainBlock(state, r.schoolBlockOnCombo);
     }
   }
 
@@ -302,21 +314,23 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
   switch (e.type) {
     case 'attack': {
       if (e.target === 'self') {
-        // 自伤（如天机蛊窥天机折寿）：每使用一次递增扣血，初始扣 1，递增值 2（1,3,5,7…）
+        // 自伤（如天机蛊窥天机折寿）：按 selfRamp 配置递增扣血，缺省 base=1 step=2（1,3,5,7…）
+        const ramp = card.selfRamp ?? { base: 1, step: 2 };
         const n = state.selfRamp[card.defId] || 0; // 第几次使用（0-based）
-        const selfDmg = 1 + 2 * n;
+        const selfDmg = ramp.base + ramp.step * n;
         state.selfRamp[card.defId] = n + 1;
         p.hp = Math.max(0, p.hp - selfDmg);
         state.log.push(`窥探天机，折寿 ${selfDmg} 点`);
       } else {
-        let dmg = rollDamage((e.value || 0) + p.attackBuff + (p.attackPower || 0) - (p.debuffs?.attackDown || 0));
+        let dmg = rollDamage((e.value || 0) + p.attackBuff + (p.power || 0));
         if (combo && e.comboType === 'attack') dmg += e.comboValue || 0;
         // 流派专属至宝：该流派攻击伤害加成（百分比）
         const atkBonus = state.player.relics
           .filter((r) => r.school === card.school && r.schoolAttackBonus)
           .reduce((s, r) => s + (r.schoolAttackBonus || 0), 0);
         if (atkBonus) dmg = Math.round(dmg * (1 + atkBonus / 100));
-        dealToEnemy(state, dmg);
+        const hit = dealToEnemy(state, dmg);
+        state.log.push(`你 造成 ${hit.dealt} 点伤${hit.absorbed > 0 ? `（真气抵消 ${hit.absorbed}）` : ''}`);
       }
       break;
     }
@@ -326,24 +340,35 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
         .filter((r) => r.school === card.school && r.schoolDefendBonus)
         .reduce((s, r) => s + (r.schoolDefendBonus || 0), 0);
       const val = Math.round((e.value || 0) * (1 + defBonus / 100));
-      p.block += val;
+      gainBlock(state, val);
+      state.log.push(`获得 ${val} 真气`);
       break;
     }
     case 'draw':
       drawCards(state, e.amount || 1);
+      state.log.push(`抽 ${e.amount || 1} 张牌`);
       break;
     case 'gainEnergy': {
       // 直接获得真元，不增加攻击（天机蛊/化劫蛊/通玄蛊/春秋蝉等「真元+X」用）
-      p.energy += e.value || 0;
+      const v = e.value || 0;
+      p.energy += v;
+      state.log.push(`真元 +${v}`);
       break;
     }
     case 'buff':
-      // 势蛊（power 类型）攻击增益为「本场常驻」，其余为「本回合」（回合清零）
-      if (card.cardType === 'power') {
-        p.attackPower = (p.attackPower || 0) + (e.value || 0);
-      } else {
-        p.attackBuff += e.value || 0;
-      }
+      // 自身增益：本回合伤害 +N（回合清零）
+      p.attackBuff += e.value || 0;
+      state.log.push(`本回合伤害 +${e.value || 0}`);
+      break;
+    case 'power':
+      // 力量：本场常驻攻击增益（不随回合清零）
+      p.power = (p.power || 0) + (e.value || 0);
+      state.log.push(`力量 +${e.value || 0}`);
+      break;
+    case 'guard':
+      // 护体：本场常驻，每次获得真气（护盾）时额外获得 guard 点真气（护盾）
+      p.guard = (p.guard || 0) + (e.value || 0);
+      state.log.push(`护体 +${e.value || 0}`);
       break;
     case 'poison':
       en.debuffs = en.debuffs || {};
@@ -397,19 +422,21 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
   }
 }
 
-function dealToEnemy(state: CombatState, dmg: number): void {
+function dealToEnemy(state: CombatState, dmg: number): { dealt: number; absorbed: number } {
   const en = state.enemy;
   let final = dmg;
   // 易伤：受到的伤害提高 50%
   if (en.debuffs?.vulnerable) final = Math.round(final * 1.5);
   let remain = final;
+  let absorbed = 0;
   if (en.block > 0) {
-    const absorbed = Math.min(en.block, remain);
+    absorbed = Math.min(en.block, remain);
     en.block -= absorbed;
     remain -= absorbed;
   }
   en.hp -= remain;
   if (en.hp < 0) en.hp = 0;
+  return { dealt: final, absorbed };
 }
 
 // 结束回合：敌人行动 + 新的玩家回合
@@ -466,7 +493,7 @@ export function endTurn(state: CombatState): void {
   state.turn += 1;
   state.player.block = 0; // 真气回合结束清除（用于抵挡本回合敌人攻击）
   state.player.attackBuff = 0;
-  // 诅咒减攻为整场 debuff，不随回合递减（与「本场攻击」语义一致）
+  // 力量为整场常驻，不随回合清零（可为负，代表被诅咒减攻）
     state.comboSchool = null;
     state.playedThisTurn = []; // 新回合清空本回合出牌记录
     state.noDraw = false; // 新回合解除禁抽限制
@@ -483,7 +510,7 @@ export function endTurn(state: CombatState): void {
     .reduce((s, r) => s + (r.drawBonus || 0), 0);
 
   state.player.energy = state.player.baseEnergy + turnEnergy;
-  state.player.block += turnBlock;
+  gainBlock(state, turnBlock);
 
   // 弃掉手牌：保留牌（retain）留在本回合手中，其余进弃牌堆
   const retained: Card[] = [];
@@ -502,8 +529,8 @@ function enemyAct(state: CombatState): void {
   if (en.charged) {
     let dmg = rollDamage(en.charged.damage);
     if (en.debuffs?.weak) dmg = Math.round(dmg * 0.75);
-    dealToPlayer(state, dmg);
-    state.log.push(`${en.name} 释放蓄力，造成 ${dmg} 点伤！`);
+    const chargeHit = dealToPlayer(state, dmg);
+    state.log.push(`${en.name} 释放蓄力，造成 ${chargeHit.dealt} 点伤${chargeHit.absorbed > 0 ? `（真气抵消 ${chargeHit.absorbed}）` : ''}！`);
     en.charged = undefined;
     en.intentIndex += 1; // 蓄力释放完成，推进意图指针
     checkDeath(state);
@@ -516,7 +543,8 @@ function enemyAct(state: CombatState): void {
     case 'attack': {
       let dmg = rollDamage(intent.value || 0);
       if (en.debuffs?.weak) dmg = Math.round(dmg * 0.75);
-      dealToPlayer(state, dmg);
+      const hit = dealToPlayer(state, dmg);
+      state.log.push(`${en.name} 对你造成 ${hit.dealt} 点伤${hit.absorbed > 0 ? `（真气抵消 ${hit.absorbed}）` : ''}`);
       break;
     }
     case 'charge': {
@@ -537,10 +565,9 @@ function enemyAct(state: CombatState): void {
       break;
     }
     case 'attackDown': {
-      // 诅咒：降低玩家攻击，下回合生效，逐回合递减（与中毒一致）
-      state.player.debuffs = state.player.debuffs || {};
-      state.player.debuffs.attackDown = (state.player.debuffs.attackDown || 0) + (intent.value || 0);
-      state.log.push(`${en.name} 诅咒：你攻击 -${intent.value}`);
+      // 诅咒：降低玩家力量（可负），整场持续，不随回合递减
+      state.player.power = (state.player.power || 0) - (intent.value || 0);
+      state.log.push(`${en.name} 诅咒：你力量 -${intent.value}`);
       break;
     }
     case 'buff':
@@ -549,16 +576,18 @@ function enemyAct(state: CombatState): void {
   en.intentIndex += 1;
 }
 
-function dealToPlayer(state: CombatState, dmg: number): void {
+function dealToPlayer(state: CombatState, dmg: number): { dealt: number; absorbed: number } {
   const p = state.player;
   let remain = dmg;
+  let absorbed = 0;
   if (p.block > 0) {
-    const absorbed = Math.min(p.block, remain);
+    absorbed = Math.min(p.block, remain);
     p.block -= absorbed;
     remain -= absorbed;
   }
   p.hp -= remain;
   if (p.hp < 0) p.hp = 0;
+  return { dealt: dmg, absorbed };
 }
 
 function checkDeath(state: CombatState): void {

@@ -8,6 +8,14 @@ import EnemyPortrait from '../components/EnemyPortrait';
 import CollectionPanel from '../components/CollectionPanel';
 import type { Card } from '../game/types';
 
+// 状态标签悬浮提示文案（鼠标悬停在 中毒/虚弱/易伤 等标签上时显示机制说明）
+const STATUS_TIPS: Record<string, string> = {
+  poison: '中毒：每回合开始损失等同层数的生命，之后层数 -1（真气可抵消部分），直至清零。',
+  weak: '虚弱：造成的伤害降低 25%，每回合 -1 层。',
+  vulnerable: '易伤：受到的伤害提高 50%，每回合 -1 层。',
+
+};
+
 type Modal =
   | { kind: 'relics' }
   | { kind: 'pile'; title: string; cards: Card[] }
@@ -21,6 +29,7 @@ export default function BattleScene() {
   const [eHit, setEHit] = useState(0);
   const prevP = useRef(combat?.player.hp);
   const prevE = useRef(combat?.enemy.hp);
+  const logRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (combat) {
       if (prevP.current !== undefined && combat.player.hp < prevP.current) setpHit((n) => n + 1);
@@ -29,6 +38,10 @@ export default function BattleScene() {
       prevE.current = combat.enemy.hp;
     }
   }, [combat?.player.hp, combat?.enemy.hp]);
+  // 战报滚动到底部，始终展示最新一条（依赖日志条数，因 store 浅拷贝使 log 数组引用不变）
+  useEffect(() => {
+    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+  }, [combat?.log.length]);
   if (!combat) return null;
 
   const intent = currentIntent(combat.enemy);
@@ -72,10 +85,11 @@ export default function BattleScene() {
             <div className="stats">
               <span className="energy energy-flow">真元 {combat.player.energy}</span>
               {combat.player.block > 0 && <span className="block block-pulse">真气 {combat.player.block}</span>}
-              {combat.player.attackBuff !== 0 && <span className="buff">攻击 {combat.player.attackBuff > 0 ? '+' : ''}{combat.player.attackBuff}</span>}
-              {combat.player.attackPower ? <span className="buff buff-power">攻击（本场） +{combat.player.attackPower}</span> : null}
-              {combat.player.debuffs?.poison ? <span className="poison">中毒 {combat.player.debuffs.poison}</span> : null}
-              {combat.player.debuffs?.attackDown ? <span className="atk-down">攻击 -{combat.player.debuffs.attackDown}</span> : null}
+              {combat.player.attackBuff !== 0 && <span className="buff">伤害 {combat.player.attackBuff > 0 ? '+' : ''}{combat.player.attackBuff}</span>}
+              {combat.player.power !== 0 && <span className="buff buff-power">力量 {(combat.player.power ?? 0) > 0 ? '+' : ''}{combat.player.power}</span>}
+              {combat.player.guard !== 0 && <span className="buff buff-guard">护体 {(combat.player.guard ?? 0) > 0 ? '+' : ''}{combat.player.guard}</span>}
+              {combat.player.debuffs?.poison ? <span className="status-tip" title={STATUS_TIPS.poison}><span className="poison">中毒 {combat.player.debuffs.poison}</span><span className="tip-pop">{STATUS_TIPS.poison}</span></span> : null}
+
               {combat.noDraw ? <span className="no-draw">本回合禁抽</span> : null}
             </div>
             <div className="relics">
@@ -102,9 +116,9 @@ export default function BattleScene() {
             </div>
             <div className="enemy-stats">
               {combat.enemy.block > 0 && <span className="block block-pulse">真气 {combat.enemy.block}</span>}
-              {combat.enemy.debuffs?.poison ? <span className="poison">中毒 {combat.enemy.debuffs.poison}</span> : null}
-              {combat.enemy.debuffs?.weak ? <span className="weak">虚弱 {combat.enemy.debuffs.weak}</span> : null}
-              {combat.enemy.debuffs?.vulnerable ? <span className="vulnerable">易伤 {combat.enemy.debuffs.vulnerable}</span> : null}
+              {combat.enemy.debuffs?.poison ? <span className="status-tip" title={STATUS_TIPS.poison}><span className="poison">中毒 {combat.enemy.debuffs.poison}</span><span className="tip-pop">{STATUS_TIPS.poison}</span></span> : null}
+              {combat.enemy.debuffs?.weak ? <span className="status-tip" title={STATUS_TIPS.weak}><span className="weak">虚弱 {combat.enemy.debuffs.weak}</span><span className="tip-pop">{STATUS_TIPS.weak}</span></span> : null}
+              {combat.enemy.debuffs?.vulnerable ? <span className="status-tip" title={STATUS_TIPS.vulnerable}><span className="vulnerable">易伤 {combat.enemy.debuffs.vulnerable}</span><span className="tip-pop">{STATUS_TIPS.vulnerable}</span></span> : null}
             </div>
             <div className="intent" title="敌人下回合意图">
               {combat.enemy.charged && <span className="intent-charge">⚡蓄力中</span>}
@@ -137,6 +151,19 @@ export default function BattleScene() {
           <button className="pile-btn pile-exhaust" onClick={() => setModal({ kind: 'pile', title: '消耗堆', cards: combat.exhaustPile })}>消耗 {combat.exhaustPile.length}</button>
         </div>
         <button className={`btn-end${allUnplayable ? ' glow' : ''}`} onClick={endCombatTurn} disabled={combat.over}>结束回合</button>
+      </div>
+
+      <div className="combat-log">
+        <div className="combat-log-title">战报</div>
+        <div className="combat-log-body" ref={logRef}>
+          {combat.log.length === 0 ? (
+            <div className="combat-log-line combat-log-empty">暂无战报</div>
+          ) : (
+            combat.log.map((line, i) => (
+              <div className="combat-log-line" key={i}>{line}</div>
+            ))
+          )}
+        </div>
       </div>
 
       {modal && (
