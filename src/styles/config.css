@@ -7,57 +7,57 @@
   display: flex;
   justify-content: center;
   align-items: stretch;
-  padding: 18px;
+  padding: 8px;
 }
 
 .cfg-panel {
   width: 100%;
-  max-width: 1280px;
+  max-width: 1000px;
   display: flex;
   flex-direction: column;
   background: linear-gradient(180deg, #f4ecd8 0%, #e9dcc0 100%);
   border: 1px solid #b89b6a;
-  border-radius: 10px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  border-radius: 8px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
   overflow: hidden;
   color: #2b2118;
 }
 
 .cfg-header {
-  padding: 14px 18px 10px;
+  padding: 8px 12px 6px;
   border-bottom: 1px solid #cdb98e;
 }
 .cfg-title {
   margin: 0;
-  font-size: 20px;
-  letter-spacing: 2px;
+  font-size: 15px;
+  letter-spacing: 1px;
   color: #5a3d1e;
 }
 .cfg-sub {
-  margin: 4px 0 10px;
-  font-size: 12px;
+  margin: 2px 0 6px;
+  font-size: 11px;
   color: #523f24;
 }
 
 .cfg-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
   justify-content: space-between;
   align-items: center;
 }
 .cfg-tabs {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }
 .cfg-tab {
-  padding: 7px 16px;
+  padding: 5px 12px;
   border: 1px solid #b89b6a;
   background: #efe3c8;
   color: #5a3d1e;
-  border-radius: 6px;
+  border-radius: 5px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 12px;
 }
 .cfg-tab.active {
   background: #7a4f23;
@@ -67,16 +67,16 @@
 .cfg-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
 }
 .cfg-btn {
-  padding: 7px 13px;
+  padding: 5px 10px;
   border: 1px solid #b89b6a;
   background: #f7efda;
   color: #3c2c17;
-  border-radius: 6px;
+  border-radius: 5px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 11px;
 }
 .cfg-btn:hover { background: #fff7e4; }
 .cfg-btn-primary {
@@ -88,37 +88,43 @@
 .cfg-btn-ghost {
   background: transparent;
 }
+.cfg-btn-import {
+  background: #dcb66a;
+  color: #3c2c17;
+  border-color: #b89b6a;
+  font-weight: 600;
+}
+.cfg-btn-import:hover { background: #eac87a; }
 
 .cfg-msg {
-  margin-top: 10px;
-  padding: 8px 12px;
+  margin-top: 6px;
+  padding: 6px 10px;
   background: #2b2118;
   color: #f4ecd8;
-  border-radius: 6px;
-  font-size: 13px;
+  border-radius: 5px;
+  font-size: 11px;
 }
 
 .cfg-table-wrap {
   flex: 1;
   overflow: auto;
-  padding: 6px 10px;
+  padding: 4px 8px;
+  scrollbar-width: none;
 }
+.cfg-table-wrap::-webkit-scrollbar { width: 0; display: none; }
 .cfg-table {
   border-collapse: collapse;
   width: max-content;
   min-width: 100%;
-  font-size: 12px;
+  font-size: 11px;
 }
 .cfg-table th,
 .cfg-table td {
   border: 1px solid #d8c69a;
-  padding: 6px 8px;
+  padding: 4px 6px;
   text-align: left;
   vertical-align: top;
-  line-height: 1.5;
-}
-.cfg-table tbody tr {
-  min-height: 44px;
+  line-height: 1.4;
 }
 .cfg-table thead th {
   position: sticky;
@@ -127,18 +133,20 @@
   color: #3c2c17;
   z-index: 2;
   white-space: nowrap;
+  font-size: 11px;
+  padding: 5px 6px;
 }
 .cfg-col-idx {
-  width: 36px;
+  width: 30px;
   text-align: center;
   background: #e3d2a8;
 }
 .cfg-col-del {
-  width: 40px;
+  width: 34px;
   text-align: center;
 }
 .cfg-cell-wide {
-  min-width: 280px;
+  min-width: 220px;
 }
 
 .cfg-input {
@@ -146,79 +154,79 @@
   box-sizing: border-box;
   border: 1px solid #c9b487;
   border-radius: 4px;
-  padding: 6px 7px;
-  min-height: 34px;
-  font-size: 13px;
+  padding: 4px 6px;
+  min-height: 28px;
+  font-size: 11px;
   background: #fffdf6;
   color: #2b2118;
 }
 .cfg-num {
-  width: 72px;
+  width: 64px;
 }
 .cfg-num-upgrade {
-  width: 105px;
+  width: 90px;
 }
-/* 强化覆盖排版微调：打出门槛输入框收窄、描述输入框压低 */
 .cfg-input.cfg-input-narrow {
-  width: 175px;
+  width: 150px;
   flex: 0 0 auto;
 }
 .cfg-input.cfg-input-short {
-  min-height: 24px;
-  padding: 2px 7px;
-  font-size: 12px;
+  min-height: 22px;
+  padding: 2px 5px;
+  font-size: 11px;
 }
 .cfg-ta {
-  min-height: 64px;
+  min-height: 52px;
   font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
   white-space: pre-wrap;
   resize: vertical;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 .cfg-del {
   border: none;
   background: #b5483a;
   color: #fff;
-  border-radius: 5px;
+  border-radius: 4px;
   cursor: pointer;
-  padding: 4px 8px;
+  padding: 3px 7px;
+  font-size: 11px;
 }
 .cfg-del:hover { background: #cf5444; }
 
 .cfg-legend {
-  padding: 10px 16px;
+  padding: 6px 10px;
   border-top: 1px solid #cdb98e;
-  font-size: 12px;
+  font-size: 10px;
   color: #46361f;
-  line-height: 1.6;
+  line-height: 1.5;
   background: #efe3c8;
 }
 .cfg-legend code {
   background: #2b2118;
   color: #f4ecd8;
-  padding: 1px 5px;
-  border-radius: 4px;
-  font-size: 11px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 10px;
 }
 
 /* ===== 结构化子编辑器（效果 / 强化） ===== */
 .cfg-subedit {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 4px;
+  gap: 4px;
+  padding: 3px;
   background: #fbf4e2;
   border: 1px dashed #c9b487;
-  border-radius: 6px;
+  border-radius: 5px;
 }
 .cfg-subedit-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: #5a3d1e;
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 .cfg-subempty {
-  font-size: 12px;
+  font-size: 11px;
   color: #6e5a38;
   font-style: italic;
 }
@@ -226,25 +234,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 .cfg-hint {
-  font-size: 12px;
+  font-size: 11px;
   color: #46361f;
-  line-height: 1.6;
+  line-height: 1.5;
   background: #f1e6ca;
   border: 1px solid #d8c69a;
-  border-radius: 5px;
-  padding: 5px 8px;
+  border-radius: 4px;
+  padding: 4px 6px;
 }
 .cfg-field-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 11px;
+  gap: 3px 10px;
+  font-size: 10px;
   color: #523f24;
-  line-height: 1.5;
-  padding: 2px 2px 4px;
+  line-height: 1.4;
+  padding: 1px 1px 3px;
 }
 .cfg-field-legend b {
   color: #5a3d1e;
@@ -253,21 +261,21 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 6px 8px;
-  padding: 6px;
+  gap: 4px 6px;
+  padding: 4px;
   background: #fffdf6;
   border: 1px solid #d8c69a;
-  border-radius: 6px;
+  border-radius: 5px;
 }
 .cfg-fld {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
-  flex: 1 1 140px;
+  flex: 1 1 120px;
 }
 .cfg-fld-label {
-  font-size: 11px;
+  font-size: 10px;
   color: #5a3d1e;
   font-weight: 600;
   white-space: nowrap;
@@ -276,9 +284,9 @@
 }
 .cfg-fld-combo {
   background: #f4ead0;
-  border-radius: 4px;
-  padding: 3px 4px;
-  flex: 1 1 140px;
+  border-radius: 3px;
+  padding: 2px 3px;
+  flex: 1 1 120px;
 }
 .cfg-fld .cfg-num {
   width: 100%;
@@ -302,29 +310,29 @@
 }
 
 .cfg-subrow-inline {
-  gap: 8px;
+  gap: 6px;
 }
 .cfg-field-label {
-  font-size: 12px;
+  font-size: 11px;
   color: #46361f;
   white-space: nowrap;
 }
 .cfg-btn-sm {
   align-self: flex-start;
-  padding: 4px 10px;
-  font-size: 12px;
+  padding: 3px 8px;
+  font-size: 11px;
 }
 .cfg-encoded {
   margin-top: 2px;
-  padding: 5px 7px;
+  padding: 4px 6px;
   background: #2b2118;
-  border-radius: 5px;
-  font-size: 11px;
+  border-radius: 4px;
+  font-size: 10px;
   word-break: break-all;
 }
 .cfg-encoded-label {
   color: #c9b487;
-  margin-right: 6px;
+  margin-right: 4px;
 }
 .cfg-encoded code {
   color: #f4ecd8;
@@ -338,9 +346,9 @@
   min-height: 0;
   overflow: hidden;
 }
-/* 左侧蛊虫目录（TOC）：分组 + 搜索 + 快速跳转 */
+/* 左侧蛊虫目录（TOC） */
 .cfg-toc {
-  flex: 0 0 232px;
+  flex: 0 0 175px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -348,49 +356,51 @@
   background: linear-gradient(180deg, #e9dcc0 0%, #e0d0ac 100%);
 }
 .cfg-toc-search {
-  padding: 10px 10px 8px;
+  padding: 6px 6px 5px;
   border-bottom: 1px solid #cdb98e;
 }
 .cfg-toc-meta {
-  padding: 6px 12px;
-  font-size: 11px;
+  padding: 4px 8px;
+  font-size: 10px;
   color: #523f24;
   border-bottom: 1px dashed #cdb98e;
 }
 .cfg-toc-groups {
   flex: 1;
   overflow: auto;
-  padding: 6px 6px 14px;
+  padding: 4px 4px 10px;
+  scrollbar-width: none;
 }
+.cfg-toc-groups::-webkit-scrollbar { width: 0; display: none; }
 .cfg-toc-group {
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 .cfg-toc-group-title {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px 4px;
-  font-size: 13px;
+  gap: 4px;
+  padding: 4px 6px 2px;
+  font-size: 11px;
   font-weight: 700;
   color: #5a3d1e;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
 }
 .cfg-toc-dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #8a5a25;
   flex: 0 0 auto;
 }
 .cfg-toc-count {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   color: #8a5a25;
   background: #f1e6ca;
   border: 1px solid #d8c69a;
-  border-radius: 10px;
-  padding: 0 7px;
+  border-radius: 8px;
+  padding: 0 5px;
 }
 .cfg-toc-list {
   list-style: none;
@@ -400,9 +410,9 @@
 .cfg-toc-item {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 5px 8px 5px 22px;
-  border-radius: 5px;
+  gap: 0;
+  padding: 3px 6px 3px 18px;
+  border-radius: 4px;
   cursor: pointer;
   border: 1px solid transparent;
 }
@@ -419,7 +429,7 @@
   color: #f4ecd8;
 }
 .cfg-toc-name {
-  font-size: 13px;
+  font-size: 11px;
   color: #2b2118;
   white-space: nowrap;
   overflow: hidden;
@@ -430,7 +440,7 @@
   font-weight: 700;
 }
 .cfg-toc-id {
-  font-size: 10px;
+  font-size: 9px;
   color: #6e5a38;
   font-family: ui-monospace, Menlo, Consolas, monospace;
   white-space: nowrap;
@@ -438,63 +448,64 @@
   text-overflow: ellipsis;
 }
 .cfg-toc-empty {
-  padding: 16px 12px;
-  font-size: 12px;
+  padding: 12px 10px;
+  font-size: 11px;
   color: #6e5a38;
   font-style: italic;
 }
 .cfg-cards-wrap {
   flex: 1;
   overflow: auto;
-  padding: 14px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(520px, 1fr));
-  gap: 16px;
-  align-content: start;
+  padding: 10px;
+  scroll-behavior: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   background: #e6d6b4;
 }
+.cfg-cards-wrap::-webkit-scrollbar { width: 0; display: none; }
 .cfg-card-active {
   border-color: #c0152f;
-  box-shadow: 0 4px 14px rgba(192, 21, 47, 0.35);
-  outline: 2px solid rgba(192, 21, 47, 0.35);
+  box-shadow: 0 3px 10px rgba(192, 21, 47, 0.3);
+  outline: 2px solid rgba(192, 21, 47, 0.3);
 }
 .cfg-card {
   border: 1px solid #b89b6a;
-  border-radius: 10px;
+  border-radius: 8px;
   background: linear-gradient(180deg, #fbf4e2 0%, #f3e8cd 100%);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
   display: block;
   min-width: 0;
-  align-self: start;
-  break-inside: avoid;
+  flex-shrink: 0;
 }
 .cfg-card-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: 6px;
+  padding: 6px 8px;
   background: linear-gradient(180deg, #8a5a25 0%, #6b4420 100%);
   color: #f4ecd8;
   border-bottom: 1px solid #5a3d1e;
-  border-radius: 10px 10px 0 0;
+  border-radius: 8px 8px 0 0;
 }
 .cfg-card-idx {
   flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: #f4ecd8;
   color: #5a3d1e;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
 }
 .cfg-card-name {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
   background: #fbf4e2;
   color: #2b2118;
@@ -503,38 +514,38 @@
 .cfg-card-id {
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
+  gap: 3px;
+  font-size: 10px;
   white-space: nowrap;
 }
 .cfg-card-id label {
   color: #e9dcc0;
 }
 .cfg-card-id .cfg-input {
-  width: 120px;
-  min-height: 28px;
-  font-size: 12px;
+  width: 100px;
+  min-height: 24px;
+  font-size: 11px;
 }
 .cfg-card-head .cfg-del {
   flex: 0 0 auto;
 }
 .cfg-card-body {
-  padding: 10px 12px 12px;
+  padding: 8px 10px 10px;
   display: block;
 }
 .cfg-card-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 10px;
+  gap: 6px 8px;
 }
 .cfg-cf {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 .cfg-cf-label {
-  font-size: 11px;
+  font-size: 10px;
   color: #46361f;
   font-weight: 600;
   white-space: nowrap;
@@ -544,102 +555,104 @@
 .cfg-cf-ctrl {
   display: flex;
   align-items: center;
-  min-height: 30px;
+  min-height: 26px;
 }
 .cfg-cf-ctrl .cfg-input {
-  min-height: 30px;
-  font-size: 12px;
+  min-height: 26px;
+  font-size: 11px;
 }
 .cfg-cf-ctrl input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   cursor: pointer;
 }
 .cfg-card-sec {
   border-top: 1px dashed #cdb98e;
-  padding-top: 8px;
+  padding-top: 6px;
 }
 .cfg-card-sec-title {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   color: #5a3d1e;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 .cfg-card-sec-title::before {
   content: '◆';
   color: #8a5a25;
-  font-size: 10px;
+  font-size: 9px;
 }
 
 /* ===== 设置（初始）面板 ===== */
 .cfg-settings {
   flex: 1;
   overflow: auto;
-  padding: 16px 18px 28px;
+  padding: 10px 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
   background: #e6d6b4;
+  scrollbar-width: none;
 }
+.cfg-settings::-webkit-scrollbar { width: 0; display: none; }
 .cfg-set-tip {
   margin: 0;
-  font-size: 12px;
+  font-size: 11px;
   color: #46361f;
-  line-height: 1.6;
+  line-height: 1.5;
   background: #f1e6ca;
   border: 1px solid #d8c69a;
-  border-radius: 6px;
-  padding: 8px 12px;
+  border-radius: 5px;
+  padding: 6px 10px;
 }
 .cfg-set-sec {
   background: linear-gradient(180deg, #fbf4e2 0%, #f3e8cd 100%);
   border: 1px solid #b89b6a;
-  border-radius: 10px;
-  padding: 12px 14px 14px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
 }
 .cfg-set-sec-title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: #4a3014;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 .cfg-set-sec-title::before {
   content: '◆';
   color: #8a5a25;
-  font-size: 10px;
+  font-size: 9px;
 }
 .cfg-set-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 8px;
+  gap: 4px;
+  margin-bottom: 6px;
 }
 .cfg-set-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .cfg-set-row .cfg-input {
   flex: 1 1 auto;
-  min-height: 32px;
+  min-height: 28px;
 }
 .cfg-set-empty {
-  font-size: 12px;
+  font-size: 11px;
   font-style: italic;
   color: #6e5a38;
-  padding: 4px 2px;
+  padding: 2px;
 }
 .cfg-set-hint {
   display: block;
-  margin-top: 6px;
-  font-size: 11px;
+  margin-top: 4px;
+  font-size: 10px;
   color: #6b5638;
-  line-height: 1.5;
+  line-height: 1.4;
 }

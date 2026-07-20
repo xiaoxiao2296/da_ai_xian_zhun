@@ -13,7 +13,8 @@ export default function ShopScene() {
   const { player, buyCard, buyRelic, relicsTaken, leaveNode, sellCard } = useGame();
   const [sold, setSold] = useState(false); // 每个商铺仅可售卖一次
   const [showCollection, setShowCollection] = useState(false);
-  const { selected, pick } = useConfirmClick();
+  const [tab, setTab] = useState<'cards' | 'relics' | 'sell'>('cards');
+  const { selected, pick, handleBackgroundClick } = useConfirmClick();
   const [stock, setStock] = useState(() => {
     const cards: Card[] = [];
     const used = new Set<string>();
@@ -38,7 +39,7 @@ export default function ShopScene() {
   });
 
   return (
-    <div className="scene shop-scene">
+    <div className="scene shop-scene" onClick={handleBackgroundClick}>
       <div className="map-header">
         <div>
           <h2 className="scene-title">游方商铺</h2>
@@ -48,6 +49,14 @@ export default function ShopScene() {
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
         </div>
       </div>
+      <div className="shop-tabs">
+        <button className={`shop-tab ${tab === 'cards' ? 'active' : ''}`} onClick={() => setTab('cards')}>蛊虫</button>
+        <button className={`shop-tab ${tab === 'relics' ? 'active' : ''}`} onClick={() => setTab('relics')}>至宝</button>
+        <button className={`shop-tab ${tab === 'sell' ? 'active' : ''}`} onClick={() => setTab('sell')}>变卖</button>
+        <button className="btn-skip shop-leave" onClick={leaveNode}>离开商铺</button>
+      </div>
+
+      {tab === 'cards' && (
       <div className="shop-section">
         <h3>蛊虫</h3>
         <div className="shop-cards">
@@ -72,6 +81,9 @@ export default function ShopScene() {
           })}
         </div>
       </div>
+      )}
+
+      {tab === 'relics' && (
       <div className="shop-section">
         <h3>至宝</h3>
         <div className="shop-relics">
@@ -95,8 +107,11 @@ export default function ShopScene() {
           })}
         </div>
       </div>
+      )}
+
+      {tab === 'sell' && (
       <div className="shop-section">
-        <h3>变卖蛊虫（每个商铺仅可售卖一次）</h3>
+        <h3>变卖蛊虫（每个商铺 可变卖一次）</h3>
         <div className="shop-sell-list">
           {player.deck.filter((c) => !c.isImmortal).map((c) => {
             const price = cardSellPrice(c);
@@ -116,9 +131,7 @@ export default function ShopScene() {
         </div>
         {sold && <p className="shop-tip">本商铺已售卖，离开后可前往其他商铺。</p>}
       </div>
-      <div className="shop-footer">
-        <button className="btn-skip" onClick={leaveNode}>离开商铺</button>
-      </div>
+      )}
       {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
     </div>
   );

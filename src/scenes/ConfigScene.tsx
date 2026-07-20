@@ -270,14 +270,14 @@ export default function ConfigScene({ onClose }: Props) {
         .filter((g) => g.items.length > 0)
     : tocGroups;
 
-  // 点击目录项：平滑滚动到对应蛊虫并高亮
+  // 点击目录项：即时跳转到对应蛊虫（不用 smooth 避免大量面板动画卡顿）
   const jumpTo = (i: number) => {
     const el = cardRefs.current[i];
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.scrollIntoView({ behavior: 'instant', block: 'start' });
     } else {
       const byId = document.getElementById('cfg-card-' + i);
-      byId?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      byId?.scrollIntoView({ behavior: 'instant', block: 'start' });
     }
     setActiveIndex(i);
   };
@@ -374,6 +374,36 @@ export default function ConfigScene({ onClose }: Props) {
   const exportCards = () => saveFile('cards.csv', cardsToCsv(cards));
   const exportRelics = () => saveFile('relics.csv', relicsToCsv(relics));
   const exportSettings = () => saveFile('settings.csv', settingsToCsv(settings));
+
+  // 导入 CSV：读取文件 → 应用到运行实例 → 刷新本地状态
+  const importCsv = (kind: 'cards' | 'relics' | 'settings') => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.csv';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        if (kind === 'cards') {
+          applyCardsCsv(text);
+          setCards(currentCards());
+          setMsg('✅ 已导入 cards.csv（' + currentCards().length + ' 张蛊虫）');
+        } else if (kind === 'relics') {
+          applyRelicsCsv(text);
+          setRelics(currentRelics());
+          setMsg('✅ 已导入 relics.csv（' + currentRelics().length + ' 个至宝）');
+        } else {
+          applySettingsCsv(text);
+          setSettings(currentSettings());
+          setMsg('✅ 已导入 settings.csv');
+        }
+      } catch (e) {
+        setMsg('❌ 导入失败：' + (e as Error).message);
+      }
+    };
+    input.click();
+  };
 
   const renderCell = (field: FieldDef, row: Record<string, unknown>, i: number) => {
     const key = field.key;
@@ -478,9 +508,12 @@ export default function ConfigScene({ onClose }: Props) {
               <div className="cfg-actions">
               <button className="cfg-btn" onClick={addRow}>＋ 新增</button>
               <button className="cfg-btn cfg-btn-primary" onClick={applyLive}>应用</button>
-              <button className="cfg-btn" onClick={exportCards}>导出 cards.csv</button>
-              <button className="cfg-btn" onClick={exportRelics}>导出 relics.csv</button>
-              <button className="cfg-btn" onClick={exportSettings}>导出 settings.csv</button>
+              <button className="cfg-btn cfg-btn-import" onClick={() => importCsv('cards')}>导入卡牌</button>
+              <button className="cfg-btn cfg-btn-import" onClick={() => importCsv('relics')}>导入至宝</button>
+              <button className="cfg-btn cfg-btn-import" onClick={() => importCsv('settings')}>导入设置</button>
+              <button className="cfg-btn" onClick={exportCards}>导出卡牌</button>
+              <button className="cfg-btn" onClick={exportRelics}>导出至宝</button>
+              <button className="cfg-btn" onClick={exportSettings}>导出设置</button>
               <button className="cfg-btn cfg-btn-ghost" onClick={onClose}>返回</button>
             </div>
           </div>
@@ -539,7 +572,7 @@ export default function ConfigScene({ onClose }: Props) {
             <div className="cfg-cards-wrap" ref={listRef}>
               {cards.map((card, i) => (
                 <CardPanel
-                  key={(card.defId as string) ?? i}
+                  key={i}
                   card={card}
                   index={i}
                   fieldMap={cardFieldMap}

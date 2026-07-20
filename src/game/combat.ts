@@ -291,7 +291,10 @@ export function playCard(state: CombatState, handIndex: number): boolean {
       }
       if (r.schoolHealOnPlay) state.player.hp = Math.min(state.player.maxHp, state.player.hp + r.schoolHealOnPlay);
       if (r.schoolDrawBonus) drawCards(state, r.schoolDrawBonus);
-      if (r.schoolBlockOnCombo && combo) gainBlock(state, r.schoolBlockOnCombo);
+      if (r.schoolBlockOnCombo && combo) {
+        gainBlock(state, r.schoolBlockOnCombo);
+        state.log.push(`${r.name} 杀招联动：真气 +${r.schoolBlockOnCombo}`);
+      }
     }
   }
 

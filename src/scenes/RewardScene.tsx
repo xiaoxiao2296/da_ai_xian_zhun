@@ -7,9 +7,9 @@ import { useConfirmClick } from './useConfirmClick';
 export default function RewardScene() {
   const { rewardCards, rewardRelic, yuanGain, chooseReward, player } = useGame();
   const [showCollection, setShowCollection] = useState(false);
-  const { selected, pick } = useConfirmClick();
+  const { selected, pick, handleBackgroundClick } = useConfirmClick();
   return (
-    <div className="scene reward-scene">
+    <div className="scene reward-scene" onClick={handleBackgroundClick}>
       <div className="map-header">
         <div className="reward-head-left">
           <h2 className="scene-title">战斗胜利 · 打扫残局</h2>

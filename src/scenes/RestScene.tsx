@@ -8,11 +8,11 @@ type RestTab = 'heal' | 'upgrade';
 export default function RestScene() {
   const { player, restHeal, restUpgrade } = useGame();
   const [tab, setTab] = useState<RestTab>('heal');
-  const { selected, pick } = useConfirmClick();
+  const { selected, pick, handleBackgroundClick } = useConfirmClick();
   const healAmount = Math.ceil(player.maxHp * 0.3);
 
   return (
-    <div className="scene rest-scene">
+    <div className="scene rest-scene" onClick={handleBackgroundClick}>
       <h2 className="scene-title">🔥 休整 · 开窍</h2>
       <p className="rest-tip">静修一处，或炼化一蛊。</p>
 

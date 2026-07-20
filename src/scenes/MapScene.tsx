@@ -29,13 +29,20 @@ export default function MapScene() {
   // 由浏览器自动处理边界与溢出，不再依赖手动测量与 transform，避免「拖不动 / 滚轮无效」。
   const drag = useRef({ active: false, moved: false, startX: 0, startY: 0, startScrollX: 0, startScrollY: 0 });
 
-  // 将指定节点滚动到可视区中央（依赖原生滚动，浏览器自动夹在 [0, maxScroll]）
+  // 将指定节点滚动到可视区中央。
+  // getBoundingClientRect 返回缩放后屏幕坐标（phone-screen 有 transform:scale），
+  // scrollTop 是布局坐标，需用 scale 换回布局坐标再计算。
   const centerOn = (nodeId: string) => {
     const el = canvasRef.current;
-    const target = nodeEls.current.get(nodeId);
+    const target = document.getElementById('map-node-' + nodeId);
     if (!el || !target) return;
-    el.scrollTop = target.offsetTop - (el.clientHeight - target.offsetHeight) / 2;
-    el.scrollLeft = target.offsetLeft - (el.clientWidth - target.offsetWidth) / 2;
+    const elRect = el.getBoundingClientRect();
+    const tgRect = target.getBoundingClientRect();
+    const scale = elRect.width && el.offsetWidth ? elRect.width / el.offsetWidth : 1;
+    const dy = (tgRect.top - elRect.top) / scale;
+    const canvasH = el.offsetHeight; // 布局高度（未缩放）
+    const th = target.offsetHeight;   // 布局高度
+    el.scrollTop = el.scrollTop + dy - (canvasH - th) / 2;
   };
 
   if (!map) return null;
@@ -53,7 +60,7 @@ export default function MapScene() {
   // 仅渲染：已选路线（走过的层只显示已访问节点）+ 下一层可选节点；更远的后续路段不渲染
   const nodeMap = flatten(map);
 
-  // 绘制节点连线（路线）。坐标基于 inner（节点 offsetParent）布局。
+  // 绘制节点连线（路线）。用 getBoundingClientRect 计算屏幕坐标差避免 offsetTop 被 .map-row 干扰。
   const drawLines = () => {
     const svg = svgRef.current;
     const inner = innerRef.current;
@@ -61,17 +68,20 @@ export default function MapScene() {
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     svg.setAttribute('width', String(inner.scrollWidth));
     svg.setAttribute('height', String(inner.scrollHeight));
+    const innerRect = inner.getBoundingClientRect();
     for (const row of map.rows) {
       for (const node of row) {
         const a = nodeEls.current.get(node.id);
         if (!a) continue;
-        const x1 = a.offsetLeft + a.offsetWidth / 2;
-        const y1 = a.offsetTop + a.offsetHeight / 2;
+        const aRect = a.getBoundingClientRect();
+        const x1 = aRect.left - innerRect.left + aRect.width / 2;
+        const y1 = aRect.top - innerRect.top + aRect.height / 2;
         for (const nid of node.next) {
           const b = nodeEls.current.get(nid);
           if (!b) continue;
-          const x2 = b.offsetLeft + b.offsetWidth / 2;
-          const y2 = b.offsetTop + b.offsetHeight / 2;
+          const bRect = b.getBoundingClientRect();
+          const x2 = bRect.left - innerRect.left + bRect.width / 2;
+          const y2 = bRect.top - innerRect.top + bRect.height / 2;
           const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
           line.setAttribute('x1', String(x1));
           line.setAttribute('y1', String(y1));
@@ -88,11 +98,15 @@ export default function MapScene() {
 
   useLayoutEffect(() => {
     drawLines();
-    // 自动把当前节点居中到可视区
-    const targetId = currentNode ? currentNode.id : map.rows[0][0]?.id ?? '';
-    centerOn(targetId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, currentNode?.id]);
+
+  // 挂载后自动滚动到当前节点：延迟确保 flex 布局 + 按钮渲染全部完成
+  useEffect(() => {
+    const targetId = currentNode ? currentNode.id : map.rows[0][0]?.id ?? '';
+    const timer = setTimeout(() => centerOn(targetId), 100);
+    return () => clearTimeout(timer);
+  }, [currentNode?.id]);
 
   // 窗口/字体等变化后重绘连线
   useEffect(() => {
@@ -190,6 +204,7 @@ export default function MapScene() {
                           if (el) nodeEls.current.set(node.id, el);
                           else nodeEls.current.delete(node.id);
                         }}
+                        id={`map-node-${node.id}`}
                         className={`map-node type-${node.type} ${canGo ? 'reachable' : ''} ${isCurrent ? 'current' : ''} ${node.visited ? 'visited' : ''}`}
                         disabled={!canGo}
                         onClick={() => handleSelect(node)}
