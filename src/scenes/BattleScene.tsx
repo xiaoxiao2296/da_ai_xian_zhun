@@ -78,6 +78,19 @@ export default function BattleScene() {
     (c.playCondition != null && combat.player.hp > combat.player.maxHp * c.playCondition.hpPercentBelow);
   const allUnplayable = combat.hand.length > 0 && combat.hand.every(isUnplayable);
 
+  // 手牌自动排序：同流派相邻（利于杀招联动），流派内按 费用→转数→名称 升序；
+  // orig 保留在 combat.hand 中的原始索引，点击出牌时仍按原始索引打出，避免排错牌
+  const SCHOOL_ORDER: Record<string, number> = { 力道: 0, 智道: 1, 炼道: 2, 血道: 3, 食道: 4, 变化道: 5 };
+  const handView = combat.hand
+    .map((card, orig) => ({ card, orig }))
+    .sort((a, b) => {
+      const s = (SCHOOL_ORDER[a.card.school] ?? 9) - (SCHOOL_ORDER[b.card.school] ?? 9);
+      if (s !== 0) return s;
+      if (a.card.cost !== b.card.cost) return a.card.cost - b.card.cost;
+      if (a.card.rank !== b.card.rank) return a.card.rank - b.card.rank;
+      return a.card.name.localeCompare(b.card.name, 'zh');
+    });
+
   return (
       <div className="scene battle-scene">
       <div className="map-header">
@@ -148,12 +161,12 @@ export default function BattleScene() {
       <div className="battle-hand-row">
       <div className="hand" ref={handRef}>
         <div className="hand-count">{combat.hand.length}/10</div>
-        {combat.hand.map((card, i) => (
+        {handView.map(({ card, orig }, i) => (
           <div className="hand-slot" key={card.id} style={{ animationDelay: `${i * 0.06}s`, marginLeft: i === 0 ? 0 : -handOverlap }}>
             <CardView
               card={card}
               disabled={card.cost > combat.player.energy || (card.playCondition != null && combat.player.hp > combat.player.maxHp * card.playCondition.hpPercentBelow)}
-              onClick={() => playHandCard(i)}
+              onClick={() => playHandCard(orig)}
             />
           </div>
         ))}

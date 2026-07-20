@@ -132,37 +132,25 @@ body {
     radial-gradient(60% 40% at 20% 90%, rgba(40,40,55,0.30), transparent 70%),
     radial-gradient(50% 35% at 85% 15%, rgba(40,50,70,0.22), transparent 70%);
 }
-.card-immortal {
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgba(255,225,150,0.18), transparent 60%),
-    linear-gradient(165deg, #4a3a1e 0%, #3a2c14 55%, #2c2010 100%);
-  border-color: var(--gold); color: #f3e6c4;
-  box-shadow: 0 0 18px rgba(212,175,55,0.45), inset 0 0 22px rgba(120,90,40,0.3);
-}
-.card-immortal::before { opacity: 0.12; }
-.card-immortal .ink-wash { opacity: 0.35;
-  background: radial-gradient(60% 40% at 30% 90%, rgba(212,175,55,0.20), transparent 70%); }
-.card-disabled { opacity: 0.7; cursor: not-allowed; filter: grayscale(0.4); }
+.card-disabled { opacity: 0.88; cursor: not-allowed; filter: grayscale(0.75); }
 .card-disabled:hover { transform: none; }
 .card-selected { outline: 3px solid var(--jade); outline-offset: 2px; }
 /*卡牌顶部*/
 .card-top { display: flex; justify-content: space-between; font-size: 10.5px; position: relative; z-index: 1; }
 /*卡牌顶部 真元*/
 .card-cost {
-  color: var(--jade); font-weight: bold; background: rgba(255,255,255,0.8);
+  color: var(--jade); font-weight: bold; background: rgba(79,209,197,0.28);
   border-radius: 4px; padding: 0 4px;
 }
-.card-immortal .card-cost { color: #ffe6a8; background: rgba(0,0,0,0.25); }
 /* 至宝减费显示：原消耗划线 + 减后消耗高亮 */
 .card-cost-old { text-decoration: line-through; opacity: 0.55; margin-right: 3px; font-weight: normal; }
-.card-cost-new { color: #1a7a55; }
-.card-immortal .card-cost-new { color: #8affca; }
+.card-cost-new { color: var(--text); font-weight: bold; background: var(--jade); }
 /*卡牌顶部转数*/
 .card-rank { color: #6b5640; font-weight: bold;}
 .card-immortal-tag { color: var(--gold); font-weight: bold; }
 /* 卡牌大类标签（攻/术/势/蚀） */
 .card-type-tag {
-  font-size: 10px; font-weight: 700; color: #fff; background: #ac9780;
+  font-size: 10px; font-weight: 700; background: var(--gold); color: #2c241a;
   border-radius: 4px; padding: 0 5px; line-height: 15px; letter-spacing: 0;
   box-shadow: 0 1px 2px rgba(0,0,0,0.3);
 }
@@ -187,14 +175,13 @@ body {
   white-space: nowrap;
   flex-shrink: 0;
 }
+/*保留 消耗*/
 .card-exhaust-tag {
   background: linear-gradient(180deg, #8a5fb5, #5d3d8c);
 }
 .card-retain-tag {
   background: linear-gradient(180deg, #2f9e6b, #1d6e49);
 }
-.card-immortal .card-type-tag { background: #6a4fb5; }
-.card-immortal .card-exhaust-tag { background: linear-gradient(180deg, #b58a3f, #8a5a16); }
 .card-seal {
   width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
   font-size: 26px; color: #fff; opacity: 0.92;
@@ -212,33 +199,19 @@ body {
 }
 /* contain：保留立绘完整比例，不裁切、不拉伸，图内文字清晰 */
 .card-art img { width: 100%; height: 100%; object-fit: contain; object-position: center; display: block; image-rendering: auto; }
-.card-immortal .card-art {
-  border-color: rgba(212,175,55,0.6); box-shadow: inset 0 0 14px rgba(120,90,40,0.4);
-  background: linear-gradient(160deg, #4a3a1e, #2c2010);
-}
 /* —— 文字层：统一清晰渲染（深色描边保证实心可读） —— */
 .card-name {
-  font-size: 20px; font-weight: 800; text-align: center;
-  letter-spacing: 1px; line-height: 1.2;
+  font-size: 18px; font-weight: 800; text-align: center;
+  letter-spacing: 2px; line-height: 1.0;
   -webkit-font-smoothing: antialiased; font-smooth: always;
   text-shadow: 0 1px 3px rgba(0,0,0,0.3);
   -webkit-text-stroke: 0.6px rgba(0,0,0,0.5);
 }
-.card-immortal .card-name {
-  color: var(--gold); font-weight: 800;
-  text-shadow: 0 0 6px rgba(255,220,120,0.9), 0 1px 2px rgba(0,0,0,0.8);
-  -webkit-text-stroke: 0.5px rgba(0,0,0,0.5);
-}
 .card-school { font-size: 11.5px; text-align: center; color: #5c4428; position: relative; z-index: 1;
   font-weight: 700; text-shadow: 0 0 3px rgba(255,255,255,0.8), 0 1px 1px rgba(255,255,255,0.9); }
-.card-immortal .card-school { color: #ffe9b0; font-weight: 700;
-  text-shadow: 0 0 4px rgba(255,220,120,0.7), 0 1px 2px rgba(0,0,0,0.7); }
 .card-desc { font-size: 11.5px; color: #1a0f08; flex: 1; line-height: 1.32; position: relative; z-index: 1;
   font-weight: 800;
   border-top: 1px dashed rgba(90,70,45,0.5); padding-top: 3px; }
-.card-immortal .card-desc { color: #1a0f08; font-weight: 800; border-top-color: rgba(212,175,55,0.55);
-  background: linear-gradient(180deg, rgba(239,230,210,0.95), rgba(216,199,164,0.95));
-  border-radius: 0 0 10px 10px; padding: 3px 2px 0; margin: 4px -8px -8px; }
 .card-up { font-size: 11px; color: #8a5a16; text-align: center; position: relative; z-index: 1; font-weight: bold; }
 
 /* 卡牌描述关键词高亮 */
@@ -254,15 +227,6 @@ body {
 .desc-dmg    { color: #e04040; font-weight: 900; }
 .desc-heal   { color: #ff6b6b; font-weight: 900; }
 .desc-hp     { color: #ff4757; font-weight: 900; }
-.card-immortal .desc-energy { color: #4ab0a6; }
-.card-immortal .desc-block  { color: #6fb0d8; }
-.card-immortal .desc-poison { color: #90f590; }
-.card-immortal .desc-weak   { color: #dcc6ff; }
-.card-immortal .desc-vuln   { color: #ffba90; }
-.card-immortal .desc-heal   { color: #ff9999; }
-.card-immortal .desc-hp     { color: #ff6b6b; }
-.card-immortal .desc-exhaust{ color: #ff9d9d; }
-.card-immortal .desc-gold   { color: #ffe08a; }
 
 /* ===== Map ===== */
 /* 地图/奖励/商铺等场景头部：左=标题/玩家状态，右=操作；
@@ -409,12 +373,12 @@ body {
 /* 右侧窄栏：牌堆信息(抽/弃/耗) + 结束回合按钮，固定 45px 宽 */
 .battle-bottom {
   display: flex; flex: 0 0 auto; width: 45px; flex-direction: column;
-  align-items: stretch; justify-content: center; gap: 4px;
+  align-items: stretch; justify-content: center; gap: 10px;
   position: relative; z-index: 1;
 }
-/* 手牌行与右侧窄栏并排；margin-top:-10px 让手牌上移、贴近战斗区以省竖向空间 */
+/* 手牌行与右侧窄栏并排；*/
 .battle-hand-row { display: flex; flex-direction: row; align-items: stretch; gap: 8px; margin-top: -10px; }
-.pile-info { color: var(--muted); font-size: 10.5px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+.pile-info { color: var(--muted); font-size: 10px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 .pile-btn { background: var(--panel2); color: var(--jade); border: 1px solid var(--jade); border-radius: 6px; padding: 4px 4px; cursor: pointer; font-size: 8px; width: 100%; }
 .pile-btn:hover { background: var(--jade); color: #1a1426; }
 .pile-btn.pile-exhaust { color: #e07d7d; border-color: #e07d7d; }
