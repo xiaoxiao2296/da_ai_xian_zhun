@@ -28,6 +28,7 @@ import { DEFAULT_SETTINGS } from '../data/settings';
 import { CARD_DEFS } from '../data/cards';
 import { RELIC_DEFS } from '../data/relics';
 import type { CardDef, Relic } from '../game/types';
+import { useDragScroll } from '../hooks/useDragScroll';
 import '../styles/config.css';
 
 type Tab = 'card' | 'relic' | 'settings';
@@ -218,6 +219,13 @@ export default function ConfigScene({ onClose }: Props) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const listRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const tocRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  useDragScroll(listRef);
+  useDragScroll(tocRef);
+  useDragScroll(tableRef);
+  useDragScroll(settingsRef);
 
   // 流派固定排序（与 csv.ts 中 SCHOOL_OPTS 保持一致）
   const SCHOOL_ORDER: School[] = ['力道', '智道', '炼道', '血道', '食道', '变化道'];
@@ -534,7 +542,7 @@ export default function ConfigScene({ onClose }: Props) {
               <div className="cfg-toc-meta">
                 共 {cards.length} 枚蛊虫 · {tocGroups.length} 个流派
               </div>
-              <div className="cfg-toc-groups">
+              <div className="cfg-toc-groups" ref={tocRef}>
                 {filteredGroups.map((g) => (
                   <div className="cfg-toc-group" key={g.school}>
                     <div className="cfg-toc-group-title">
@@ -587,7 +595,7 @@ export default function ConfigScene({ onClose }: Props) {
             </div>
           </div>
         ) : tab === 'relic' ? (
-          <div className="cfg-table-wrap">
+          <div className="cfg-table-wrap" ref={tableRef}>
             <table className="cfg-table">
               <thead>
                 <tr>
@@ -629,7 +637,7 @@ export default function ConfigScene({ onClose }: Props) {
         ) : null}
 
         {tab === 'settings' && (
-          <div className="cfg-settings">
+          <div className="cfg-settings" ref={settingsRef}>
             <p className="cfg-set-tip">
               以下为「新游戏」的初始配置：初始蛊虫、初始至宝、每回合抽蛊数量。修改后点「应用」即时生效（仅本次运行），或点「导出 settings.csv」持久化。
             </p>

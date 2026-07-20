@@ -1,10 +1,11 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useGame } from '../store/gameStore';
 import { CARD_DEFS } from '../data/cards';
 import { RELIC_DEFS } from '../data/relics';
 import CardView from './Card';
 import RelicCard from './RelicCard';
 import { instantiateCard } from '../game/combat';
+import { useDragScroll } from '../hooks/useDragScroll';
 import type { Relic } from '../game/types';
 
 type Tab = 'gu' | 'relic';
@@ -19,6 +20,8 @@ export default function CollectionPanel({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('gu');
   const [filter, setFilter] = useState<Filter>('all');
   const [relicFilter, setRelicFilter] = useState<RelicFilter>('all');
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useDragScroll(bodyRef);
 
   // 玩家已拥有的蛊虫 defId → 数量
   const ownedDefCount = useMemo(() => {
@@ -166,7 +169,7 @@ export default function CollectionPanel({ onClose }: { onClose: () => void }) {
           </div>
         )}
 
-        <div className="collection-body">
+        <div className="collection-body" ref={bodyRef}>
           {tab === 'gu' ? (
             <>
               <div className="compendium-group">

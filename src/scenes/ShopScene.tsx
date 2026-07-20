@@ -2,10 +2,11 @@ import { useGame, cardRankPrice, cardSellPrice } from '../store/gameStore';
 import { instantiateCard } from '../game/combat';
 import { getRewardPool, getImmortalPool } from '../data/cards';
 import { RELIC_DEFS } from '../data/relics';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import CardView from '../components/Card';
 import RelicCard from '../components/RelicCard';
 import CollectionPanel from '../components/CollectionPanel';
+import { useDragScroll } from '../hooks/useDragScroll';
 import type { Card, Relic } from '../game/types';
 import { useConfirmClick } from './useConfirmClick';
 
@@ -15,6 +16,8 @@ export default function ShopScene() {
   const [showCollection, setShowCollection] = useState(false);
   const [tab, setTab] = useState<'cards' | 'relics' | 'sell'>('cards');
   const { selected, pick, handleBackgroundClick } = useConfirmClick();
+  const shopRef = useRef<HTMLDivElement>(null);
+  useDragScroll(shopRef);
   const [stock, setStock] = useState(() => {
     const cards: Card[] = [];
     const used = new Set<string>();
@@ -39,7 +42,7 @@ export default function ShopScene() {
   });
 
   return (
-    <div className="scene shop-scene" onClick={handleBackgroundClick}>
+    <div className="scene shop-scene" ref={shopRef} onClick={handleBackgroundClick}>
       <div className="map-header">
         <div>
           <h2 className="scene-title">游方商铺</h2>

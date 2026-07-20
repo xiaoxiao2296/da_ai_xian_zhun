@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useDragScroll } from '../hooks/useDragScroll';
 
 interface Props {
   log: string[];
@@ -9,6 +10,7 @@ interface Props {
 // 战斗界面与设置面板中的「战报」入口共用此组件。
 export default function BattleLogModal({ log, onClose }: Props) {
   const bodyRef = useRef<HTMLDivElement>(null);
+  useDragScroll(bodyRef);
 
   // 始终滚动到底部，展示最新一条战报
   useEffect(() => {

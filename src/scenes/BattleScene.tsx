@@ -7,6 +7,7 @@ import PlayerPortrait from '../components/PlayerPortrait';
 import EnemyPortrait from '../components/EnemyPortrait';
 import CollectionPanel from '../components/CollectionPanel';
 import BattleLogModal from '../components/BattleLogModal';
+import { useDragScroll } from '../hooks/useDragScroll';
 import type { Card } from '../game/types';
 
 // 状态标签悬浮提示文案（鼠标悬停在 中毒/虚弱/易伤 等标签上时显示机制说明）
@@ -36,6 +37,8 @@ export default function BattleScene() {
   const prevP = useRef(combat?.player.hp);
   const prevE = useRef(combat?.enemy.hp);
   const handRef = useRef<HTMLDivElement>(null);
+  const modalBodyRef = useRef<HTMLDivElement>(null);
+  useDragScroll(modalBodyRef);
   const [handOverlap, setHandOverlap] = useState(0);
   // 出牌二次确认：首次点击选中放大预览，再次点击同一张才真正打出（防误触）
   const [selectedOrig, setSelectedOrig] = useState<number | null>(null);
@@ -245,7 +248,7 @@ export default function BattleScene() {
               </div>
               <button className="collection-close" onClick={() => setModal(null)}>✕</button>
             </div>
-            <div className="collection-body">
+            <div className="collection-body" ref={modalBodyRef}>
               {modal.kind === 'relics' && (
                 player.relics.length ? (
                   <div className="collection-relics">

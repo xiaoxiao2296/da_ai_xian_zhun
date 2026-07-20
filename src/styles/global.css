@@ -95,7 +95,7 @@ body {
 .shop-head-left .shop-yuan { margin: 0; }
 .shop-head-actions { display: flex; gap: 12px; align-items: center; }
 .shop-footer { display: flex; justify-content: center; margin-top: 6px; }
-.shop-scene { overflow-y: auto; scrollbar-width: none; }
+.shop-scene { overflow-y: auto; scrollbar-width: none; cursor: grab; }
 .shop-scene::-webkit-scrollbar { width: 0; display: none; }
 
 /* ===== 场景外壳（所有非战斗/战斗场景共用的纵向容器）=====
@@ -136,6 +136,11 @@ body {
 }
 .card-disabled { opacity: 0.88; cursor: not-allowed; filter: grayscale(0.75); }
 .card-disabled:hover { transform: none; }
+/* 禁用+选中：保持禁用态的灰度和透明度，不点亮 */
+.card-disabled.card-selected {
+  filter: grayscale(0.75) !important;
+  opacity: 0.88 !important;
+}
 /* 战斗中选中牌：持续放大 + 轻柔持续抖动作为选中反馈（替代描边/光晕，避免色偏争议） */
 .hand .card.ink-card.card-selected {
   transform: translateY(-14px) scale(1.14);
@@ -289,6 +294,9 @@ body {
 }
 .map-canvas::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .map-canvas.dragging { cursor: grabbing; }
+
+/* 通用拖拽滚动状态：所有使用 useDragScroll 的容器 */
+.dragging { cursor: grabbing !important; }
 .map-canvas-inner { position: relative; display: flex; flex-direction: column; gap: 22px; padding: 8px 0; min-width: max-content; margin: 0 auto; }
 .map-links { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 0; overflow: visible; }
 .map-link { stroke: rgba(180,180,200,0.18); stroke-width: 2; }
@@ -635,7 +643,7 @@ body {
 }
 .collection-title { color: var(--gold); font-size: 18px; font-weight: bold; letter-spacing: 2px; }
 .collection-close:hover { color: var(--blood); }
-.collection-body { padding: 16px; overflow-y: auto; scrollbar-width: none; }
+.collection-body { padding: 16px; overflow-y: auto; scrollbar-width: none; cursor: grab; }
 .collection-body::-webkit-scrollbar { width: 0; display: none; }
 .collection-cards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .collection-relics { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }

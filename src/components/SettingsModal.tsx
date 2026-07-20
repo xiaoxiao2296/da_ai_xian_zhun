@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useGame } from '../store/gameStore';
 import { startBgm, toggleMute, isMuted } from '../audio/bgm';
+import { useDragScroll } from '../hooks/useDragScroll';
 
 interface Props {
   onClose: () => void;
@@ -14,6 +15,8 @@ export default function SettingsModal({ onClose }: Props) {
   const setCardShake = useGame((s) => s.setCardShake);
 
   const [bgmOn, setBgmOn] = useState(!isMuted());
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useDragScroll(bodyRef);
 
   // 设置面板打开时锁定背景滚动（设备框内无实际滚动，这里仅作防御）
   useEffect(() => {
@@ -46,7 +49,7 @@ export default function SettingsModal({ onClose }: Props) {
             <div className="collection-title">设置</div>
             <button className="collection-close" onClick={onClose}>✕</button>
           </div>
-          <div className="collection-body settings-body">
+          <div className="collection-body settings-body" ref={bodyRef}>
             <div className="settings-row">
               <span className="settings-label">仙乐（背景音乐）</span>
               <button
