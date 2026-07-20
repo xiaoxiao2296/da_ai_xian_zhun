@@ -374,6 +374,10 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
       en.debuffs = en.debuffs || {};
       en.debuffs.poison = (en.debuffs.poison || 0) + (e.value || 0);
       break;
+    case 'bleed':
+      en.debuffs = en.debuffs || {};
+      en.debuffs.bleed = (en.debuffs.bleed || 0) + (e.value || 0);
+      break;
     case 'weaken': {
       en.debuffs = en.debuffs || {};
       en.debuffs.weak = (en.debuffs.weak || 0) + (e.value || 0);
@@ -462,6 +466,15 @@ export function endTurn(state: CombatState): void {
   // 清除敌人上回合的真气：保留到玩家下回合攻击时抵挡，于下次敌人行动前清零
   state.enemy.block = 0;
 
+  // 敌人流血结算（无法被真气抵挡，直接掉血；与中毒对称，逐回合 -1）
+  if (state.enemy.debuffs?.bleed) {
+    const p = state.enemy.debuffs.bleed;
+    state.enemy.hp -= p;
+    state.log.push(`${state.enemy.name} 流血掉血 ${p}（无视真气）`);
+    state.enemy.debuffs.bleed = Math.max(0, p - 1);
+    if (state.enemy.hp <= 0) { checkDeath(state); return; }
+  }
+
   // 玩家中毒结算（与敌人对称，真气可抵消）
   if (state.player.debuffs?.poison) {
     const p = state.player.debuffs.poison;
@@ -475,6 +488,15 @@ export function endTurn(state: CombatState): void {
     state.player.hp -= remain;
     state.log.push(`你中毒掉血 ${remain}${absorbed > 0 ? `（真气抵消 ${absorbed}）` : ''}`);
     state.player.debuffs.poison = Math.max(0, p - 1);
+    if (state.player.hp <= 0) { checkDeath(state); return; }
+  }
+
+  // 玩家流血结算（对称，无视真气直接掉血；逐回合 -1）
+  if (state.player.debuffs?.bleed) {
+    const p = state.player.debuffs.bleed;
+    state.player.hp -= p;
+    state.log.push(`你流血掉血 ${p}（无视真气）`);
+    state.player.debuffs.bleed = Math.max(0, p - 1);
     if (state.player.hp <= 0) { checkDeath(state); return; }
   }
 

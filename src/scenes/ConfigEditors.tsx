@@ -16,6 +16,7 @@ const EFFECT_TYPE_OPTS: { value: EffectType; label: string }[] = [
   { value: 'guard', label: '护体 guard' },
   { value: 'gainEnergy', label: '真元 gainEnergy' },
   { value: 'poison', label: '中毒 poison' },
+  { value: 'bleed', label: '流血 bleed' },
   { value: 'weaken', label: '虚弱 weaken' },
   { value: 'vulnerable', label: '易伤 vulnerable' },
   { value: 'heal', label: '回血 heal' },

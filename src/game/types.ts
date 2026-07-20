@@ -26,6 +26,7 @@ export type EffectType =
   | 'guard'       // 护体：本场常驻，每次获得真元额外 +guard 真元
   | 'gainEnergy'  // 直接获得真元（不增加攻击）
   | 'poison'      // 上中毒（毒）
+  | 'bleed'       // 上流血（流血，每回合掉血，无法被真气抵挡）
   | 'weaken'      // 给敌人上【虚弱】：其造成伤害降低
   | 'vulnerable'  // 给敌人上【易伤】：其受到的伤害提高
   | 'heal'        // 回血
@@ -98,7 +99,7 @@ export interface Enemy {
   block: number;          // 真气护盾
   intents: EnemyIntent[]; // 意图池，按回合循环/随机
   intentIndex: number;    // 当前意图指针
-  debuffs?: { poison?: number; weak?: number; vulnerable?: number }; // 蛊毒/虚弱/易伤
+  debuffs?: { poison?: number; weak?: number; vulnerable?: number; bleed?: number }; // 蛊毒/虚弱/易伤/流血
   charged?: { damage: number }; // 蓄力中：下回合将释放该伤害
   isBoss?: boolean;
   isElite?: boolean;
@@ -204,6 +205,6 @@ export interface Player {
   relics: Relic[];
   attackBuff: number;    // 本回合攻击增益（回合结束清零）
   power?: number;        // 力量：本场常驻攻击增益（势蛊/战魂蛊，整场不清零）
-  debuffs?: { poison?: number; weak?: number; vulnerable?: number }; // 蛊毒/虚弱/易伤（诅咒减攻已合并入「力量」，力量可为负）
+  debuffs?: { poison?: number; weak?: number; vulnerable?: number; bleed?: number }; // 蛊毒/虚弱/易伤/流血（诅咒减攻已合并入「力量」，力量可为负）
   guard?: number;       // 护体：本场常驻，每次获得真元时额外 +guard 真元
 }

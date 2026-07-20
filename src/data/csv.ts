@@ -147,7 +147,7 @@ export function decodeEffects(s: string): CardEffect[] {
     }
     // CSV 导入无 target 时按类型补默认值
     if (eff.target == null) {
-      eff.target = (type === 'attack' || type === 'poison' || type === 'weaken' || type === 'vulnerable') ? 'enemy' : 'self';
+      eff.target = (type === 'attack' || type === 'poison' || type === 'bleed' || type === 'weaken' || type === 'vulnerable') ? 'enemy' : 'self';
     }
     return eff as unknown as CardEffect;
   });

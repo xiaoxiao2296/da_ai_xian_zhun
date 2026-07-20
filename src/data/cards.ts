@@ -76,6 +76,12 @@ export const CARD_DEFS: Record<string, CardDef> = {
     effects: [{ type: 'poison', value: 4, target: 'enemy' }],
     upgrade: { effects: [{ type: 'poison', value: 6, target: 'enemy' }], desc: '使敌人中毒 6（每回合掉血）。' },
   },
+  liu_xue_gu: {
+    defId: 'liu_xue_gu', name: '流血蛊', rank: 2, school: '血道', rarity: 'rare',
+    cost: 1, desc: '使敌人流血 4（每回合掉血，无法被真气抵挡）。',
+    effects: [{ type: 'bleed', value: 4, target: 'enemy' }],
+    upgrade: { effects: [{ type: 'bleed', value: 6, target: 'enemy' }], desc: '使敌人流血 6（每回合掉血，无法被真气抵挡）。' },
+  },
   xue_ji: {
     defId: 'xue_ji', name: '血祭蛊', rank: 3, school: '血道', rarity: 'rare',
     cost: 1, desc: '造成 7 点伤，并回 3 血。若本回合已用过渡蛊，额外 +3 伤。',

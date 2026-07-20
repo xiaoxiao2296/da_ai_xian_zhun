@@ -70,6 +70,22 @@
 - **适配铁律**：凡在 `cards.ts`/`relics.ts`/`types.ts` 新增、删除或重命名字段，必须同步更新 `csv.ts` 的 `CARD_FIELDS`/`RELIC_FIELDS`（并在 `ConfigScene` 的 `basicKeys`/`renderControl` 中处理其显示，例如对象型字段 `playCondition` 不能裸用 `String()` 否则显示 `[object Object]`），否则配置工具会与游戏实际脱节。改完务必跑 `npx tsx src/data/config.test.ts` 回归。
 - **配置工具 UI 排版测试**：每次修改 `ConfigScene.tsx` 或 `config.css` 后，需**启动开发服务器并手动切换三个标签页**，确认：①每个标签页内容独立不串页（如设置标签不出现至宝表格）；②目录搜索/跳转/scroll-spy 高亮正常；③卡片式编辑面板字段渲染正确（特别是 `playCondition` 不显示 `[object Object]`）；④设置标签中下拉选项完整（cardOptions/relicOptions 从 `CARD_DEFS`/`RELIC_DEFS` 实时获取）。
 
+### CSV 数据写入注意事项与正确流程
+
+运行时游戏只读 `public/data/*.csv`（`configLoader.ts` 的 `loadConfigFromFiles` 用 `fetch` 拉取后**覆盖**内置 `CARD_DEFS`/`RELIC_DEFS`），因此**改动 `src/data/cards.ts`/`relics.ts` 不会自动反映到运行实例**。新增/修改卡牌、至宝必须同步落到对应 CSV，否则配置工具与战斗都看不到。
+
+正确流程：
+1. 在 `src/data/cards.ts`（或 `relics.ts`/`settings.ts`）加/改定义作为默认值（`cards.ts` 还会推导 `REWARD_POOL`/`IMMORTAL_POOL`）。
+2. 在 `public/data/cards.csv`（或 `relics.csv`/`settings.csv`）增加/修改对应行，**字段数必须严格等于表头列数**（`cards.csv` 当前 19 列，列顺序以 `CARD_FIELDS` 为准）。少写字段会让后续所有列整体左移——典型症状：描述栏显示成升级编码串、`upgrade` 解析为 `undefined`（本次即因漏写 2 个字段导致整行左移 2 位，描述错位、无解强化）。
+3. 编码串格式：`effects` 用 `;` 分多个效果、`|` 分 `key=value`（首字段为类型，如 `bleed|value=4|target=enemy`）；`upgrade` 用 ` ## `（前后带空格）分隔 `effects:`/`desc:`/`cost:` 等子字段（如 `effects:bleed|value=6|target=enemy ## desc:流血 6`）。描述内若含英文逗号需整字段用双引号包裹；全角逗号 `，` 不是分隔符，不会破坏解析。
+4. 最稳妥：直接打开图形化配置工具编辑后点「导出 CSV」自动生成对齐行；或写一次性 tsx/Node 脚本读取文件、按整行文本替换再写回。
+5. 改完务必跑 `npx tsx src/data/config.test.ts` 回归（校验 CSV 往返 `playCondition`/`upgrade`/`effects` 不丢、字段全被 `CARD_FIELDS`/`RELIC_FIELDS` 覆盖）。
+6. 启动/硬刷新浏览器（`fetch` 用 `cache:'no-store'` 保证重拉；dev 下 `?raw` 走 HMR）让新 CSV 生效。
+
+避坑：
+- 不要用 `replace_in_file` 直接编辑含中文/CRLF 的 CSV——极易因不可见字符或换行符导致精确匹配失败；改用 Node 脚本读取文件、探测编码（多为 UTF-8，警惕 GBK 让中文变乱码）、整行字符串替换后写回，保留原换行符。
+- 落地前用临时 `parseCsv`+`rowToCardDef` 脚本对比待改行与正常行（如毒蛊 `du_gu`）的解析结果，确认两者 `desc`/`effects`/`upgrade` 字段数一致，避免列错位。
+
 ### 数据流要点（改 bug 时的心智模型）
 1. 玩家在 `MapScene` 点节点 → `selectNode` 标记访问并按 `node.type` 进入对应场景（`battle/elite/boss` 调 `startCombat` 生成 `combat`）。
 2. 战斗：`playHandCard`/`endCombatTurn` 调 `combat.ts`，就地改 `combat` 后同步 `player.hp`，结束则 `finishCombat` → `scene='reward'`。

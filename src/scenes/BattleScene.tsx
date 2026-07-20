@@ -10,13 +10,13 @@ import type { Card } from '../game/types';
 
 // 状态标签悬浮提示文案（鼠标悬停在 中毒/虚弱/易伤 等标签上时显示机制说明）
 const STATUS_TIPS: Record<string, string> = {
-  poison: '中毒：每回合开始损失等同层数的生命，每回合 -1 层。',
+  poison: '中毒：回合结束时被造成等量伤害，可被真气抵挡，每回合 -1 层。',
+  bleed: '流血：回合结束时损失等同层数的生命，无法被真气抵挡，每回合 -1 层。',
   weak: '虚弱：造成的伤害降低 25%，每回合 -1 层。',
   vulnerable: '易伤：受到的伤害提高 50%，每回合 -1 层。',
   energy: '真元：打出蛊虫需消耗对应点数的真元，每回合开始回满。',
   block: '真气：抵挡敌方造成的伤害，回合结束清零。',
   power: '力量：攻击类效果额外 +N 点伤害，持续整场战斗，不会随回合递减。',
-
 };
 
 type Modal =
@@ -134,8 +134,9 @@ export default function BattleScene() {
             )}
               {combat.player.guard !== 0 && <span className="buff buff-guard">护体 {(combat.player.guard ?? 0) > 0 ? '+' : ''}{combat.player.guard}</span>}
               {combat.player.debuffs?.poison ? <span className="status-tip"><span className="poison">中毒 {combat.player.debuffs.poison}</span><span className="tip-pop">{STATUS_TIPS.poison}</span></span> : null}
+              {combat.player.debuffs?.bleed ? <span className="status-tip"><span className="bleed">流血 {combat.player.debuffs.bleed}</span><span className="tip-pop">{STATUS_TIPS.bleed}</span></span> : null}
 
-              {combat.noDraw ? <span className="no-draw">本回合禁抽</span> : null}
+              {combat.noDraw ? <span className="no-draw">禁抽</span> : null}
             </div>
             <div className="relics">
               {player.relics.length === 0 && <span className="relic-empty">无至宝</span>}
@@ -167,6 +168,7 @@ export default function BattleScene() {
                 </span>
               )}
               {combat.enemy.debuffs?.poison ? <span className="status-tip"><span className="poison">中毒 {combat.enemy.debuffs.poison}</span><span className="tip-pop">{STATUS_TIPS.poison}</span></span> : null}
+              {combat.enemy.debuffs?.bleed ? <span className="status-tip"><span className="bleed">流血 {combat.enemy.debuffs.bleed}</span><span className="tip-pop">{STATUS_TIPS.bleed}</span></span> : null}
               {combat.enemy.debuffs?.weak ? <span className="status-tip"><span className="weak">虚弱 {combat.enemy.debuffs.weak}</span><span className="tip-pop">{STATUS_TIPS.weak}</span></span> : null}
               {combat.enemy.debuffs?.vulnerable ? <span className="status-tip"><span className="vulnerable">易伤 {combat.enemy.debuffs.vulnerable}</span><span className="tip-pop">{STATUS_TIPS.vulnerable}</span></span> : null}
             </div>
