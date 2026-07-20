@@ -10,9 +10,12 @@ import type { Card } from '../game/types';
 
 // 状态标签悬浮提示文案（鼠标悬停在 中毒/虚弱/易伤 等标签上时显示机制说明）
 const STATUS_TIPS: Record<string, string> = {
-  poison: '中毒：每回合开始损失等同层数的生命，之后层数 -1（真气可抵消部分），直至清零。',
+  poison: '中毒：每回合开始损失等同层数的生命，每回合 -1 层。',
   weak: '虚弱：造成的伤害降低 25%，每回合 -1 层。',
   vulnerable: '易伤：受到的伤害提高 50%，每回合 -1 层。',
+  energy: '真元：打出蛊虫需消耗对应点数的真元，每回合开始回满。',
+  block: '真气：抵挡敌方造成的伤害，回合结束清零。',
+  power: '力量：攻击类效果额外 +N 点伤害，持续整场战斗，不会随回合递减。',
 
 };
 
@@ -111,13 +114,26 @@ export default function BattleScene() {
               <div className="bar"><div className="bar-fill hp" style={{ width: `${(combat.player.hp / combat.player.maxHp) * 100}%` }} /></div>
               <span>{combat.player.hp}/{combat.player.maxHp}</span>
             </div>
-            <div className="stats">
+          <div className="stats">
+            <span className="status-tip">
               <span className="energy energy-flow">真元 {combat.player.energy}</span>
-              {combat.player.block > 0 && <span className="block block-pulse">真气 {combat.player.block}</span>}
+              <span className="tip-pop">{STATUS_TIPS.energy}</span>
+            </span>
+            {combat.player.block > 0 && (
+              <span className="status-tip">
+                <span className="block block-pulse">真气 {combat.player.block}</span>
+                <span className="tip-pop">{STATUS_TIPS.block}</span>
+              </span>
+            )}
               {combat.player.attackBuff !== 0 && <span className="buff">伤害 {combat.player.attackBuff > 0 ? '+' : ''}{combat.player.attackBuff}</span>}
-              {combat.player.power !== 0 && <span className="buff buff-power">力量 {(combat.player.power ?? 0) > 0 ? '+' : ''}{combat.player.power}</span>}
+              {combat.player.power !== 0 && (
+              <span className="status-tip">
+                <span className="buff buff-power">力量 {(combat.player.power ?? 0) > 0 ? '+' : ''}{combat.player.power}</span>
+                <span className="tip-pop">{STATUS_TIPS.power}</span>
+              </span>
+            )}
               {combat.player.guard !== 0 && <span className="buff buff-guard">护体 {(combat.player.guard ?? 0) > 0 ? '+' : ''}{combat.player.guard}</span>}
-              {combat.player.debuffs?.poison ? <span className="status-tip" title={STATUS_TIPS.poison}><span className="poison">中毒 {combat.player.debuffs.poison}</span><span className="tip-pop">{STATUS_TIPS.poison}</span></span> : null}
+              {combat.player.debuffs?.poison ? <span className="status-tip"><span className="poison">中毒 {combat.player.debuffs.poison}</span><span className="tip-pop">{STATUS_TIPS.poison}</span></span> : null}
 
               {combat.noDraw ? <span className="no-draw">本回合禁抽</span> : null}
             </div>
@@ -144,10 +160,15 @@ export default function BattleScene() {
               <span>{combat.enemy.hp}/{combat.enemy.maxHp}</span>
             </div>
             <div className="enemy-stats">
-              {combat.enemy.block > 0 && <span className="block block-pulse">真气 {combat.enemy.block}</span>}
-              {combat.enemy.debuffs?.poison ? <span className="status-tip" title={STATUS_TIPS.poison}><span className="poison">中毒 {combat.enemy.debuffs.poison}</span><span className="tip-pop">{STATUS_TIPS.poison}</span></span> : null}
-              {combat.enemy.debuffs?.weak ? <span className="status-tip" title={STATUS_TIPS.weak}><span className="weak">虚弱 {combat.enemy.debuffs.weak}</span><span className="tip-pop">{STATUS_TIPS.weak}</span></span> : null}
-              {combat.enemy.debuffs?.vulnerable ? <span className="status-tip" title={STATUS_TIPS.vulnerable}><span className="vulnerable">易伤 {combat.enemy.debuffs.vulnerable}</span><span className="tip-pop">{STATUS_TIPS.vulnerable}</span></span> : null}
+              {combat.enemy.block > 0 && (
+                <span className="status-tip">
+                  <span className="block block-pulse">真气 {combat.enemy.block}</span>
+                  <span className="tip-pop">{STATUS_TIPS.block}</span>
+                </span>
+              )}
+              {combat.enemy.debuffs?.poison ? <span className="status-tip"><span className="poison">中毒 {combat.enemy.debuffs.poison}</span><span className="tip-pop">{STATUS_TIPS.poison}</span></span> : null}
+              {combat.enemy.debuffs?.weak ? <span className="status-tip"><span className="weak">虚弱 {combat.enemy.debuffs.weak}</span><span className="tip-pop">{STATUS_TIPS.weak}</span></span> : null}
+              {combat.enemy.debuffs?.vulnerable ? <span className="status-tip"><span className="vulnerable">易伤 {combat.enemy.debuffs.vulnerable}</span><span className="tip-pop">{STATUS_TIPS.vulnerable}</span></span> : null}
             </div>
             <div className="intent" title="敌人下回合意图">
               {combat.enemy.charged && <span className="intent-charge">⚡蓄力中</span>}

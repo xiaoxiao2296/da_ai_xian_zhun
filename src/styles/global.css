@@ -282,8 +282,8 @@ body {
   position: absolute;
   top: 135%;
   left: 50%;
-  transform: translateX(-50%);
-  min-width: 180px;
+  transform: translateX(calc(-50% - 50px));
+  min-width: 150px;
   max-width: 250px;
   padding: 8px 11px;
   background: rgba(22, 17, 32, 0.97);
