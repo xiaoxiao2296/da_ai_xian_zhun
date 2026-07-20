@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useGame, MAX_CHAPTER, HIDDEN_CHAPTER } from '../store/gameStore';
 import type { MapNode, MapNodeType } from '../game/types';
 import CollectionPanel from '../components/CollectionPanel';
@@ -10,9 +11,33 @@ const NODE_NAME: Record<MapNodeType, string> = {
   battle: '战斗', elite: '精英', shop: '商铺', rest: '休整', event: '奇遇', boss: '蛊尊',
 };
 
+// 全部节点打平为 id -> node 查找表
+function flatten(map: { rows: MapNode[][] }): Map<MapNode['id'], MapNode> {
+  const m = new Map<string, MapNode>();
+  for (const row of map.rows) for (const n of row) m.set(n.id, n);
+  return m;
+}
+
 export default function MapScene() {
   const { map, selectNode, currentNode, player } = useGame();
   const [showCollection, setShowCollection] = useState(false);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const nodeEls = useRef<Map<string, HTMLButtonElement>>(new Map());
+  // 拖动状态：基于画布原生滚动（scrollTop/scrollLeft）实现平移，
+  // 由浏览器自动处理边界与溢出，不再依赖手动测量与 transform，避免「拖不动 / 滚轮无效」。
+  const drag = useRef({ active: false, moved: false, startX: 0, startY: 0, startScrollX: 0, startScrollY: 0 });
+
+  // 将指定节点滚动到可视区中央（依赖原生滚动，浏览器自动夹在 [0, maxScroll]）
+  const centerOn = (nodeId: string) => {
+    const el = canvasRef.current;
+    const target = nodeEls.current.get(nodeId);
+    if (!el || !target) return;
+    el.scrollTop = target.offsetTop - (el.clientHeight - target.offsetHeight) / 2;
+    el.scrollLeft = target.offsetLeft - (el.clientWidth - target.offsetWidth) / 2;
+  };
+
   if (!map) return null;
 
   // 可走节点：当前节点为 null（章节开始）则首行；否则当前节点的 next
@@ -20,11 +45,104 @@ export default function MapScene() {
     ? currentNode.next
     : map.rows[0].map((n) => n.id);
 
-  // 仅显示「走过的层 + 下一层」：当前所在行（含历史层）与下一行可见，更上层隐藏
+  // 当前所在行（无当前节点=章节开始，视为 -1）
   const currentRow = currentNode
     ? map.rows.findIndex((r) => r.some((n) => n.id === currentNode.id))
     : -1;
-  const visibleUntil = currentRow + 1;
+
+  // 仅渲染：已选路线（走过的层只显示已访问节点）+ 下一层可选节点；更远的后续路段不渲染
+  const nodeMap = flatten(map);
+
+  // 绘制节点连线（路线）。坐标基于 inner（节点 offsetParent）布局。
+  const drawLines = () => {
+    const svg = svgRef.current;
+    const inner = innerRef.current;
+    if (!svg || !inner) return;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    svg.setAttribute('width', String(inner.scrollWidth));
+    svg.setAttribute('height', String(inner.scrollHeight));
+    for (const row of map.rows) {
+      for (const node of row) {
+        const a = nodeEls.current.get(node.id);
+        if (!a) continue;
+        const x1 = a.offsetLeft + a.offsetWidth / 2;
+        const y1 = a.offsetTop + a.offsetHeight / 2;
+        for (const nid of node.next) {
+          const b = nodeEls.current.get(nid);
+          if (!b) continue;
+          const x2 = b.offsetLeft + b.offsetWidth / 2;
+          const y2 = b.offsetTop + b.offsetHeight / 2;
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', String(x1));
+          line.setAttribute('y1', String(y1));
+          line.setAttribute('x2', String(x2));
+          line.setAttribute('y2', String(y2));
+          // 已走过的路径高亮，其余暗淡
+          const onPath = node.visited && (nodeMap.get(nid)?.visited || reachable.includes(nid));
+          line.setAttribute('class', onPath ? 'map-link link-active' : 'map-link');
+          svg.appendChild(line);
+        }
+      }
+    }
+  };
+
+  useLayoutEffect(() => {
+    drawLines();
+    // 自动把当前节点居中到可视区
+    const targetId = currentNode ? currentNode.id : map.rows[0][0]?.id ?? '';
+    centerOn(targetId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, currentNode?.id]);
+
+  // 窗口/字体等变化后重绘连线
+  useEffect(() => {
+    const onResize = () => drawLines();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map]);
+
+  // 用 window 监听拖拽过程，指针移出画布也能继续平移
+  const onWindowMove = (e: PointerEvent) => {
+    const el = canvasRef.current;
+    if (!el || !drag.current.active) return;
+    const dxScreen = e.clientX - drag.current.startX;
+    const dyScreen = e.clientY - drag.current.startY;
+    // 仅当移动超过阈值才视为拖拽：避免点击时的微小抖动被误判，导致 click 被取消（点了没反应）
+    if (Math.abs(dxScreen) + Math.abs(dyScreen) > 5) drag.current.moved = true;
+    // 设备框整体被 transform: scale() 缩放，屏幕位移需换算回画布本地坐标，保证 1:1 跟手
+    const rect = el.getBoundingClientRect();
+    const scale = rect.width && el.offsetWidth ? rect.width / el.offsetWidth : 1;
+    // 抓住内容拖动：指针下移 → 内容下移 → 向上滚动（scrollTop 减小）；浏览器自动夹在 [0, maxScroll]
+    el.scrollTop = drag.current.startScrollY - dyScreen / scale;
+    el.scrollLeft = drag.current.startScrollX - dxScreen / scale;
+  };
+  const onWindowUp = () => {
+    drag.current.active = false;
+    canvasRef.current?.classList.remove('dragging');
+    window.removeEventListener('pointermove', onWindowMove);
+    window.removeEventListener('pointerup', onWindowUp);
+  };
+  const onPointerDown = (e: ReactPointerEvent) => {
+    const el = canvasRef.current;
+    if (!el) return;
+    drag.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      startScrollX: el.scrollLeft,
+      startScrollY: el.scrollTop,
+    };
+    el.classList.add('dragging');
+    window.addEventListener('pointermove', onWindowMove);
+    window.addEventListener('pointerup', onWindowUp);
+  };
+
+  const handleSelect = (node: MapNode) => {
+    if (drag.current.moved) return; // 拖拽误触：不触发点击
+    selectNode(node);
+  };
 
   return (
     <div className="scene map-scene">
@@ -40,42 +158,56 @@ export default function MapScene() {
         </div>
       </div>
 
-      {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
+      <div className="map-hint">拖动或滚轮浏览路线 · 金框为可前往节点</div>
 
-      <div className="map-rows">
-        {map.rows.map((row, ri) => {
-          if (ri > visibleUntil) return null; // 更上层（未到达）隐藏
-          const isNextLayer = ri === currentRow + 1;
-          return (
-            <div className="map-row" key={ri}>
-              {row.map((node: MapNode) => {
-                // 走过的层（含当前层）只显示已访问的路径节点；下一层只显示可前往节点；其余隐藏
-                if (ri <= currentRow) {
-                  if (!node.visited) return null;
-                } else if (isNextLayer) {
-                  if (!reachable.includes(node.id)) return null;
-                } else {
-                  return null;
-                }
-                const canGo = reachable.includes(node.id);
-                const isCurrent = currentNode?.id === node.id;
-                return (
-                  <button
-                    key={node.id}
-                    className={`map-node type-${node.type} ${canGo ? 'reachable' : ''} ${isCurrent ? 'current' : ''}`}
-                    disabled={!canGo}
-                    onClick={() => selectNode(node)}
-                    title={NODE_NAME[node.type]}
-                  >
-                    <span className="node-icon">{NODE_ICON[node.type]}</span>
-                    <span className="node-label">{NODE_NAME[node.type]}</span>
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
+      <div className="map-canvas-wrap">
+        <div
+          className="map-canvas"
+          ref={canvasRef}
+          onPointerDown={onPointerDown}
+        >
+          <div className="map-canvas-inner" ref={innerRef}>
+            <svg className="map-links" ref={svgRef} />
+            {map.rows.map((row, ri) => {
+              // 更远的后续路段不渲染
+              if (ri > currentRow + 1) return null;
+              const isNextLayer = ri === currentRow + 1;
+              const showNodes = row.filter((node) => {
+                if (ri <= currentRow) return node.visited;            // 已选路线（走过未选中分支隐藏）
+                if (isNextLayer) return reachable.includes(node.id);  // 下一层可选节点
+                return false;
+              });
+              if (showNodes.length === 0) return null;
+              return (
+                <div className="map-row" key={ri}>
+                  {showNodes.map((node: MapNode) => {
+                    const canGo = reachable.includes(node.id);
+                    const isCurrent = currentNode?.id === node.id;
+                    return (
+                      <button
+                        key={node.id}
+                        ref={(el) => {
+                          if (el) nodeEls.current.set(node.id, el);
+                          else nodeEls.current.delete(node.id);
+                        }}
+                        className={`map-node type-${node.type} ${canGo ? 'reachable' : ''} ${isCurrent ? 'current' : ''} ${node.visited ? 'visited' : ''}`}
+                        disabled={!canGo}
+                        onClick={() => handleSelect(node)}
+                        title={NODE_NAME[node.type]}
+                      >
+                        <span className="node-icon">{NODE_ICON[node.type]}</span>
+                        <span className="node-label">{NODE_NAME[node.type]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
+
+      {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
     </div>
   );
 }
