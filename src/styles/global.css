@@ -394,13 +394,14 @@ body {
 .relic-chip:hover { background: var(--gold); color: #1a1426; }
 .relic-empty { color: var(--muted); font-size: 11px; }
 
-/* 手牌区：横向排布、不换行，超出横向滚动；
-   min-height:212px 与卡牌高(206)匹配，保证布局稳定不跳动 */
+/* 手牌区：横向排布、居中，不换行；卡牌超出时通过负外边距部分重叠，
+   不使用横向滚动条（overflow:visible） */
 .hand {
-  display: flex; justify-content: flex-start; gap: 3px; flex-wrap: nowrap;
-  min-height: 212px; padding: 3px 8px; position: relative; z-index: 2;
-  overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+  display: flex; justify-content: center; gap: 0; flex-wrap: nowrap;
+  min-height: 226px; padding: 3px 8px; position: relative; z-index: 2;
+  overflow: visible;
   flex: 1 1 auto;
+  min-width: 0; /* 允许收缩到内容宽以下，否则负 margin 重叠无法减小手牌区占据宽度，会向右溢出盖住按钮 */
 }
 .hand::-webkit-scrollbar { height: 5px; }
 .hand::-webkit-scrollbar-thumb { background: rgba(180,150,210,0.4); border-radius: 3px; }
@@ -758,7 +759,9 @@ body {
 @keyframes energyFlow { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 /* 手牌入场 */
-.hand-slot { animation: cardIn 0.32s ease both; }
+.hand-slot { position: relative; animation: cardIn 0.32s ease both; }
+/* 相邻牌重叠量由 BattleScene 按手牌数动态计算(inline marginLeft)，悬停牌抬到最前 */
+.hand-slot:hover { z-index: 20; }
 @keyframes cardIn {
   from { opacity: 0; transform: translateY(26px) scale(0.92); }
   to { opacity: 1; transform: translateY(0) scale(1); }

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useGame } from '../store/gameStore';
 import { currentIntent } from '../game/combat';
 import CardView from '../components/Card';
@@ -30,6 +30,22 @@ export default function BattleScene() {
   const prevP = useRef(combat?.player.hp);
   const prevE = useRef(combat?.enemy.hp);
   const logRef = useRef<HTMLDivElement>(null);
+  const handRef = useRef<HTMLDivElement>(null);
+  const [handOverlap, setHandOverlap] = useState(0);
+  // 按手牌数量动态计算重叠：6 张及以内全图不重叠，超出后相邻牌向左叠以容纳
+  useLayoutEffect(() => {
+    const hand = handRef.current;
+    if (!hand || !combat) return;
+    const n = combat.hand.length;
+    if (n <= 1) { setHandOverlap(0); return; }
+    const cardEl = hand.querySelector('.ink-card') as HTMLElement | null;
+    const cardW = cardEl ? cardEl.offsetWidth : 126; // 兜底与 .card.ink-card width(126) 同步
+    const avail = hand.clientWidth - 16 - 10; // 减 .hand 左右 padding(8*2) + 右侧按钮安全距(10)
+    const total = n * cardW;
+    if (total <= avail) { setHandOverlap(0); return; }
+    const ov = (total - avail) / (n - 1);
+    setHandOverlap(Math.max(0, Math.min(ov, cardW * 0.72))); // 最多叠 72% 防过度
+  }, [combat?.hand.length]);
   useEffect(() => {
     if (combat) {
       if (prevP.current !== undefined && combat.player.hp < prevP.current) setpHit((n) => n + 1);
@@ -130,10 +146,10 @@ export default function BattleScene() {
       </div>
 
       <div className="battle-hand-row">
-      <div className="hand">
+      <div className="hand" ref={handRef}>
         <div className="hand-count">{combat.hand.length}/10</div>
         {combat.hand.map((card, i) => (
-          <div className="hand-slot" key={card.id} style={{ animationDelay: `${i * 0.06}s` }}>
+          <div className="hand-slot" key={card.id} style={{ animationDelay: `${i * 0.06}s`, marginLeft: i === 0 ? 0 : -handOverlap }}>
             <CardView
               card={card}
               disabled={card.cost > combat.player.energy || (card.playCondition != null && combat.player.hp > combat.player.maxHp * card.playCondition.hpPercentBelow)}
