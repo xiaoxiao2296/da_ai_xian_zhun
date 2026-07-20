@@ -34,6 +34,9 @@ interface GameStore {
   isFinalWin: boolean;     // 是否达成最终通关（击败最后一层大 boss）
   hiddenAvailable: boolean;// 是否可挑战隐藏秘境（第 3 层通关后随机触发）
   log: string;
+  configReturn: Scene;     // 从「设置 → 配置工具」进入配置界面前的场景，关闭配置后据此返回
+  cardShake: boolean;      // 选中卡牌是否播放抖动动态（设置可关）
+  setCardShake: (v: boolean) => void;
 
   startGame: () => void;
   selectNode: (node: MapNode) => void;
@@ -50,6 +53,7 @@ interface GameStore {
   nextChapter: () => void;
   enterHidden: () => void; // 进入隐藏秘境（第 4 层）
   restart: () => void;
+  openConfig: () => void;  // 从「设置 → 配置工具」进入配置界面（记录返回场景）
 }
 
 // ===== 塔层数配置 =====
@@ -149,6 +153,9 @@ export const useGame = create<GameStore>((set, get) => ({
   isFinalWin: false,
   hiddenAvailable: false,
   log: '',
+  configReturn: 'title',
+  cardShake: true,
+  setCardShake: (v: boolean) => set({ cardShake: v }),
 
   startGame: () => {
     const player = makeInitialPlayer();
@@ -380,6 +387,13 @@ export const useGame = create<GameStore>((set, get) => ({
 
   restart: () => {
     set({ scene: 'title', map: null, combat: null, currentNode: null, resultWin: false, isFinalWin: false, hiddenAvailable: false });
+  },
+
+  openConfig: () => {
+    // 记录进入配置前的场景（仅在尚未处于配置界面时记录），关闭配置后据此返回
+    const cur = get().scene;
+    if (cur !== 'config') set({ configReturn: cur });
+    set({ scene: 'config' });
   },
 }));
 

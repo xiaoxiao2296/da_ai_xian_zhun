@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, type MouseEvent } from 'react';
 import { useGame } from '../store/gameStore';
 import { currentIntent } from '../game/combat';
 import CardView from '../components/Card';
@@ -6,6 +6,7 @@ import RelicCard from '../components/RelicCard';
 import PlayerPortrait from '../components/PlayerPortrait';
 import EnemyPortrait from '../components/EnemyPortrait';
 import CollectionPanel from '../components/CollectionPanel';
+import BattleLogModal from '../components/BattleLogModal';
 import type { Card } from '../game/types';
 
 // 状态标签悬浮提示文案（鼠标悬停在 中毒/虚弱/易伤 等标签上时显示机制说明）
@@ -26,15 +27,18 @@ type Modal =
 
 export default function BattleScene() {
   const { combat, playHandCard, endCombatTurn, player } = useGame();
+  const cardShake = useGame((s) => s.cardShake);
   const [modal, setModal] = useState<Modal>(null);
   const [showCollection, setShowCollection] = useState(false);
+  const [showLog, setShowLog] = useState(false);
   const [pHit, setpHit] = useState(0);
   const [eHit, setEHit] = useState(0);
   const prevP = useRef(combat?.player.hp);
   const prevE = useRef(combat?.enemy.hp);
-  const logRef = useRef<HTMLDivElement>(null);
   const handRef = useRef<HTMLDivElement>(null);
   const [handOverlap, setHandOverlap] = useState(0);
+  // 出牌二次确认：首次点击选中放大预览，再次点击同一张才真正打出（防误触）
+  const [selectedOrig, setSelectedOrig] = useState<number | null>(null);
   // 按手牌数量动态计算重叠：6 张及以内全图不重叠，超出后相邻牌向左叠以容纳
   useLayoutEffect(() => {
     const hand = handRef.current;
@@ -57,10 +61,6 @@ export default function BattleScene() {
       prevE.current = combat.enemy.hp;
     }
   }, [combat?.player.hp, combat?.enemy.hp]);
-  // 战报滚动到底部，始终展示最新一条（依赖日志条数，因 store 浅拷贝使 log 数组引用不变）
-  useEffect(() => {
-    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-  }, [combat?.log.length]);
   if (!combat) return null;
 
   const intent = currentIntent(combat.enemy);
@@ -81,6 +81,29 @@ export default function BattleScene() {
     (c.playCondition != null && combat.player.hp > combat.player.maxHp * c.playCondition.hpPercentBelow);
   const allUnplayable = combat.hand.length > 0 && combat.hand.every(isUnplayable);
 
+  // 切换战斗 / 重抽手牌时清空选中态，避免悬空选中
+  useEffect(() => { setSelectedOrig(null); }, [combat]);
+
+  // 首次点击=选中放大预览；再次点击同一张=打出（不可打出的牌仅预览，二次点击取消）
+  const handleHandClick = (orig: number) => {
+    if (selectedOrig === orig) {
+      // 再次点击同一张：可打出则打出，否则仅取消预览
+      if (!isUnplayable(combat.hand[orig])) playHandCard(orig);
+      setSelectedOrig(null);
+    } else {
+      // 点其它牌=直接选中预览（切换）；点空白取消由 handleBackgroundClick 处理
+      setSelectedOrig(orig);
+    }
+  };
+  const handleEndTurn = () => { setSelectedOrig(null); endCombatTurn(); };
+
+  // 点击选中牌以外的任意区域（空白/其它 UI）即取消选中；点卡面本身不触发
+  const handleBackgroundClick = (e: MouseEvent) => {
+    if (selectedOrig === null) return;
+    if ((e.target as HTMLElement).closest('.ink-card')) return;
+    setSelectedOrig(null);
+  };
+
   // 手牌自动排序：同流派相邻（利于杀招联动），流派内按 费用→转数→名称 升序；
   // orig 保留在 combat.hand 中的原始索引，点击出牌时仍按原始索引打出，避免排错牌
   const SCHOOL_ORDER: Record<string, number> = { 力道: 0, 智道: 1, 炼道: 2, 血道: 3, 食道: 4, 变化道: 5 };
@@ -95,13 +118,13 @@ export default function BattleScene() {
     });
 
   return (
-      <div className="scene battle-scene">
+      <div className={`scene battle-scene${cardShake ? '' : ' no-card-shake'}`} onClick={handleBackgroundClick}>
       <div className="map-header">
         <div>
           <h2 className="scene-title">战斗</h2>
         </div>
         <div className="player-mini">
-          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 牌组 {player.deck.length} ｜ 至宝 {player.relics.length}
+          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
         </div>
       </div>
@@ -183,13 +206,13 @@ export default function BattleScene() {
 
       <div className="battle-hand-row">
       <div className="hand" ref={handRef}>
-        <div className="hand-count">{combat.hand.length}/10</div>
         {handView.map(({ card, orig }, i) => (
-          <div className="hand-slot" key={card.id} style={{ animationDelay: `${i * 0.06}s`, marginLeft: i === 0 ? 0 : -handOverlap }}>
+          <div className={`hand-slot${selectedOrig === orig ? ' selected-slot' : ''}`} key={card.id} style={{ animationDelay: `${i * 0.06}s`, marginLeft: i === 0 ? 0 : -handOverlap }}>
             <CardView
               card={card}
-              disabled={card.cost > combat.player.energy || (card.playCondition != null && combat.player.hp > combat.player.maxHp * card.playCondition.hpPercentBelow)}
-              onClick={() => playHandCard(orig)}
+              disabled={isUnplayable(card)}
+              selected={selectedOrig === orig}
+              onClick={() => handleHandClick(orig)}
             />
           </div>
         ))}
@@ -197,27 +220,20 @@ export default function BattleScene() {
 
       <div className="battle-bottom">
         <div className="pile-info">
-          <button className="pile-btn" onClick={() => setModal({ kind: 'pile', title: '抽牌堆', cards: combat.drawPile })}>抽牌堆 {combat.drawPile.length}</button>
+          <button className="pile-btn" onClick={() => setModal({ kind: 'pile', title: '抽蛊堆', cards: combat.drawPile })}>抽蛊堆 {combat.drawPile.length}</button>
           <span className="pile-sep">｜</span>
-          <button className="pile-btn" onClick={() => setModal({ kind: 'pile', title: '弃牌堆', cards: combat.discardPile })}>弃牌堆 {combat.discardPile.length}</button>
+          <button className="pile-btn" onClick={() => setModal({ kind: 'pile', title: '弃蛊堆', cards: combat.discardPile })}>弃蛊堆 {combat.discardPile.length}</button>
           <span className="pile-sep">｜</span>
           <button className="pile-btn pile-exhaust" onClick={() => setModal({ kind: 'pile', title: '消耗堆', cards: combat.exhaustPile })}>消耗 {combat.exhaustPile.length}</button>
         </div>
-        <button className={`btn-end${allUnplayable ? ' glow' : ''}`} onClick={endCombatTurn} disabled={combat.over}>结束</button>
-      </div>
-      </div>
-
-      <div className="combat-log">
-        <div className="combat-log-title">战报</div>
-        <div className="combat-log-body" ref={logRef}>
-          {combat.log.length === 0 ? (
-            <div className="combat-log-line combat-log-empty">暂无战报</div>
-          ) : (
-            combat.log.map((line, i) => (
-              <div className="combat-log-line" key={i}>{line}</div>
-            ))
-          )}
+        <div className="battle-bottom-right">
+          <div className="battle-bottom-actions">
+            <button className="btn-log" onClick={() => setShowLog(true)}>战报</button>
+            <button className={`btn-end${allUnplayable ? ' glow' : ''}`} onClick={handleEndTurn} disabled={combat.over}>结束</button>
+          </div>
+          <div className="hand-count">{combat.hand.length}/10</div>
         </div>
+      </div>
       </div>
 
       {modal && (
@@ -253,6 +269,7 @@ export default function BattleScene() {
         </div>
       )}
       {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
+      {showLog && <BattleLogModal log={combat.log} onClose={() => setShowLog(false)} />}
     </div>
   );
 }

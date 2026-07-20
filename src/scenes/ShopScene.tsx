@@ -7,11 +7,13 @@ import CardView from '../components/Card';
 import RelicCard from '../components/RelicCard';
 import CollectionPanel from '../components/CollectionPanel';
 import type { Card, Relic } from '../game/types';
+import { useConfirmClick } from './useConfirmClick';
 
 export default function ShopScene() {
   const { player, buyCard, buyRelic, relicsTaken, leaveNode, sellCard } = useGame();
   const [sold, setSold] = useState(false); // 每个商铺仅可售卖一次
   const [showCollection, setShowCollection] = useState(false);
+  const { selected, pick } = useConfirmClick();
   const [stock, setStock] = useState(() => {
     const cards: Card[] = [];
     const used = new Set<string>();
@@ -42,7 +44,7 @@ export default function ShopScene() {
           <h2 className="scene-title">游方商铺</h2>
         </div>
         <div className="player-mini">
-          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 牌组 {player.deck.length} ｜ 至宝 {player.relics.length}
+          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
         </div>
       </div>
@@ -57,11 +59,12 @@ export default function ShopScene() {
                 <CardView
                   card={c}
                   disabled={!can}
-                  onClick={() => {
+                  selected={selected === `buy:${c.id}`}
+                  onClick={() => pick(`buy:${c.id}`, () => {
                     if (!can) return;
                     buyCard(c);
                     setStock((s) => ({ ...s, cards: s.cards.filter((x) => x.id !== c.id) }));
-                  }}
+                  })}
                 />
                 <div className="price">{price} 元石</div>
               </div>
@@ -76,17 +79,18 @@ export default function ShopScene() {
             const price = 50;
             const can = player.yuanStone >= price && !relicsTaken.includes(r.id);
             return (
-              <RelicCard
-                key={r.id}
-                relic={r}
-                price={price}
-                disabled={!can}
-                onClick={() => {
-                  if (!can) return;
-                  buyRelic(r);
-                  setStock((s) => ({ ...s, relics: s.relics.filter((x) => x.id !== r.id) }));
-                }}
-              />
+                <RelicCard
+                  key={r.id}
+                  relic={r}
+                  price={price}
+                  disabled={!can}
+                  selected={selected === `buyr:${r.id}`}
+                  onClick={() => pick(`buyr:${r.id}`, () => {
+                    if (!can) return;
+                    buyRelic(r);
+                    setStock((s) => ({ ...s, relics: s.relics.filter((x) => x.id !== r.id) }));
+                  })}
+                />
             );
           })}
         </div>
@@ -102,7 +106,8 @@ export default function ShopScene() {
                 <CardView
                   card={c}
                   disabled={!canSell}
-                  onClick={() => { if (!canSell) return; sellCard(c); setSold(true); }}
+                  selected={selected === `sell:${c.id}`}
+                  onClick={() => pick(`sell:${c.id}`, () => { if (!canSell) return; sellCard(c); setSold(true); })}
                 />
                 <div className="price sell-price">+{price} 元石</div>
               </div>

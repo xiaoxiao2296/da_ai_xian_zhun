@@ -35,7 +35,7 @@ export default function MapScene() {
             : <>第 {map.chapter} / {MAX_CHAPTER} 章 · {map.sceneName} · {map.region}{map.chapter >= MAX_CHAPTER && <span className="layer-final"> · 绝巅</span>}</>}
         </div>
         <div className="player-mini">
-          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 牌组 {player.deck.length} ｜ 至宝 {player.relics.length}
+          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
         </div>
       </div>

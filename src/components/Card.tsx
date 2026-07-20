@@ -122,7 +122,7 @@ export default function CardView({
   return (
     <div
       className={`card ink-card ${disabled ? 'card-disabled' : ''} ${selected ? 'card-selected' : ''} ${exhaust ? 'card-exhaust' : ''} ${retain ? 'card-retain' : ''}`}
-      style={{ borderColor: color, boxShadow: `0 0 10px ${color}55` }}
+      style={{ borderColor: color, boxShadow: selected ? undefined : `0 0 10px ${color}55` }}
       onClick={onClick}
     >
       {/* 宣纸纹理与水墨晕染层 */}

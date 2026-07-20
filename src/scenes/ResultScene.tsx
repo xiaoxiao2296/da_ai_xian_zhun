@@ -38,7 +38,7 @@ export default function ResultScene() {
       <div className="result-stats">
         <div>到达：第 {chapter} 章{isHiddenLayer ? '（隐藏秘境）' : ` / 共 ${MAX_CHAPTER} 章`}</div>
         <div>生命：{player.hp}/{player.maxHp}</div>
-        <div>牌组：{player.deck.length} 枚蛊虫</div>
+        <div>蛊虫：{player.deck.length} 枚</div>
         <div>至宝：{player.relics.length} 件</div>
         <div>元石：{player.yuanStone}</div>
       </div>

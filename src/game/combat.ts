@@ -195,6 +195,9 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1): Co
     noDraw: false,
   };
 
+  // 战斗开始：记录第 1 回合开始
+  state.log.push(`第${state.turn + 1}回合开始`);
+
   // 至宝：战斗开始各类加成
   const combatStartRelics = state.player.relics.filter((r) => r.trigger === 'combatStart');
   const turnStartRelics = state.player.relics.filter((r) => r.trigger === 'turnStart');
@@ -276,8 +279,9 @@ export function playCard(state: CombatState, handIndex: number): boolean {
       state.log.push(`${card.name} 发动，本回合无法再抽卡`);
     }
 
-    // 记录流派用于后续联动
-    if (state.comboSchool === null) state.comboSchool = card.school;
+    // 记录流派用于后续联动：始终以「上一张打出的牌」的流派为准，
+    // 这样相邻同流派蛊虫连续打出才会触发杀招联动（而非锁定本回合首张流派）
+    state.comboSchool = card.school;
 
     // 流派专属至宝：打出该流派蛊虫时的额外效果
     for (const r of state.player.relics.filter((rr) => rr.school === card.school)) {
@@ -447,6 +451,9 @@ function dealToEnemy(state: CombatState, dmg: number): { dealt: number; absorbed
 export function endTurn(state: CombatState): void {
   if (state.over) return;
 
+  // 记录当前玩家回合结束（敌人行动前）
+  state.log.push(`第${state.turn + 1}回合结束`);
+
   // 敌人中毒结算（每层每回合 -1，避免无限叠加；真气可抵消）
   if (state.enemy.debuffs?.poison) {
     const p = state.enemy.debuffs.poison;
@@ -513,6 +520,7 @@ export function endTurn(state: CombatState): void {
 
   // 新回合
   state.turn += 1;
+  state.log.push(`第${state.turn + 1}回合开始`);
   state.player.block = 0; // 真气回合结束清除（用于抵挡本回合敌人攻击）
   state.player.attackBuff = 0;
   // 力量为整场常驻，不随回合清零（可为负，代表被诅咒减攻）

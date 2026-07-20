@@ -2,18 +2,20 @@ import { useState } from 'react';
 import { useGame } from '../store/gameStore';
 import CardView from '../components/Card';
 import CollectionPanel from '../components/CollectionPanel';
+import { useConfirmClick } from './useConfirmClick';
 
 export default function RewardScene() {
   const { rewardCards, rewardRelic, yuanGain, chooseReward, player } = useGame();
   const [showCollection, setShowCollection] = useState(false);
+  const { selected, pick } = useConfirmClick();
   return (
     <div className="scene reward-scene">
       <div className="map-header">
         <div className="reward-head-left">
-          <h2 className="scene-title">战斗胜利 · 论功行赏</h2>
+          <h2 className="scene-title">战斗胜利 · 打扫残局</h2>
         </div>
         <div className="player-mini">
-          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 牌组 {player.deck.length} ｜ 至宝 {player.relics.length}
+          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
         </div>
       </div>
@@ -27,11 +29,11 @@ export default function RewardScene() {
           </div>
         </div>
       )}
-      <p className="reward-tip">选择一枚蛊虫纳入牌组（或跳过）：</p>
+      <p className="reward-tip">选择一枚蛊虫炼化入体（或跳过）：</p>
       <div className="reward-pick-row">
         <div className="reward-cards">
           {rewardCards.map((c) => (
-            <CardView key={c.id} card={c} onClick={() => chooseReward(c)} />
+            <CardView key={c.id} card={c} selected={selected === c.id} onClick={() => pick(c.id, () => chooseReward(c))} />
           ))}
         </div>
         <div className="reward-actions">

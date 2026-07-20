@@ -499,7 +499,7 @@ export default function ConfigScene({ onClose }: Props) {
                 />
               </div>
               <div className="cfg-toc-meta">
-                共 {cards.length} 张蛊虫 · {tocGroups.length} 个流派
+                共 {cards.length} 枚蛊虫 · {tocGroups.length} 个流派
               </div>
               <div className="cfg-toc-groups">
                 {filteredGroups.map((g) => (
@@ -598,11 +598,11 @@ export default function ConfigScene({ onClose }: Props) {
         {tab === 'settings' && (
           <div className="cfg-settings">
             <p className="cfg-set-tip">
-              以下为「新游戏」的初始配置：初始牌组、初始至宝、每回合抽牌数量。修改后点「应用」即时生效（仅本次运行），或点「导出 settings.csv」持久化。
+              以下为「新游戏」的初始配置：初始蛊虫、初始至宝、每回合抽蛊数量。修改后点「应用」即时生效（仅本次运行），或点「导出 settings.csv」持久化。
             </p>
 
             <div className="cfg-set-sec">
-              <div className="cfg-set-sec-title">初始牌组（{settings.startingDeck.length} 张）</div>
+              <div className="cfg-set-sec-title">初始蛊虫（{settings.startingDeck.length} 枚）</div>
               <div className="cfg-set-list">
                 {settings.startingDeck.map((id, i) => (
                   <div className="cfg-set-row" key={i}>
@@ -621,14 +621,14 @@ export default function ConfigScene({ onClose }: Props) {
                     </select>
                     <button
                       className="cfg-del"
-                      title="移除该张"
+                      title="移除该蛊"
                       onClick={() =>
                         setSettings({ ...settings, startingDeck: settings.startingDeck.filter((_, j) => j !== i) })
                       }
                     >✕</button>
                   </div>
                 ))}
-                {settings.startingDeck.length === 0 && <div className="cfg-set-empty">（空：新游戏将无牌可抽）</div>}
+                {settings.startingDeck.length === 0 && <div className="cfg-set-empty">（空：新游戏将无蛊可抽）</div>}
               </div>
               <button
                 className="cfg-btn cfg-btn-sm"

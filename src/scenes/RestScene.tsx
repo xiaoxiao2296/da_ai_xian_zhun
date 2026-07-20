@@ -1,12 +1,14 @@
 import { useGame } from '../store/gameStore';
 import CardView from '../components/Card';
 import { useState } from 'react';
+import { useConfirmClick } from './useConfirmClick';
 
 type RestTab = 'heal' | 'upgrade';
 
 export default function RestScene() {
   const { player, restHeal, restUpgrade } = useGame();
   const [tab, setTab] = useState<RestTab>('heal');
+  const { selected, pick } = useConfirmClick();
   const healAmount = Math.ceil(player.maxHp * 0.3);
 
   return (
@@ -40,7 +42,7 @@ export default function RestScene() {
           <p className="reward-tip">选择要强化的蛊虫：</p>
           <div className="reward-cards">
             {player.deck.filter((c) => !c.upgraded).map((c) => (
-              <CardView key={c.id} card={c} onClick={() => restUpgrade(c)} />
+              <CardView key={c.id} card={c} selected={selected === c.id} onClick={() => pick(c.id, () => restUpgrade(c))} />
             ))}
           </div>
         </div>

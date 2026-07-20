@@ -17,8 +17,9 @@
      - 数值偏向紧凑：当前套件按 874×402 横向设备调校，桌面端会居中显示该设备。
    ============================================================ */
 
-/* 全局重置：清除浏览器默认外边距/内边距，统一为 border-box 盒模型 */
-* { margin: 0; padding: 0; box-sizing: border-box; }
+/* 全局重置：清除浏览器默认外边距/内边距，统一为 border-box 盒模型；
+   界面文本不可选中/复制 */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-user-select: none; user-select: none; }
 
 :root {
   /* —— 主题色板（深色仙侠底） —— */
@@ -134,12 +135,45 @@ body {
 }
 .card-disabled { opacity: 0.88; cursor: not-allowed; filter: grayscale(0.75); }
 .card-disabled:hover { transform: none; }
-.card-selected { outline: 3px solid var(--jade); outline-offset: 2px; }
+/* 战斗中选中牌：持续放大 + 轻柔持续抖动作为选中反馈（替代描边/光晕，避免色偏争议） */
+.hand .card.ink-card.card-selected {
+  transform: translateY(-14px) scale(1.14);
+  z-index: 30;
+  filter: brightness(1.05);
+  animation: cardShake 0.8s ease-in-out infinite;
+}
+/* 抖动幅度克制（±1deg / ±2px）、节奏舒缓，避免眩晕 */
+@keyframes cardShake {
+  0%, 100% { transform: translateY(-14px) scale(1.14) rotate(0deg) translateX(0); }
+  25%      { transform: translateY(-14px) scale(1.14) rotate(-1deg) translateX(-2px); }
+  75%      { transform: translateY(-14px) scale(1.14) rotate(1deg) translateX(2px); }
+}
+/* 奖励 / 商店 / 休整等场景的卡牌选中：放大 + 持续轻柔抖动 */
+.card.ink-card.card-selected {
+  z-index: 30;
+  filter: brightness(1.05);
+  transform: scale(1.12);
+  animation: cardShake 0.8s ease-in-out infinite;
+}
+/* 至宝选中抖动 */
+.relic-card.card-selected {
+  z-index: 30;
+  filter: brightness(1.05);
+  animation: cardShake 0.8s ease-in-out infinite;
+}
+/* 视觉禁用（仅置灰，仍可点击以预览） */
+.relic-disabled { opacity: 0.6; filter: grayscale(0.5); cursor: not-allowed; }
+/* 设置中关闭「选中卡牌抖动」时禁用动画（全局，覆盖所有场景） */
+.no-card-shake .card-selected { animation: none; }
+/* 系统开启「减弱动态效果」时关闭抖动，照顾眩晕敏感用户 */
+@media (prefers-reduced-motion: reduce) {
+  .card-selected { animation: none; }
+}
 /*卡牌顶部*/
 .card-top { display: flex; justify-content: space-between; font-size: 10.5px; position: relative; z-index: 1; }
 /*卡牌顶部 真元*/
 .card-cost {
-  color: var(--jade); font-weight: bold; background: rgba(79,209,197,0.28);
+  color: var(--jade); font-weight: bold; background: rgba(80,200,140,0.2);
   border-radius: 4px; padding: 0 4px;
 }
 /* 至宝减费显示：原消耗划线 + 减后消耗高亮 */
@@ -235,7 +269,7 @@ body {
 .player-mini { color: var(--jade); font-size: 12px; display: flex; align-items: center; gap: 8px; }
 .btn-collection {
   background: var(--panel2); color: var(--gold); border: 1px solid var(--gold);
-  padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 10px;
 }
 .btn-collection:hover { background: var(--gold); color: #1a1426; }
 .map-rows { flex: 1; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding: 4px 0; }
@@ -377,15 +411,17 @@ body {
 }
 .hand::-webkit-scrollbar { height: 5px; }
 .hand::-webkit-scrollbar-thumb { background: rgba(180,150,210,0.4); border-radius: 3px; }
-.hand-count { position: absolute; top: 0; left: 12px; font-size: 13px; color: var(--muted); z-index: 5; }
-/* 右侧窄栏：牌堆信息(抽/弃/耗) + 结束回合按钮，固定 45px 宽 */
+.hand-count { font-size: 13px; color: var(--text); align-self: flex-end; }
+/* 右侧窄栏：牌堆信息(抽/弃/耗) + 结束回合按钮，固定 45px 宽
+   顶部牌堆信息靠上、右侧操作块(战报/结束/手牌数)用 margin-top:auto 沉到底部，
+   手牌数往下扩而不挤压上方其它按键 */
 .battle-bottom {
   display: flex; flex: 0 0 auto; width: 45px; flex-direction: column;
-  align-items: stretch; justify-content: center; gap: 10px;
+  align-items: stretch; justify-content: flex-start; gap: 10px;
   position: relative; z-index: 1;
 }
 /* 手牌行与右侧窄栏并排；*/
-.battle-hand-row { display: flex; flex-direction: row; align-items: stretch; gap: 8px; margin-top: 12px; flex: 1 1 auto; min-height: 0; }
+.battle-hand-row { display: flex; flex-direction: row; align-items: stretch; gap: 8px; margin-top: 14px; flex: 1 1 auto; min-height: 0; }
 .pile-info { color: var(--muted); font-size: 10px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 .pile-btn { background: var(--panel2); color: var(--jade); border: 1px solid var(--jade); border-radius: 6px; padding: 4px 4px; cursor: pointer; font-size: 8px; width: 100%; }
 .pile-btn:hover { background: var(--jade); color: #1a1426; }
@@ -394,10 +430,17 @@ body {
 .pile-sep { display: none; } /* 牌堆分隔线：桌面端隐藏，信息已在窄栏内纵向排列 */
 .btn-end {
   background: var(--panel2); color: var(--text); border: 1px solid var(--gold);
-  padding: 7px 6px; border-radius: 8px; cursor: pointer; font-size: 8px; width: 100%;
+  padding: 4px 4px; border-radius: 6px; cursor: pointer; font-size: 8px; width: 100%;
 }
 .btn-end:hover:not(:disabled) { background: var(--gold); color: #1a1426; }
 .btn-end:disabled { opacity: 0.4; }
+/* 战报按钮：替代原常驻底部战报，点击以弹窗展示完整日志 */
+.btn-log {
+  background: linear-gradient(180deg, #2a2140, #1c1530); color: var(--gold);
+  border: 1px solid var(--gold); border-radius: 6px; cursor: pointer;
+  padding: 4px 4px; font-size: 8px; width: 100%; font-weight: bold;
+}
+.btn-log:hover { background: var(--gold); color: #1a1426; }
 
 /* 重要按钮流光（商店退出 / 开始 / 进入下一层）*/
 .btn-skip, .btn-primary { position: relative; overflow: hidden; }
@@ -564,6 +607,63 @@ body {
 .collection-body { padding: 16px; overflow-y: auto; }
 .collection-cards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .collection-relics { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+/* ===== 全局设置按钮（右上角齿轮）=====
+   干净的圆形齿轮按钮，尺寸适中；与头部「查看蛊虫/至宝」按钮水平对齐 */
+.settings-btn {
+  position: fixed; top: 4px; right: 16px; z-index: 90;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(26,20,38,0.8); color: var(--gold);
+  border: 1px solid var(--gold); cursor: pointer;
+  font-size: 23px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px); transition: all 0.15s;
+}
+.settings-btn:hover { background: var(--gold); color: #1a1426; box-shadow: 0 0 8px rgba(212,175,55,0.45); }
+.settings-btn:hover { background: var(--gold); color: #1a1426; }
+
+/* ===== 设置面板（合并：仙乐 / 配置工具）===== */
+.settings-modal { width: 82%; max-width: 360px; }
+.settings-body { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.settings-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 10px; background: var(--panel2);
+  border: 1px solid rgba(212,175,55,0.25); border-radius: 8px;
+}
+.settings-label { color: var(--text); font-size: 13px; }
+.settings-toggle {
+  min-width: 48px; padding: 5px 12px; border-radius: 14px; cursor: pointer;
+  background: #3a2a2a; color: #e0a0a0; border: 1px solid #e0a0a0;
+  font-size: 12px; font-weight: bold;
+}
+.settings-toggle.on { background: rgba(80,200,140,0.2); color: var(--jade); border-color: var(--jade); }
+.settings-action {
+  padding: 5px 12px; border-radius: 8px; cursor: pointer; font-size: 12px;
+  background: var(--panel2); color: var(--gold); border: 1px solid var(--gold);
+}
+.settings-action:hover { background: var(--gold); color: #1a1426; }
+
+/* 战报弹窗内的可滚动日志区 */
+.battle-log-modal-body {
+  max-height: 260px; overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: var(--gold) transparent;
+  font-size: 12px; color: #c9bfa8; line-height: 1.6;
+}
+.battle-log-modal-body::-webkit-scrollbar { width: 6px; }
+.battle-log-modal-body::-webkit-scrollbar-thumb { background: rgba(212,175,55,0.5); border-radius: 3px; }
+/* 按「一张牌结算」分块，块与块之间以分割线分隔，提升可读性 */
+.battle-log-modal-body .combat-log-block { padding: 6px 2px; }
+.battle-log-modal-body .combat-log-block + .combat-log-block {
+  border-top: 1px dashed rgba(212,175,55,0.28);
+}
+/* 回合起止行：突出显示，作为分块标题 */
+.battle-log-modal-body .combat-log-line.log-turn-head {
+  color: var(--jade);
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 1px;
+  margin: 1px 0;
+}
 .collection-relics .relic-card { max-width: 280px; }
 .relic-card-title { display: flex; align-items: center; gap: 8px; color: var(--gold); font-weight: bold; font-size: 15px; }
 .relic-icon { font-size: 16px; }
@@ -728,6 +828,8 @@ body {
 .hand-slot { position: relative; animation: cardIn 0.32s ease both; }
 /* 相邻牌重叠量由 BattleScene 按手牌数动态计算(inline marginLeft)，悬停牌抬到最前 */
 .hand-slot:hover { z-index: 20; }
+/* 选中牌整体抬到最前，覆盖相邻牌 hover 时的层叠，避免放大后右侧被遮挡 */
+.hand-slot.selected-slot { z-index: 40; }
 @keyframes cardIn {
   from { opacity: 0; transform: translateY(26px) scale(0.92); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -965,6 +1067,23 @@ body {
   background:
     radial-gradient(60% 70% at 50% 60%, rgba(0,0,0,0) 0%, rgba(0,0,0,0.45) 80%),
     linear-gradient(180deg, rgba(10,6,18,0.35) 0%, rgba(0,0,0,0.15) 50%, rgba(0,0,0,0.55) 100%);
+}
+
+/* 战斗底部右侧列：战报 / 结束按钮一行，手牌数量置于结束按钮下方
+   stretch 让按钮撑满 45px 窄栏（与抽牌堆按钮等宽）；margin-top:auto 使整块沉到列底，
+   向下扩而不挤占上方牌堆按键 */
+.battle-bottom-right {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  margin-top: auto;
+}
+.battle-bottom-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
 }
 
 /* 标题场景光斑（增强仙侠氛围） */

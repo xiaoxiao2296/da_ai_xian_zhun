@@ -37,19 +37,20 @@ export default function RelicCard({
   price,
   disabled,
   onClick,
+  selected,
 }: {
   relic: Relic;
   price?: number;
   disabled?: boolean;
   onClick?: () => void;
+  selected?: boolean;
 }) {
   const color = RARITY_COLOR[relic.rarity] || '#ddd8cb';
   const Wrapper = onClick ? 'button' : 'div';
   return (
     <Wrapper
-      className={`relic-card relic-full ${disabled ? 'relic-disabled' : ''}`}
+      className={`relic-card relic-full ${disabled ? 'relic-disabled' : ''}${selected ? ' card-selected' : ''}`}
       onClick={onClick}
-      disabled={disabled as never}
       type={onClick ? 'button' : undefined}
       style={{ borderColor: color, boxShadow: `0 0 8px ${color}44` }}
     >
