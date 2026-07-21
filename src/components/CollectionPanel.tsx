@@ -179,24 +179,22 @@ export default function CollectionPanel({ onClose }: { onClose: () => void }) {
                     {guOwned.map((card) => {
                       const count = ownedDefCount[card.defId] || 0;
                       const hasUpg = !!CARD_DEFS[card.defId]?.upgrade;
+                      const hovered = hoverId === card.defId;
                       return (
                         <div
                           key={card.defId}
-                          className="comp-card comp-owned"
+                          className={`comp-card comp-owned ${hovered ? 'comp-upgraded' : ''}`}
                           onMouseEnter={() => setHoverId(card.defId)}
                           onMouseLeave={() => setHoverId(null)}
                         >
-                          {hoverId === card.defId ? (
-                            <div className="comp-upgraded">
-                              <CardView card={instantiateCard(card.defId, true)} />
-                              <div className="comp-badge comp-upg-badge">
-                                {hasUpg ? '★ 强化后' : '（无强化）'}
-                              </div>
-                            </div>
+                          {hovered ? (
+                            <CardView card={instantiateCard(card.defId, true)} />
                           ) : (
                             <CardView card={card} />
                           )}
-                          <div className="comp-badge">{`✓ 已拥有 ×${count}`}</div>
+                          <div className={`comp-badge ${hovered ? 'comp-upg-badge' : ''}`}>
+                            {hovered ? (hasUpg ? '★ 强化后' : '（无强化）') : `✓ 已拥有 ×${count}`}
+                          </div>
                         </div>
                       );
                     })}
@@ -209,24 +207,22 @@ export default function CollectionPanel({ onClose }: { onClose: () => void }) {
                   <div className="compendium-grid">
                     {guMissing.map((card) => {
                       const hasUpg = !!CARD_DEFS[card.defId]?.upgrade;
+                      const hovered = hoverId === card.defId;
                       return (
                         <div
                           key={card.defId}
-                          className="comp-card comp-missing"
+                          className={`comp-card comp-missing ${hovered ? 'comp-upgraded' : ''}`}
                           onMouseEnter={() => setHoverId(card.defId)}
                           onMouseLeave={() => setHoverId(null)}
                         >
-                          {hoverId === card.defId ? (
-                            <div className="comp-upgraded">
-                              <CardView card={instantiateCard(card.defId, true)} />
-                              <div className="comp-badge comp-upg-badge">
-                                {hasUpg ? '★ 强化后' : '（无强化）'}
-                              </div>
-                            </div>
+                          {hovered ? (
+                            <CardView card={instantiateCard(card.defId, true)} />
                           ) : (
                             <CardView card={card} />
                           )}
-                          <div className="comp-badge">✗ 未获得</div>
+                          <div className={`comp-badge ${hovered ? 'comp-upg-badge' : ''}`}>
+                            {hovered ? (hasUpg ? '★ 强化后' : '（无强化）') : '✗ 未获得'}
+                          </div>
                         </div>
                       );
                     })}

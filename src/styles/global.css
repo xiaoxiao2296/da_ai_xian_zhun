@@ -232,13 +232,27 @@ body {
   position: relative; z-index: 1; margin: 2px 0 4px; width: 124px;
   align-self: center;
   aspect-ratio: 16 / 9; height: auto;
-  border-radius: 6px; overflow: hidden;
+  border-radius: 10px; overflow: hidden;
   border: 1px solid rgba(0,0,0,0.25); box-shadow: inset 0 0 12px rgba(0,0,0,0.25);
   /* 与卡牌纸面协调的渐变底，图未铺满处不至于突兀 */
   background: linear-gradient(160deg, #efe6d2, #d8c7a4);
 }
-/* contain：保留立绘完整比例，不裁切、不拉伸，图内文字清晰 */
-.card-art img { width: 100%; height: 100%; object-fit: contain; object-position: center; display: block; image-rendering: auto; }
+/* cover：立绘铺满整个框，避免留白/直角突兀；外层 overflow:hidden + border-radius 自然裁出圆角 */
+.card-art img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; image-rendering: auto; }
+/* 强化卡立绘：白色流光扫过做区分 */
+.card-art-upg { box-shadow: inset 0 0 12px rgba(0,0,0,0.25), 0 0 8px rgba(255,255,255,0.45); }
+.card-art-shine {
+  position: absolute; top: 0; left: -60%;
+  width: 60%; height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.8), transparent);
+  transform: skewX(-20deg);
+  animation: cardArtShine 2.4s ease-in-out infinite;
+  pointer-events: none; z-index: 2;
+}
+@keyframes cardArtShine {
+  0% { left: -60%; }
+  60%, 100% { left: 120%; }
+}
 /* —— 文字层：统一清晰渲染（深色描边保证实心可读） —— */
 .card-name {
   font-size: 18px; font-weight: 800; text-align: center;
@@ -252,7 +266,6 @@ body {
 .card-desc { font-size: 11.5px; color: #1a0f08; flex: 1; line-height: 1.32; position: relative; z-index: 1;
   font-weight: 800;
   border-top: 1px dashed rgba(90,70,45,0.5); padding-top: 3px; }
-.card-up { font-size: 11px; color: #8a5a16; text-align: center; position: relative; z-index: 1; font-weight: bold; }
 
 /* 卡牌描述关键词高亮 */
 .desc-energy { color: #2f8f86; font-weight: 900; }
@@ -777,15 +790,7 @@ body {
 /* ===== 图鉴悬停：显示升级/强化后效果 ===== */
 .comp-card { transition: transform 0.15s; }
 .comp-card:hover { z-index: 6; }
-.comp-upgraded {
-  position: relative;
-  transform: scale(1.05);
-  transform-origin: center bottom;
-}
-.comp-upgraded .card.ink-card,
-.comp-upgraded .relic-card {
-  box-shadow: 0 0 16px var(--gold);
-}
+/* 悬停展示强化版时，保持与原卡同尺寸同排版，沿用稀有度颜色描边 */
 .comp-upg-badge {
   color: var(--gold) !important;
   background: rgba(212,175,55,0.16) !important;

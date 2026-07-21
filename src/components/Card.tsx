@@ -141,12 +141,13 @@ export default function CardView({
           : <span className="card-rank">{card.rank}转</span>}
       </div>
       {/* 卡面立绘区：统一 16:9 占位，有图出图、无图出章 */}
-      <div className="card-art">
+      <div className={`card-art${card.upgraded ? ' card-art-upg' : ''}`}>
         {artUrl ? (
           <img src={artUrl} alt={card.name} draggable={false} />
         ) : (
           <div className="card-seal" style={{ background: seal }}>{SCHOOL_ICON[card.school] || '✿'}</div>
         )}
+        {card.upgraded && <span className="card-art-shine" aria-hidden />}
       </div>
       <div className="card-name-row">
         <span className="card-name" style={{ color }}>{card.name}</span>
@@ -157,7 +158,6 @@ export default function CardView({
         <span className="card-name-tag card-exhaust-tag">{exhaust ? '消耗' : ''}</span>
       </div>
       <div className="card-desc">{highlightDesc(descText)}</div>
-      {card.upgraded && <div className="card-up">已强化</div>}
     </div>
   );
 }
