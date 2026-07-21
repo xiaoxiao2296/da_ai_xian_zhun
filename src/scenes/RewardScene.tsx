@@ -1,13 +1,20 @@
 import { useState } from 'react';
 import { useGame } from '../store/gameStore';
 import CardView from '../components/Card';
+import RelicCard from '../components/RelicCard';
 import CollectionPanel from '../components/CollectionPanel';
 import { useConfirmClick } from './useConfirmClick';
 
 export default function RewardScene() {
-  const { rewardCards, rewardRelic, yuanGain, chooseReward, player } = useGame();
+  const { rewardCards, rewardRelic, yuanGain, chooseReward, acceptRelic, player } = useGame();
   const [showCollection, setShowCollection] = useState(false);
+  const [relicTaken, setRelicTaken] = useState(false);
+  const [cardTaken, setCardTaken] = useState(false);
   const { selected, pick, handleBackgroundClick } = useConfirmClick();
+
+  const hasRelic = !!rewardRelic;
+  const hasCards = rewardCards.length > 0;
+
   return (
     <div className="scene reward-scene" onClick={handleBackgroundClick}>
       <div className="map-header">
@@ -22,30 +29,49 @@ export default function RewardScene() {
 
       <p className="reward-yuan">获得元石 +{yuanGain}</p>
 
-      {/* 顶部行：至宝 + 跳过按钮（同一行水平对齐），卡牌在下方单独一行 */}
-      <div className="reward-top-bar">
-        {rewardRelic ? (
-          <div className="reward-relic">
-            <div className="relic-card">
-              <strong>{rewardRelic.name}</strong>
-              <p>{rewardRelic.desc}</p>
+      <div className="reward-body">
+        <div className="reward-row">
+          {/* 至宝奖励区块：无至宝时整块隐藏，不显示相关文本 */}
+          {hasRelic && (
+            <section className="reward-block reward-block-relic">
+              <div className="reward-block-head">
+                <span className="reward-block-title">至宝奖励</span>
+                <span className="reward-block-hint">点击至宝即可炼化入体</span>
+              </div>
+              <div className="reward-block-content">
+                <RelicCard
+                  relic={rewardRelic}
+                  selected={selected === 'reward-relic'}
+                  onClick={() => pick('reward-relic', () => { acceptRelic(); setRelicTaken(true); })}
+                />
+                {relicTaken && <span className="reward-empty">已炼化此至宝</span>}
+              </div>
+            </section>
+          )}
+
+          {/* 蛊虫奖励区块 */}
+          <section className="reward-block reward-block-cards">
+            <div className="reward-block-head">
+              <span className="reward-block-title">蛊虫奖励</span>
+              {hasCards && <span className="reward-block-hint">选择一枚炼化入体（仅可炼化一枚）</span>}
             </div>
-          </div>
-        ) : (
-          <p className="reward-tip">选择一枚蛊虫炼化入体（或跳过）：</p>
-        )}
-        <button className="btn-skip" onClick={() => chooseReward(null)}>跳过卡牌奖励</button>
+            <div className="reward-block-content">
+              {hasCards ? (
+                <div className="reward-cards">
+                  {rewardCards.map((c) => (
+                    <CardView key={c.id} card={c} selected={selected === c.id} onClick={() => pick(c.id, () => { chooseReward(c); setCardTaken(true); })} />
+                  ))}
+                </div>
+              ) : (
+                <span className="reward-empty">{cardTaken ? '已炼化一枚蛊虫' : '本次无蛊虫奖励'}</span>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <button className="btn-skip reward-skip" onClick={() => chooseReward(null)}>跳过奖励</button>
       </div>
 
-      {/* 卡牌区：在至宝/跳过行的下方 */}
-      <p className="reward-tip">选择一枚蛊虫炼化入体（或跳过）：</p>
-      <div className="reward-pick-row">
-        <div className="reward-cards">
-          {rewardCards.map((c) => (
-            <CardView key={c.id} card={c} selected={selected === c.id} onClick={() => pick(c.id, () => chooseReward(c))} />
-          ))}
-        </div>
-      </div>
       {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
     </div>
   );

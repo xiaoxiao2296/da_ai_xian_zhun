@@ -522,6 +522,27 @@ body {
 
 /* ===== Reward / Event / Shop / Rest ===== */
 .reward-yuan, .shop-yuan { color: var(--gold); font-size: 14px; }
+/* 奖励界面可滚动，确保至宝+多张蛊虫同时存在时卡牌完整显示 */
+.reward-scene { overflow-y: auto; scrollbar-width: none; align-items: stretch; }
+.reward-scene::-webkit-scrollbar { display: none; }
+.reward-body {
+  display: flex; flex-direction: column; gap: 20px; align-items: center;
+  width: 100%; max-width: 980px; margin: 4px auto 0;
+}
+.reward-row {
+  display: flex; gap: 28px; justify-content: center; align-items: flex-start;
+  flex-wrap: wrap; width: 100%;
+}
+.reward-skip { margin: 8px auto 0; }
+.reward-block { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.reward-block-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.reward-block-title {
+  color: var(--gold); font-size: 19px; font-weight: bold;
+  text-shadow: 0 0 8px rgba(212, 175, 55, 0.45); letter-spacing: 1px;
+}
+.reward-block-hint { color: var(--jade); font-size: 14px; font-weight: bold; }
+.reward-block-content { display: flex; justify-content: center; width: 100%; }
+.reward-empty { color: var(--muted); font-size: 14px; }
 .reward-relic, .relic-card {
   background: var(--panel); border: 1px solid var(--gold); border-radius: 10px;
   padding: 10px 14px; max-width: 320px;
@@ -549,13 +570,6 @@ body {
 /* 卡牌展示区：奖励/商铺共用，横向换行排列；奖励界面整体居中 */
 .reward-cards, .shop-cards { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
 
-/* 3 选 1 奖励的竖向容器（拉伸填满宽度） */
-.reward-pick-row { display: flex; flex-direction: column; align-items: stretch; }
-/* 顶部行：至宝（提示）在左 + 跳过按钮在右（同一行水平对齐） */
-.reward-top-bar {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: 2px; min-height: 0;
-}
 /* 奖励底部操作（保留样式供其它页面复用） */
 .reward-actions { display: flex; gap: 16px; justify-content: center; margin-top: 10px; align-self: flex-end; }
 .reward-tip, .rest-tip { color: var(--muted); }

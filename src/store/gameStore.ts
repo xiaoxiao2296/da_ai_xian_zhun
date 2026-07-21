@@ -44,6 +44,7 @@ interface GameStore {
   playHandCard: (handIndex: number) => void;
   endCombatTurn: () => void;
   chooseReward: (card: Card | null) => void;
+  acceptRelic: () => void;
   resolveEvent: (optionIndex: number) => void;
   buyCard: (card: Card) => void;
   buyRelic: (relic: Relic) => void;
@@ -57,7 +58,7 @@ interface GameStore {
   restartBattle: () => void; // 本场重开：重新进入当前战斗
   restartGame: () => void;   // 本局重开：放弃当前进度，回到标题
   openConfig: () => void;  // 从「设置 → 配置工具」进入配置界面（记录返回场景）
-  committedBattleNode: string | null; // 已选择但未完成的战斗节点 ID（存档恢复后，地图据此隐藏兄弟节点并允许重入）
+  committedBattleNode: string | null; // 已选择但未完成的节点 ID（战斗/商店/休整/奇遇通用；存档恢复后，地图据此隐藏兄弟节点并允许重入）
   hasSave: boolean;         // 是否存在可读取的存档（标题界面据此显示读档按钮）
   loadGame: () => void;     // 从存档恢复进度
   clearSave: () => void;    // 清除存档
@@ -269,9 +270,6 @@ export const useGame = create<GameStore>((set, get) => ({
     const { map } = get();
     if (!map) return;
 
-    const enteringBattle = node.type === 'battle' || node.type === 'elite' || node.type === 'boss';
-    const isChapter1 = get().chapter === 1;
-
     // 标记访问 & 进入对应场景
     const newMap = {
       ...map,
@@ -280,21 +278,18 @@ export const useGame = create<GameStore>((set, get) => ({
       ),
     };
     const update: Partial<GameStore> = { map: newMap, currentNode: node };
-    // 第一层战斗：标记已选节点，读档恢复后兄弟节点隐藏、仅本节点可重入
-    if (enteringBattle && isChapter1) {
-      update.committedBattleNode = node.id;
-    }
+    // 标记已选节点（战斗/商店/休整/奇遇通用）：读档恢复后兄弟节点隐藏、仅本节点可重入
+    update.committedBattleNode = node.id;
     set(update);
+    // 进入节点前统一写存档：快照为 map 场景 + committedBattleNode，
+    // 读档回地图、隔离兄弟节点、仅本节点可重入（战斗/商店/休整/奇遇一致）
+    saveGameState(get());
 
     switch (node.type) {
       case 'battle':
       case 'elite':
       case 'boss': {
         const { player, chapter } = get();
-        // 第一层：写入存档（快照含 committedBattleNode 与 currentNode，区分「已选择」和「已完成」）
-        if (isChapter1) {
-          saveGameState(get());
-        }
         const enemyId = randomEnemyFor(chapter, node.type === 'elite', node.type === 'boss');
         let seed = (player.runSeed + hashId(node.id)) >>> 0;
         // 确保本层战斗的卡牌洗牌顺序与上一层不一致
@@ -302,11 +297,7 @@ export const useGame = create<GameStore>((set, get) => ({
           seed = (seed + 1) >>> 0;
         }
         const combat = startCombat(player, enemyId, chapter, seed);
-        if (isChapter1) {
-          set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed }, hasSave: true });
-        } else {
-          set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed } });
-        }
+        set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed }, hasSave: true });
         break;
       }
       case 'event': {
@@ -348,27 +339,50 @@ export const useGame = create<GameStore>((set, get) => ({
     if (combat.over) finishCombat(set, get);
   },
 
-  chooseReward: (card) => {
-    const { player, rewardCards, rewardRelic, yuanGain, currentNode } = get();
-    const newDeck = card ? [...player.deck, card] : player.deck;
-    const newImmortal = card?.isImmortal && card.defId ? [...get().immortalTaken, card.defId] : get().immortalTaken;
-    const newRelics = rewardRelic ? [...player.relics, rewardRelic] : player.relics;
-    const newRelicTaken = rewardRelic ? [...get().relicsTaken, rewardRelic.id] : get().relicsTaken;
-    set({
-      player: {
-        ...player,
-        deck: newDeck,
-        relics: newRelics,
-        yuanStone: player.yuanStone + yuanGain,
-        maxHp: player.maxHp + (rewardRelic?.hpBonus || 0),
-        hp: player.hp + (rewardRelic?.hpBonus || 0),
-      },
-      immortalTaken: newImmortal,
-      relicsTaken: newRelicTaken,
-    });
-    // 进入下一节点或章节
-    advanceAfterNode(set, get, currentNode);
-  },
+    chooseReward: (card) => {
+      const { player, yuanGain, currentNode, rewardRelic } = get();
+      // 跳过奖励（card 为 null）：直接退出打扫残局
+      if (!card) {
+        set({ rewardCards: [], rewardRelic: null });
+        advanceAfterNode(set, get, currentNode);
+        return;
+      }
+      const newDeck = [...player.deck, card];
+      const newImmortal = card.isImmortal && card.defId ? [...get().immortalTaken, card.defId] : get().immortalTaken;
+      // 获取一张蛊虫后，其余蛊虫消失；若仍有至宝未炼化则不退出（仅「跳过奖励」可退出）
+      const stillHasRelic = !!rewardRelic;
+      set({
+        player: {
+          ...player,
+          deck: newDeck,
+          yuanStone: player.yuanStone + yuanGain,
+        },
+        immortalTaken: newImmortal,
+        rewardCards: [],
+      });
+      if (!stillHasRelic) {
+        advanceAfterNode(set, get, currentNode);
+      }
+    },
+    acceptRelic: () => {
+      const { player, rewardRelic, rewardCards, currentNode } = get();
+      if (!rewardRelic) return;
+      // 炼化至宝后，若仍有蛊虫可选则不退出（仅「跳过奖励」可退出）
+      const stillHasCards = rewardCards.length > 0;
+      set({
+        player: {
+          ...player,
+          relics: [...player.relics, rewardRelic],
+          maxHp: player.maxHp + (rewardRelic.hpBonus || 0),
+          hp: player.hp + (rewardRelic.hpBonus || 0),
+        },
+        relicsTaken: [...get().relicsTaken, rewardRelic.id],
+        rewardRelic: null,
+      });
+      if (!stillHasCards) {
+        advanceAfterNode(set, get, currentNode);
+      }
+    },
 
   resolveEvent: (optionIndex) => {
     const { currentEvent, player } = get();
@@ -665,8 +679,8 @@ function advanceAfterNode(
     return;
   }
   // 保留 currentNode（已访问），让地图基于其 next 连线推进；
-  // 只清除战斗/奖励临时态，回到地图继续向上爬（进入下一层后自动存档）
-  set({ scene: 'map', combat: null, rewardCards: [], rewardRelic: null, hasSave: true });
+  // 清除「已选未完成节点」标记并清除战斗/奖励临时态，回到地图继续向上爬
+  set({ scene: 'map', combat: null, rewardCards: [], rewardRelic: null, hasSave: true, committedBattleNode: null });
   saveGameState(get());
 }
 
