@@ -341,9 +341,9 @@ body {
 .battle-scene > .combat-log { flex: 0 0 auto; }
 .battle-top { display: flex; justify-content: space-between; gap: 24px; }
 .player-panel, .enemy-panel {
-  background: var(--panel); border-radius: 9px; padding: 6px; flex: 1;
+  background: var(--panel); border-radius: 9px; padding: 6px; flex: 1; align-self: flex-start;
 }
-.enemy-panel { text-align: right; }
+.enemy-panel { text-align: left; }
 .hp-bar { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .bar { flex: 1; height: 11px; background: #000; border-radius: 6px; overflow: hidden; }
 .bar-fill { height: 100%; }
@@ -351,7 +351,7 @@ body {
 .bar-fill.enemy-hp { background: linear-gradient(90deg, #b04fd1, #e07dff); }
 .stats { display: flex; gap: 7px; margin-top: 4px; font-size: 12px; font-weight: bold; }
 .energy { color: var(--jade); font-weight: bold; }
-.enemy-stats { display: flex; justify-content: flex-end; gap: 7px; margin-top: 5px; font-size: 12px; font-weight: bold; }
+.enemy-stats { display: flex; justify-content: flex-start; gap: 7px; margin-top: 5px; font-size: 12px; font-weight: bold; }
 .block { color: #8fd3ff; font-weight: bold; }
 .buff { color: var(--gold); font-weight: bold; }
 .poison { color: #6fcf6a; }
@@ -423,7 +423,7 @@ body {
   border-radius: 6px; padding: 2px 8px;
   animation: energyFlow 2.4s linear infinite;
 }
-.intent { margin-top: 3px; color: var(--blood); font-size: 10px; font-weight: bold; }
+.intent { margin-top: 4px; color: var(--blood); font-size: 14px; font-weight: bold; letter-spacing: 0.5px; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
 .intent-charge {
   display: inline-block; margin-right: 6px; padding: 1px 8px;
   background: linear-gradient(180deg, #ff6b3d, #c0392b); color: #fff;
@@ -436,6 +436,7 @@ body {
   to   { box-shadow: 0 0 14px rgba(255,100,30,0.8); transform: scale(1.06); }
 }
 .enemy-name { font-size: 14px; font-weight: bold; }
+.combatant-name { font-size: 14px; font-weight: bold; }
 .enemy-name.boss { color: var(--blood); }
 .enemy-name.elite { color: #c77dff; }
 .relics { margin-top: 3px; display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
@@ -454,26 +455,33 @@ body {
 }
 .hand::-webkit-scrollbar { height: 5px; }
 .hand::-webkit-scrollbar-thumb { background: rgba(180,150,210,0.4); border-radius: 3px; }
-.hand-count { font-size: 13px; color: var(--text); align-self: flex-end; }
+.hand-count { position: absolute; top: 2px; right: 8px; font-size: 14px; color: var(--text); z-index: 3; }
 /* 右侧窄栏：牌堆信息(抽/弃/耗) + 结束回合按钮，固定 45px 宽
    顶部牌堆信息靠上、右侧操作块(战报/结束/手牌数)用 margin-top:auto 沉到底部，
    手牌数往下扩而不挤压上方其它按键 */
 .battle-bottom {
-  display: flex; flex: 0 0 auto; width: 45px; flex-direction: column;
+  display: flex; flex: 0 0 auto; width: 66px; flex-direction: column;
   align-items: stretch; justify-content: flex-start; gap: 10px;
   position: relative; z-index: 1;
 }
+/* 杀招区：与右侧底部操作栏等宽的左侧竖栏（预留区，先占位） */
+.combo-panel {
+  display: flex; flex: 0 0 auto; width: 66px; flex-direction: column;
+  align-items: stretch; justify-content: flex-start; gap: 10px;
+  position: relative; z-index: 1;
+}
+.combo-title { color: var(--blood); font-size: 12px; font-weight: bold; text-align: center; border: 1px solid var(--blood); border-radius: 6px; padding: 6px 2px; }
 /* 手牌行与右侧窄栏并排；*/
 .battle-hand-row { display: flex; flex-direction: row; align-items: stretch; gap: 8px; margin-top: 0px; flex: 1 1 auto; min-height: 0; }
-.pile-info { color: var(--muted); font-size: 10px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
-.pile-btn { background: var(--panel2); color: var(--jade); border: 1px solid var(--jade); border-radius: 6px; padding: 4px 4px; cursor: pointer; font-size: 8px; width: 100%; }
+.pile-info { color: var(--muted); font-size: 12px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+.pile-btn { background: var(--panel2); color: var(--jade); border: 1px solid var(--jade); border-radius: 6px; padding: 6px 4px; cursor: pointer; font-size: 11px; width: 100%; }
 .pile-btn:hover { background: var(--jade); color: #1a1426; }
 .pile-btn.pile-exhaust { color: #e07d7d; border-color: #e07d7d; }
 .pile-btn.pile-exhaust:hover { background: #e07d7d; color: #1a1426; }
 .pile-sep { display: none; } /* 牌堆分隔线：桌面端隐藏，信息已在窄栏内纵向排列 */
 .btn-end {
   background: var(--panel2); color: var(--text); border: 1px solid var(--gold);
-  padding: 4px 4px; border-radius: 6px; cursor: pointer; font-size: 8px; width: 100%;
+  padding: 6px 4px; border-radius: 6px; cursor: pointer; font-size: 11px; width: 100%;
 }
 .btn-end:hover:not(:disabled) { background: var(--gold); color: #1a1426; }
 .btn-end:disabled { opacity: 0.4; }
@@ -481,7 +489,7 @@ body {
 .btn-log {
   background: linear-gradient(180deg, #2a2140, #1c1530); color: var(--gold);
   border: 1px solid var(--gold); border-radius: 6px; cursor: pointer;
-  padding: 4px 4px; font-size: 8px; width: 100%; font-weight: bold;
+  padding: 6px 4px; font-size: 11px; width: 100%; font-weight: bold;
 }
 .btn-log:hover { background: var(--gold); color: #1a1426; }
 
@@ -830,11 +838,12 @@ body {
 /* ===== 立绘（玩家/敌人）===== */
 .battle-top { align-items: stretch; }
 .combatant { display: flex; align-items: flex-end; gap: 8px; flex: 1; }
-.enemy-combatant { flex-direction: row-reverse; }
+.enemy-combatant { justify-content: flex-start; }
 .player-panel, .enemy-panel { flex: 1; min-width: 0; }
 .portrait {
   width: 92px; height: 132px; flex-shrink: 0;
   display: flex; align-items: flex-end; justify-content: center;
+  align-self: center;
   filter: drop-shadow(0 8px 18px rgba(0,0,0,0.55));
 }
 .portrait-svg { width: 100%; height: 100%; overflow: visible; }
@@ -1226,6 +1235,49 @@ body {
     0 0 0 2px rgba(120, 90, 160, 0.25),
     0 18px 50px rgba(0, 0, 0, 0.6);
 }
+
+/* ============================================================
+   临时调试：战斗界面各板块背景高亮 + 命名标签
+   仅用于目测调整，确认后整段删除（不改动任何正式样式）
+   ============================================================ */
+.map-header,
+.player-combatant,
+.enemy-combatant,
+.hand,
+.combo-panel,
+.battle-bottom {
+  position: relative;
+  outline: 2px dashed;
+  outline-offset: 2px;
+}
+.map-header       { background: rgba(90,160,255,0.14);  outline-color: #5aa0ff; }
+.player-combatant { background: rgba(80,220,120,0.14);  outline-color: #50dc78; }
+.enemy-combatant  { background: rgba(220,90,120,0.14);  outline-color: #dc5a78; }
+.hand             { background: rgba(230,200,80,0.14);  outline-color: #e6c850; }
+.combo-panel      { background: rgba(80,200,200,0.14);  outline-color: #50c8c8; }
+.battle-bottom    { background: rgba(180,120,220,0.14); outline-color: #b478dc; }
+
+.map-header::before,
+.player-combatant::before,
+.enemy-combatant::before,
+.hand::before,
+.combo-panel::before,
+.battle-bottom::before {
+  content: attr(data-debug);
+  position: absolute;
+  top: 2px; left: 4px;
+  font-size: 10px; line-height: 1;
+  color: #fff; background: #000;
+  padding: 2px 5px; border-radius: 4px;
+  z-index: 80; pointer-events: none;
+  white-space: nowrap;
+}
+.map-header::before       { content: "① 标题/状态栏"; }
+.player-combatant::before { content: "② 主角信息"; }
+.enemy-combatant::before  { content: "③ 敌人信息"; }
+.hand::before             { content: "④ 手牌区"; }
+.combo-panel::before      { content: "⑥ 杀招区"; }
+.battle-bottom::before    { content: "⑤ 底部操作"; }
 
 
 

@@ -136,7 +136,7 @@ export default function BattleScene() {
           <PlayerPortrait hit={pHit > 0} />
           <div className="player-panel" key={`p${combat.player.hp}`}>
             <div className="hp-bar">
-              <span>你</span>
+              <span className="combatant-name">古月方源</span>
               <div className="bar"><div className="bar-fill hp" style={{ width: `${(combat.player.hp / combat.player.maxHp) * 100}%` }} /></div>
               <span>{combat.player.hp}/{combat.player.maxHp}</span>
             </div>
@@ -177,14 +177,14 @@ export default function BattleScene() {
 
         <div className="combatant enemy-combatant">
           <div className="enemy-panel" key={`e${combat.enemy.hp}`}>
-            <div className={`enemy-name ${combat.enemy.isBoss ? 'boss' : ''} ${combat.enemy.isElite ? 'elite' : ''}`}>
-              {combat.enemy.name}
-              {combat.enemy.isBoss && ' 👑'}
-              {combat.enemy.isElite && ' 💀'}
-            </div>
             <div className="hp-bar">
-              <div className="bar"><div className="bar-fill enemy-hp" style={{ width: `${(combat.enemy.hp / combat.enemy.maxHp) * 100}%` }} /></div>
               <span>{combat.enemy.hp}/{combat.enemy.maxHp}</span>
+              <div className="bar"><div className="bar-fill enemy-hp" style={{ width: `${(combat.enemy.hp / combat.enemy.maxHp) * 100}%` }} /></div>
+              <span className={`combatant-name enemy-name ${combat.enemy.isBoss ? 'boss' : ''} ${combat.enemy.isElite ? 'elite' : ''}`}>
+                {combat.enemy.name}
+                {combat.enemy.isBoss && ' 👑'}
+                {combat.enemy.isElite && ' 💀'}
+              </span>
             </div>
             <div className="enemy-stats">
               {combat.enemy.block > 0 && (
@@ -200,7 +200,7 @@ export default function BattleScene() {
             </div>
             <div className="intent" title="敌人下回合意图">
               {combat.enemy.charged && <span className="intent-charge">⚡蓄力中</span>}
-              意图：{intentDisplay.desc}
+              {intentDisplay.desc}
             </div>
           </div>
           <EnemyPortrait enemy={combat.enemy} hit={eHit > 0} />
@@ -208,7 +208,11 @@ export default function BattleScene() {
       </div>
 
       <div className="battle-hand-row">
+      <div className="combo-panel">
+        <div className="combo-title">杀招</div>
+      </div>
       <div className="hand" ref={handRef}>
+        <div className="hand-count">{combat.hand.length}/10</div>
         {handView.map(({ card, orig }, i) => (
           <div className={`hand-slot${selectedOrig === orig ? ' selected-slot' : ''}`} key={card.id} style={{ animationDelay: `${i * 0.06}s`, marginLeft: i === 0 ? 0 : -handOverlap }}>
             <CardView
@@ -234,7 +238,6 @@ export default function BattleScene() {
             <button className="btn-log" onClick={() => setShowLog(true)}>战报</button>
             <button className={`btn-end${allUnplayable ? ' glow' : ''}`} onClick={handleEndTurn} disabled={combat.over}>结束</button>
           </div>
-          <div className="hand-count">{combat.hand.length}/10</div>
         </div>
       </div>
       </div>
