@@ -40,6 +40,8 @@ interface GameStore {
   setCardShake: (v: boolean) => void;
   showSettings: boolean;
   setShowSettings: (v: boolean) => void;
+  toast: string | null;       // 战斗内瞬时提示（如空放「催动失败」），由场景定时清除
+  setToast: (v: string | null) => void;
 
   startGame: () => void;
   selectNode: (node: MapNode) => void;
@@ -61,6 +63,7 @@ interface GameStore {
   restartGame: () => void;   // 本局重开：放弃当前进度，回到标题
   openConfig: () => void;  // 从「设置 → 配置工具」进入配置界面（记录返回场景）
   committedBattleNode: string | null; // 已选择但未完成的节点 ID（战斗/商店/休整/奇遇通用；存档恢复后，地图据此隐藏兄弟节点并允许重入）
+  preCombatHp: number | null;        // 进战前玩家血量快照（「本场重开」时恢复，避免血量被战斗扣减后无法回到进战前状态）
   hasSave: boolean;         // 是否存在可读取的存档（标题界面据此显示读档按钮）
   loadGame: () => void;     // 从存档恢复进度
   clearSave: () => void;    // 清除存档
@@ -231,6 +234,7 @@ export const useGame = create<GameStore>((set, get) => ({
   combat: null,
   currentNode: null,
   committedBattleNode: null,
+  preCombatHp: null,
   rewardCards: [],
   rewardRelic: null,
   yuanGain: 0,
@@ -247,6 +251,8 @@ export const useGame = create<GameStore>((set, get) => ({
   setCardShake: (v: boolean) => set({ cardShake: v }),
   showSettings: false,
   setShowSettings: (v: boolean) => set({ showSettings: v }),
+  toast: null,
+  setToast: (v: string | null) => set({ toast: v }),
 
   startGame: () => {
     const player = makeInitialPlayer();
@@ -301,7 +307,8 @@ export const useGame = create<GameStore>((set, get) => ({
           seed = (seed + 1) >>> 0;
         }
         const combat = startCombat(player, enemyId, chapter, seed);
-        set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed }, hasSave: true });
+        // 记录进战前血量快照，供「本场重开」恢复
+        set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed }, preCombatHp: player.hp, hasSave: true });
         break;
       }
       case 'event': {
@@ -329,8 +336,12 @@ export const useGame = create<GameStore>((set, get) => ({
     if (ok) {
       // 播放该牌绑定的音效（无绑定或文件缺失时静默跳过）
       playSfx(card?.sfx);
-      // 同步玩家血量到全局
-      set({ combat: { ...combat }, player: { ...get().player, hp: combat.player.hp, block: combat.player.block } });
+      // 同步玩家血量到全局；空放（哑火）时弹「催动失败」瞬时提示
+      set({
+        combat: { ...combat },
+        player: { ...get().player, hp: combat.player.hp, block: combat.player.block },
+        toast: combat.lastDud ? '催动失败' : get().toast,
+      });
       if (combat.over) finishCombat(set, get);
     }
   },
@@ -525,12 +536,15 @@ export const useGame = create<GameStore>((set, get) => ({
     set({ scene: 'title', map: null, combat: null, currentNode: null, committedBattleNode: null, resultWin: false, isFinalWin: false, hiddenAvailable: false, hasSave: false });
   },
 
-  // 本场重开：重新进入当前战斗（保留玩家状态，同敌人重新来过）
+  // 本场重开：重新进入当前战斗（保留进战前玩家状态，同敌人重新来过）
   restartBattle: () => {
-    const { combat, player, chapter } = get();
+    const { combat, player, chapter, preCombatHp } = get();
     if (!combat) return;
     const enemyDefId = combat.enemy.defId;
-    const newCombat = startCombat(player, enemyDefId, chapter, combat.seed);
+    // 用进战前血量（及护盾）恢复，避免上一场被扣的血量带入新战斗
+    const restoredPlayer =
+      preCombatHp != null ? { ...player, hp: preCombatHp, block: 0 } : player;
+    const newCombat = startCombat(restoredPlayer, enemyDefId, chapter, combat.seed);
     set({ combat: newCombat, scene: 'battle' });
   },
 

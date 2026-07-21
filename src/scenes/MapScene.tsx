@@ -203,6 +203,9 @@ export default function MapScene() {
                   {showNodes.map((node: MapNode) => {
                     const canGo = reachable.includes(node.id);
                     const isCurrent = currentNode?.id === node.id;
+                    // 读档重入场景：当前节点即「可前往」节点，用金框(reachable)突出显示，
+                    // 不再叠加 current(玉框)/visited(灰化)，否则会盖掉金框、看起来不可点
+                    const asReenter = canReenter && isCurrent;
                     return (
                       <button
                         key={node.id}
@@ -211,7 +214,7 @@ export default function MapScene() {
                           else nodeEls.current.delete(node.id);
                         }}
                         id={`map-node-${node.id}`}
-                        className={`map-node type-${node.type} ${canGo ? 'reachable' : ''} ${isCurrent ? 'current' : ''} ${node.visited ? 'visited' : ''}`}
+                        className={`map-node type-${node.type} ${canGo ? 'reachable' : ''} ${isCurrent && !asReenter ? 'current' : ''} ${node.visited && !asReenter ? 'visited' : ''}`}
                         disabled={!canGo}
                         onClick={() => handleSelect(node)}
                         title={NODE_NAME[node.type]}

@@ -1,19 +1,30 @@
 import { useGame } from '../store/gameStore';
 import CardView from '../components/Card';
+import CollectionPanel from '../components/CollectionPanel';
 import { useState } from 'react';
 import { useConfirmClick } from './useConfirmClick';
 
 type RestTab = 'heal' | 'upgrade';
 
 export default function RestScene() {
-  const { player, restHeal, restUpgrade } = useGame();
+  const { player, restHeal, restUpgrade, setShowSettings } = useGame();
   const [tab, setTab] = useState<RestTab>('heal');
+  const [showCollection, setShowCollection] = useState(false);
   const { selected, pick, handleBackgroundClick } = useConfirmClick();
   const healAmount = Math.ceil(player.maxHp * 0.3);
 
   return (
     <div className="scene rest-scene" onClick={handleBackgroundClick}>
-      <h2 className="scene-title">🔥 休整 · 开窍</h2>
+      <div className="map-header">
+        <div>
+          <h2 className="scene-title">🔥 休整 · 开窍</h2>
+        </div>
+        <div className="player-mini">
+          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
+          <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
+          <button className="btn-collection" onClick={() => setShowSettings(true)}>⚙ 设置</button>
+        </div>
+      </div>
       <p className="rest-tip">静修一处，或炼化一蛊。</p>
 
       {/* Tab 切换 */}
@@ -47,6 +58,7 @@ export default function RestScene() {
           </div>
         </div>
       )}
+      {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
     </div>
   );
 }

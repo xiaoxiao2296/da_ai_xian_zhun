@@ -27,7 +27,7 @@ type Modal =
   | null;
 
 export default function BattleScene() {
-  const { combat, playHandCard, endCombatTurn, player, setShowSettings } = useGame();
+  const { combat, playHandCard, endCombatTurn, player, setShowSettings, toast, setToast } = useGame();
   const cardShake = useGame((s) => s.cardShake);
   const [modal, setModal] = useState<Modal>(null);
   const [showCollection, setShowCollection] = useState(false);
@@ -45,6 +45,12 @@ export default function BattleScene() {
   // 用 ref 持有最新 combat，供 ResizeObserver 回调读取，避免闭包取到过期手牌
   const combatRef = useRef(combat);
   combatRef.current = combat;
+  // 空放（催动失败）等瞬时提示：出现后 1 秒自动消失
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 1000);
+    return () => clearTimeout(t);
+  }, [toast, setToast]);
   // 按手牌数量 + 手牌区实时宽度动态计算重叠：区够宽则不重叠；
   // 区变窄时相邻牌向左叠以容纳，避免越界盖住右侧「结束回合」按钮。
   // 除手牌数变化外，窗口/容器宽度变化也要重算 —— 用 ResizeObserver 监听 .hand 宽度。
@@ -150,8 +156,8 @@ export default function BattleScene() {
         <div className="combatant player-combatant">
           <PlayerPortrait hit={pHit > 0} />
           <div className="player-panel" key={`p${combat.player.hp}`}>
+            <span className="combatant-name">古月方源</span>
             <div className="hp-bar">
-              <span className="combatant-name">古月方源</span>
               <div className="bar"><div className="bar-fill hp" style={{ width: `${(combat.player.hp / combat.player.maxHp) * 100}%` }} /></div>
               <span>{combat.player.hp}/{combat.player.maxHp}</span>
             </div>
@@ -192,14 +198,14 @@ export default function BattleScene() {
 
         <div className="combatant enemy-combatant">
           <div className="enemy-panel" key={`e${combat.enemy.hp}`}>
+            <span className={`combatant-name enemy-name ${combat.enemy.isBoss ? 'boss' : ''} ${combat.enemy.isElite ? 'elite' : ''}`}>
+              {combat.enemy.name}
+              {combat.enemy.isBoss && ' 👑'}
+              {combat.enemy.isElite && ' 💀'}
+            </span>
             <div className="hp-bar">
               <span>{combat.enemy.hp}/{combat.enemy.maxHp}</span>
               <div className="bar"><div className="bar-fill enemy-hp" style={{ width: `${(combat.enemy.hp / combat.enemy.maxHp) * 100}%` }} /></div>
-              <span className={`combatant-name enemy-name ${combat.enemy.isBoss ? 'boss' : ''} ${combat.enemy.isElite ? 'elite' : ''}`}>
-                {combat.enemy.name}
-                {combat.enemy.isBoss && ' 👑'}
-                {combat.enemy.isElite && ' 💀'}
-              </span>
             </div>
             <div className="enemy-stats">
               {combat.enemy.block > 0 && (
@@ -291,6 +297,7 @@ export default function BattleScene() {
       )}
       {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
       {showLog && <BattleLogModal log={combat.log} onClose={() => setShowLog(false)} />}
+      {toast && <div className="combat-toast">{toast}</div>}
     </div>
   );
 }

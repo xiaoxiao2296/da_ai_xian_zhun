@@ -140,6 +140,7 @@ export interface CombatState {
   result: 'win' | 'lose' | null;
   log: string[];
   noDraw: boolean;        // 本回合是否已禁止抽卡（通玄蛊等发动后）
+  lastDud: boolean;       // 上一张打出的牌是否空放（哑火）——供 UI 弹「催动失败」提示
   seed: number;            // 战斗种子（重开战斗复用）
   _rng?: () => number;    // 种子随机数生成器（内部使用，从头到尾同序列）
 }
@@ -238,6 +239,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
     result: null,
     log: [`遭遇 ${enemy.name}！`],
     noDraw: false,
+    lastDud: false,
     seed: finalSeed,
     _rng: rng,
   };
@@ -309,8 +311,10 @@ export function playCard(state: CombatState, handIndex: number): boolean {
   state.log.push(`催动 ${card.name}`);
 
   // 哑火：按概率空放——效果不生效，但仍被消耗（如春秋蝉逆转时光有概率失败）
-  const roll = state._rng ? state._rng() : Math.random();
-  const dud = card.dudChance != null && roll < card.dudChance;
+  // 用独立随机源 Math.random()，保证每次催动都是真实独立的「概率」，
+  // 不受战斗种子序列影响；否则同一场战斗里哑火结果恒定，玩家感知不到配置的概率在生效。
+  const dud = card.dudChance != null && Math.random() < card.dudChance;
+  state.lastDud = dud;
   if (dud) {
     state.log.push(`${card.name} 逆转时光失败，空放！（效果未生效，仍被消耗）`);
   } else {

@@ -1,11 +1,23 @@
 import { useGame } from '../store/gameStore';
+import CollectionPanel from '../components/CollectionPanel';
+import { useState } from 'react';
 
 export default function EventScene() {
-  const { currentEvent, resolveEvent, log } = useGame();
+  const { currentEvent, resolveEvent, log, player, setShowSettings } = useGame();
+  const [showCollection, setShowCollection] = useState(false);
   if (!currentEvent) return null;
   return (
     <div className="scene event-scene">
-      <h2 className="scene-title">{currentEvent.title}</h2>
+      <div className="map-header">
+        <div>
+          <h2 className="scene-title">{currentEvent.title}</h2>
+        </div>
+        <div className="player-mini">
+          生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
+          <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
+          <button className="btn-collection" onClick={() => setShowSettings(true)}>⚙ 设置</button>
+        </div>
+      </div>
       <p className="event-text">{currentEvent.text}</p>
       {log && <p className="event-result">{log}</p>}
       <div className="event-options">
@@ -16,6 +28,7 @@ export default function EventScene() {
           </button>
         ))}
       </div>
+      {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}
     </div>
   );
 }
