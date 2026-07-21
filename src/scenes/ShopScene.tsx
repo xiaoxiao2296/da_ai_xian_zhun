@@ -11,7 +11,7 @@ import type { Card, Relic } from '../game/types';
 import { useConfirmClick } from './useConfirmClick';
 
 export default function ShopScene() {
-  const { player, buyCard, buyRelic, relicsTaken, leaveNode, sellCard } = useGame();
+  const { player, buyCard, buyRelic, relicsTaken, leaveNode, sellCard, setShowSettings } = useGame();
   const [sold, setSold] = useState(false); // 每个商铺仅可售卖一次
   const [showCollection, setShowCollection] = useState(false);
   const [tab, setTab] = useState<'cards' | 'relics' | 'sell'>('cards');
@@ -50,6 +50,7 @@ export default function ShopScene() {
         <div className="player-mini">
           生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
+          <button className="btn-collection" onClick={() => setShowSettings(true)}>⚙ 设置</button>
         </div>
       </div>
       <div className="shop-tabs">

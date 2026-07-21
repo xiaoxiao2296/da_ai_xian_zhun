@@ -87,9 +87,8 @@ body {
 }
 .btn-skip:hover { background: var(--gold); color: #1a1426; box-shadow: 0 0 12px rgba(212, 175, 55, 0.5); }
 .btn-skip:active { transform: translateY(1px); }
-/* ===== 商铺头部（复用 .map-header 布局：左=标题/元石，右=操作按钮）=====
-   注：padding-right:110px 为避让右上角固定的「仙乐」BGM 开关按钮 */
-.shop-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px; padding-right: 110px; }
+/* ===== 商铺头部（复用 .map-header 布局：左=标题/元石，右=操作按钮）===== */
+.shop-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
 .shop-head-left { display: flex; flex-direction: column; gap: 2px; }
 .shop-head-left .scene-title { margin: 0; }
 .shop-head-left .shop-yuan { margin: 0; }
@@ -282,10 +281,9 @@ body {
 .desc-hp     { color: #ff4757; font-weight: 900; }
 
 /* ===== Map ===== */
-/* 地图/奖励/商铺等场景头部：左=标题/玩家状态，右=操作；
-   padding-right:92px 为避让右上角固定的「仙乐」BGM 开关按钮 */
-.map-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding-right: 92px; }
-.player-mini { color: var(--jade); font-size: 12px; display: flex; align-items: center; gap: 8px; }
+/* 地图/奖励/商铺等场景头部：左=标题/玩家状态，右=操作（信息 + 查看蛊虫 + 设置按钮靠右对齐） */
+.map-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.player-mini { color: var(--jade); font-size: 12px; display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .btn-collection {
   background: var(--panel2); color: var(--gold); border: 1px solid var(--gold);
   padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 10px;
@@ -332,12 +330,21 @@ body {
 .map-node.type-elite { border-color: #c77dff; }
 
 /* ===== Battle ===== */
-.battle-scene { gap: 4px; height: 100%; min-height: 0; } /* 战斗场景：比通用 .scene 更紧凑的纵向间距，适配设备高度 */
+.battle-scene {
+  gap: 4px; height: 100%; min-height: 0;
+  /* 战斗六区比例（相对设计稿 874x402，配合 .phone-screen 整体 scale 适配任意分辨率）：
+     纵向：①标题 auto + ②③信息区(--top-ratio) + ④⑤⑥手牌行(--hand-ratio) 按 grow 权重瓜分剩余高度；
+     横向（手牌行内）：⑥杀招(--side-ratio) + ④手牌(flex:1) + ⑤底部(--side-ratio) 按比例分配宽度。
+     适配不同分辨率只需调这三个变量，无需改动各区域内部 px。 */
+  --top-ratio: 0.62;
+  --hand-ratio: 1;
+  --side-ratio: 7.5%;
+} /* 战斗场景：比通用 .scene 更紧凑的纵向间距，适配设备高度 */
 /* 关键修正：战斗场景内容（顶部状态 + 手牌 + 战报）常超过 402px 设备框，
    之前被 .phone-screen{overflow:hidden} 裁掉底部战报。此处把高度分配权交给 flex：
    手牌行吸收剩余空间、战报/顶部固定不收缩，确保战报永远可见。 */
-.battle-scene > .map-header,
-.battle-scene > .battle-top { flex: 0 0 auto; }
+.battle-scene > .map-header { flex: 0 0 auto; }
+.battle-scene > .battle-top { flex: var(--top-ratio) 1 0; min-height: 0; }
 .battle-scene > .combat-log { flex: 0 0 auto; }
 .battle-top { display: flex; justify-content: space-between; gap: 24px; }
 .player-panel, .enemy-panel {
@@ -456,23 +463,23 @@ body {
 .hand::-webkit-scrollbar { height: 5px; }
 .hand::-webkit-scrollbar-thumb { background: rgba(180,150,210,0.4); border-radius: 3px; }
 .hand-count { position: absolute; top: 2px; right: 8px; font-size: 14px; color: var(--text); z-index: 3; }
-/* 右侧窄栏：牌堆信息(抽/弃/耗) + 结束回合按钮，固定 45px 宽
+/* 右侧窄栏（⑤）：牌堆信息(抽/弃/耗) + 结束回合按钮，宽度由 --side-ratio 比例控制
    顶部牌堆信息靠上、右侧操作块(战报/结束/手牌数)用 margin-top:auto 沉到底部，
    手牌数往下扩而不挤压上方其它按键 */
 .battle-bottom {
-  display: flex; flex: 0 0 auto; width: 66px; flex-direction: column;
+  display: flex; flex: 0 0 var(--side-ratio); width: auto; flex-direction: column;
   align-items: stretch; justify-content: flex-start; gap: 10px;
   position: relative; z-index: 1;
 }
 /* 杀招区：与右侧底部操作栏等宽的左侧竖栏（预留区，先占位） */
 .combo-panel {
-  display: flex; flex: 0 0 auto; width: 66px; flex-direction: column;
+  display: flex; flex: 0 0 var(--side-ratio); width: auto; flex-direction: column;
   align-items: stretch; justify-content: flex-start; gap: 10px;
   position: relative; z-index: 1;
 }
 .combo-title { color: var(--blood); font-size: 12px; font-weight: bold; text-align: center; border: 1px solid var(--blood); border-radius: 6px; padding: 6px 2px; }
 /* 手牌行与右侧窄栏并排；*/
-.battle-hand-row { display: flex; flex-direction: row; align-items: stretch; gap: 8px; margin-top: 0px; flex: 1 1 auto; min-height: 0; }
+.battle-hand-row { display: flex; flex-direction: row; align-items: stretch; gap: 8px; margin-top: 0px; flex: var(--hand-ratio) 1 0; min-height: 0; }
 .pile-info { color: var(--muted); font-size: 12px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 .pile-btn { background: var(--panel2); color: var(--jade); border: 1px solid var(--jade); border-radius: 6px; padding: 6px 4px; cursor: pointer; font-size: 11px; width: 100%; }
 .pile-btn:hover { background: var(--jade); color: #1a1426; }
@@ -691,19 +698,9 @@ body {
 .collection-cards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .collection-relics { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 
-/* ===== 全局设置按钮（右上角齿轮）=====
-   干净的圆形齿轮按钮，尺寸适中；与头部「查看蛊虫/至宝」按钮水平对齐 */
-.settings-btn {
-  position: fixed; top: 4px; right: 16px; z-index: 90;
-  width: 32px; height: 32px; border-radius: 50%;
-  background: rgba(26,20,38,0.8); color: var(--gold);
-  border: 1px solid var(--gold); cursor: pointer;
-  font-size: 23px; line-height: 1;
-  display: flex; align-items: center; justify-content: center;
-  backdrop-filter: blur(4px); transition: all 0.15s;
-}
-.settings-btn:hover { background: var(--gold); color: #1a1426; box-shadow: 0 0 8px rgba(212,175,55,0.45); }
-.settings-btn:hover { background: var(--gold); color: #1a1426; }
+/* ===== 设置按钮 =====
+   不再作为全局固定按钮；改为渲染在各场景头部 .player-mini 内，
+   与「查看蛊虫/至宝」(.btn-collection) 并排、同一行、同高度、同金边胶囊样式。 */
 
 /* ===== 设置面板（合并：仙乐 / 配置工具）===== */
 .settings-modal { width: 82%; max-width: 360px; }

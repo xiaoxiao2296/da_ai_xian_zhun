@@ -38,6 +38,8 @@ interface GameStore {
   configReturn: Scene;     // 从「设置 → 配置工具」进入配置界面前的场景，关闭配置后据此返回
   cardShake: boolean;      // 选中卡牌是否播放抖动动态（设置可关）
   setCardShake: (v: boolean) => void;
+  showSettings: boolean;
+  setShowSettings: (v: boolean) => void;
 
   startGame: () => void;
   selectNode: (node: MapNode) => void;
@@ -243,6 +245,8 @@ export const useGame = create<GameStore>((set, get) => ({
   configReturn: 'title',
   cardShake: true,
   setCardShake: (v: boolean) => set({ cardShake: v }),
+  showSettings: false,
+  setShowSettings: (v: boolean) => set({ showSettings: v }),
 
   startGame: () => {
     const player = makeInitialPlayer();

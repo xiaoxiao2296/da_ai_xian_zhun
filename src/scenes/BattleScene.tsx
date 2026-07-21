@@ -27,7 +27,7 @@ type Modal =
   | null;
 
 export default function BattleScene() {
-  const { combat, playHandCard, endCombatTurn, player } = useGame();
+  const { combat, playHandCard, endCombatTurn, player, setShowSettings } = useGame();
   const cardShake = useGame((s) => s.cardShake);
   const [modal, setModal] = useState<Modal>(null);
   const [showCollection, setShowCollection] = useState(false);
@@ -42,11 +42,17 @@ export default function BattleScene() {
   const [handOverlap, setHandOverlap] = useState(0);
   // 出牌二次确认：首次点击选中放大预览，再次点击同一张才真正打出（防误触）
   const [selectedOrig, setSelectedOrig] = useState<number | null>(null);
-  // 按手牌数量动态计算重叠：6 张及以内全图不重叠，超出后相邻牌向左叠以容纳
-  useLayoutEffect(() => {
+  // 用 ref 持有最新 combat，供 ResizeObserver 回调读取，避免闭包取到过期手牌
+  const combatRef = useRef(combat);
+  combatRef.current = combat;
+  // 按手牌数量 + 手牌区实时宽度动态计算重叠：区够宽则不重叠；
+  // 区变窄时相邻牌向左叠以容纳，避免越界盖住右侧「结束回合」按钮。
+  // 除手牌数变化外，窗口/容器宽度变化也要重算 —— 用 ResizeObserver 监听 .hand 宽度。
+  const recomputeOverlap = () => {
     const hand = handRef.current;
-    if (!hand || !combat) return;
-    const n = combat.hand.length;
+    const c = combatRef.current;
+    if (!hand || !c) return;
+    const n = c.hand.length;
     if (n <= 1) { setHandOverlap(0); return; }
     const cardEl = hand.querySelector('.ink-card') as HTMLElement | null;
     const cardW = cardEl ? cardEl.offsetWidth : 126; // 兜底与 .card.ink-card width(126) 同步
@@ -55,6 +61,14 @@ export default function BattleScene() {
     if (total <= avail) { setHandOverlap(0); return; }
     const ov = (total - avail) / (n - 1);
     setHandOverlap(Math.max(0, Math.min(ov, cardW * 0.72))); // 最多叠 72% 防过度
+  };
+  useLayoutEffect(() => {
+    const hand = handRef.current;
+    if (!hand) return;
+    recomputeOverlap();
+    const ro = new ResizeObserver(() => recomputeOverlap());
+    ro.observe(hand);
+    return () => ro.disconnect();
   }, [combat?.hand.length]);
   useEffect(() => {
     if (combat) {
@@ -129,6 +143,7 @@ export default function BattleScene() {
         <div className="player-mini">
           生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
+          <button className="btn-collection" onClick={() => setShowSettings(true)}>⚙ 设置</button>
         </div>
       </div>
       <div className="battle-top">

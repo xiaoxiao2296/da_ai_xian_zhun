@@ -19,7 +19,7 @@ function flatten(map: { rows: MapNode[][] }): Map<MapNode['id'], MapNode> {
 }
 
 export default function MapScene() {
-  const { map, selectNode, currentNode, player, committedBattleNode } = useGame();
+  const { map, selectNode, currentNode, player, committedBattleNode, setShowSettings } = useGame();
   const [showCollection, setShowCollection] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -174,6 +174,7 @@ export default function MapScene() {
         <div className="player-mini">
           生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
+          <button className="btn-collection" onClick={() => setShowSettings(true)}>⚙ 设置</button>
         </div>
       </div>
 

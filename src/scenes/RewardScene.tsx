@@ -6,7 +6,7 @@ import CollectionPanel from '../components/CollectionPanel';
 import { useConfirmClick } from './useConfirmClick';
 
 export default function RewardScene() {
-  const { rewardCards, rewardRelic, yuanGain, chooseReward, acceptRelic, player } = useGame();
+  const { rewardCards, rewardRelic, yuanGain, chooseReward, acceptRelic, player, setShowSettings } = useGame();
   const [showCollection, setShowCollection] = useState(false);
   const [relicTaken, setRelicTaken] = useState(false);
   const [cardTaken, setCardTaken] = useState(false);
@@ -24,6 +24,7 @@ export default function RewardScene() {
         <div className="player-mini">
           生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
+          <button className="btn-collection" onClick={() => setShowSettings(true)}>⚙ 设置</button>
         </div>
       </div>
 
