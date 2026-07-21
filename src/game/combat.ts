@@ -10,11 +10,52 @@ export function uid(prefix = 'c'): string {
   return `${prefix}_${Date.now().toString(36)}_${_uid}`;
 }
 
-export function shuffle<T>(arr: T[]): T[] {
+// 种子随机数生成器 (mulberry32) —— 同种子 → 同序列，战斗可复现
+export function createRng(seed: number): () => number {
+  return function mulberry32() {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// 字符串 → 正整数哈希（节点 ID → 种子）
+export function hashId(str: string): number {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+  }
+  return h >>> 0;
+}
+
+// 随机整数 [0, max)：有 rng 则用 rng，否则 crypto，再降级 Math.random
+function randInt(max: number, rng?: () => number): number {
+  if (rng) return Math.floor(rng() * max);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return buf[0] % max;
+  }
+  return Math.floor(Math.random() * max);
+}
+
+export function shuffle<T>(arr: T[], rng?: () => number): T[] {
   const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+  if (rng) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+  } else {
+    const randoms = new Uint32Array(a.length);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      crypto.getRandomValues(randoms);
+    }
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = randoms[i] ? randoms[i] % (i + 1) : Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
   }
   return a;
 }
@@ -99,17 +140,19 @@ export interface CombatState {
   result: 'win' | 'lose' | null;
   log: string[];
   noDraw: boolean;        // 本回合是否已禁止抽卡（通玄蛊等发动后）
+  seed: number;            // 战斗种子（重开战斗复用）
+  _rng?: () => number;    // 种子随机数生成器（内部使用，从头到尾同序列）
 }
 
 // 从敌人定义创建敌人实例（chapter 用于难度缩放）
-export function makeEnemy(defId: string, chapter = 1): Enemy {
+export function makeEnemy(defId: string, chapter = 1, rng?: () => number): Enemy {
   const def = ENEMY_DEFS[defId] as EnemyDef;
   const [lo, hi] = def.maxHp;
 
   // Boss 的数值（血量/意图）已在 enemies.ts 中按章节硬编码递增，
   // 不再叠加 chapterScale，避免双重放大；普通/精英则按章节缩放。
   if (def.isBoss) {
-    const baseHp = lo + Math.floor(Math.random() * (hi - lo + 1));
+    const baseHp = lo + randInt(hi - lo + 1, rng);
     return {
       id: uid('enemy'),
       defId,
@@ -125,7 +168,7 @@ export function makeEnemy(defId: string, chapter = 1): Enemy {
     };
   }
 
-  const baseHp = lo + Math.floor(Math.random() * (hi - lo + 1));
+  const baseHp = lo + randInt(hi - lo + 1, rng);
   const maxHp = Math.round(baseHp * chapterHpScale(chapter));
 
   // 缩放意图数值（攻击/蓄力按伤害系数，防御适度，中毒层数不缩放）
@@ -172,11 +215,13 @@ function gainBlock(state: CombatState, amount: number) {
   if (extra) state.log.push(`护体生效：额外真气 +${extra}`);
 }
 
-// 创建战斗（附带至宝效果）
-export function startCombat(player: Player, enemyDefId: string, chapter = 1): CombatState {
-  const enemy = makeEnemy(enemyDefId, chapter);
+// 创建战斗（附带至宝效果）。seed 决定洗牌和敌人血量的随机结果
+export function startCombat(player: Player, enemyDefId: string, chapter = 1, seed?: number): CombatState {
+  const rng = seed != null ? createRng(seed) : undefined;
+  const finalSeed = seed ?? (Date.now() + Math.floor(Math.random() * 100000));
+  const enemy = makeEnemy(enemyDefId, chapter, rng);
   // 流派专属至宝减费：进战斗时即作用于每张卡的 cost（影响显示与结算）
-  const drawPile = shuffle(player.deck.map((c) => applyCostDiscount({ ...c }, player.relics)));
+  const drawPile = shuffle(player.deck.map((c) => applyCostDiscount({ ...c }, player.relics)), rng);
 
   const state: CombatState = {
     player: { ...player, block: 0, attackBuff: 0, power: 0, guard: 0 },
@@ -193,6 +238,8 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1): Co
     result: null,
     log: [`遭遇 ${enemy.name}！`],
     noDraw: false,
+    seed: finalSeed,
+    _rng: rng,
   };
 
   // 战斗开始：记录第 1 回合开始
@@ -228,7 +275,7 @@ export function drawCards(state: CombatState, n: number): void {
   for (let i = 0; i < n; i++) {
     if (state.drawPile.length === 0) {
       if (state.discardPile.length === 0) break;
-      state.drawPile = shuffle(state.discardPile);
+      state.drawPile = shuffle(state.discardPile, state._rng);
       state.discardPile = [];
     }
     const card = state.drawPile.pop();
@@ -262,7 +309,8 @@ export function playCard(state: CombatState, handIndex: number): boolean {
   state.log.push(`催动 ${card.name}`);
 
   // 哑火：按概率空放——效果不生效，但仍被消耗（如春秋蝉逆转时光有概率失败）
-  const dud = card.dudChance != null && Math.random() < card.dudChance;
+  const roll = state._rng ? state._rng() : Math.random();
+  const dud = card.dudChance != null && roll < card.dudChance;
   if (dud) {
     state.log.push(`${card.name} 逆转时光失败，空放！（效果未生效，仍被消耗）`);
   } else {

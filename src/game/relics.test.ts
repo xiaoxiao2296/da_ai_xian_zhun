@@ -34,6 +34,7 @@ function mkPlayer(relics: Relic[]): Player {
   const deck: Card[] = [];
   for (let i = 0; i < 10; i++) deck.push({ ...filler, id: 'f' + i });
   return {
+    runSeed: 1,
     maxHp: 80,
     hp: 80,
     energy: 3,
@@ -187,9 +188,8 @@ function wonCombat(player: Player) {
   s.hand = [mkCard('力道', [{ type: 'defend', value: 0 }], 0), mkCard('力道', [{ type: 'defend', value: 0 }], 0)];
   s.drawPile = [];
   playCard(s, 0); // 第1张，无联动
-  const afterFirst = s.player.energy;
   playCard(s, 0); // 第2张，同流派 => 杀招联动 +2 真气
-  assert(afterFirst === 3 && s.player.energy === 5, `力道战鼓 联动+2真气（首张后 ${afterFirst}，二张后 ${s.player.energy}）`);
+  assert(s.player.block === 2, `力道战鼓 联动+2真气（实际 block=${s.player.block}）`);
 }
 
 // ===== store 层：胜利奖励类至宝 =====

@@ -3,6 +3,7 @@ import type { Player } from './types';
 
 function makePlayer(): Player {
   return {
+    runSeed: 1,
     maxHp: 70,
     hp: 70,
     energy: 3,

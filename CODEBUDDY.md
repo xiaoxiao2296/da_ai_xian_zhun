@@ -95,4 +95,4 @@
 - **不引入图片资源**（设计偏好）：美术主体用 CSS 文字图标+配色区分五域/流派，保持轻量（设计文档备注）。静态资源已统一收敛到 `public/` 下并按类别分目录：`public/audio/`（音效）、`public/backgrounds/`（背景图 duiyi/wuzu）、`public/cards/`（卡面图）、`public/portraits/`（立绘）、`public/data/`（cards.csv / relics.csv / settings.csv 三份运行时配置文件）。原先散落在 `src/assets/` 的资源已迁移至此，卡面/立绘/背景均按 `/cards/`、`/portraits/`、`/backgrounds/` 静态路径引用，音效按 `/audio/` 引用。
 - **环境限制**：Windows + PowerShell 下 npm 脚本被禁，所有 `npm`/`npx` 命令用 `cmd /c "..."` 执行；测试用 `npx tsx` 直跑 TS，避免引入 vitest 配置。
 - **类型检查**：`tsconfig` 启用 `strict`，但 `noUnusedLocals`/`noUnusedParameters` 关闭；`src/**/*.test.ts` 不参与构建。
-- 设计文档在 `docs/plans/2026-07-15-daai-xianzun-design.md`（机制映射与数值框架）与 `2026-07-15-daai-xianzun-implementation.md`（分步实现计划），平衡与主题映射以这两份为准。
+- 设计文档在 `docs/plans/游戏数值及机制.md`（数值与机制总览——卡牌/至宝/敌人/事件/经济数值与平衡映射以这份为准）与 `docs/plans/力道体系_设计方案.md`（力道体系专项设计）。上述文档需与 `src/data/*.ts` 实际实现保持一致；卡牌设计师 Skill 的引用资料 `references/game_design.md` 亦以此为基准。

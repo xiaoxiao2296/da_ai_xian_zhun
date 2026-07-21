@@ -21,23 +21,29 @@ export default function RewardScene() {
       </div>
 
       <p className="reward-yuan">获得元石 +{yuanGain}</p>
-      {rewardRelic && (
-        <div className="reward-relic">
-          <div className="relic-card">
-            <strong>{rewardRelic.name}</strong>
-            <p>{rewardRelic.desc}</p>
+
+      {/* 顶部行：至宝 + 跳过按钮（同一行水平对齐），卡牌在下方单独一行 */}
+      <div className="reward-top-bar">
+        {rewardRelic ? (
+          <div className="reward-relic">
+            <div className="relic-card">
+              <strong>{rewardRelic.name}</strong>
+              <p>{rewardRelic.desc}</p>
+            </div>
           </div>
-        </div>
-      )}
+        ) : (
+          <p className="reward-tip">选择一枚蛊虫炼化入体（或跳过）：</p>
+        )}
+        <button className="btn-skip" onClick={() => chooseReward(null)}>跳过卡牌奖励</button>
+      </div>
+
+      {/* 卡牌区：在至宝/跳过行的下方 */}
       <p className="reward-tip">选择一枚蛊虫炼化入体（或跳过）：</p>
       <div className="reward-pick-row">
         <div className="reward-cards">
           {rewardCards.map((c) => (
             <CardView key={c.id} card={c} selected={selected === c.id} onClick={() => pick(c.id, () => chooseReward(c))} />
           ))}
-        </div>
-        <div className="reward-actions">
-          <button className="btn-skip" onClick={() => chooseReward(null)}>跳过奖励</button>
         </div>
       </div>
       {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}

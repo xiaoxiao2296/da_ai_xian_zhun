@@ -7,6 +7,7 @@ import {
   endTurn as combatEndTurn,
   instantiateCard,
   applyUpgrade,
+  hashId,
 } from '../game/combat';
 import { generateMap } from '../game/map';
 import { playSfx } from '../audio/sfx';
@@ -53,7 +54,88 @@ interface GameStore {
   nextChapter: () => void;
   enterHidden: () => void; // 进入隐藏秘境（第 4 层）
   restart: () => void;
+  restartBattle: () => void; // 本场重开：重新进入当前战斗
+  restartGame: () => void;   // 本局重开：放弃当前进度，回到标题
   openConfig: () => void;  // 从「设置 → 配置工具」进入配置界面（记录返回场景）
+  committedBattleNode: string | null; // 已选择但未完成的战斗节点 ID（存档恢复后，地图据此隐藏兄弟节点并允许重入）
+  hasSave: boolean;         // 是否存在可读取的存档（标题界面据此显示读档按钮）
+  loadGame: () => void;     // 从存档恢复进度
+  clearSave: () => void;    // 清除存档
+}
+
+// ===== 存档 / 读档（localStorage）=====
+// 存档时机：每进入下一层（回到地图决策点 / 开启新章）后自动写入；
+// 战斗中的临时态（combat）不持久化，读档始终回到地图决策点，保证状态一致、可恢复。
+const SAVE_KEY = 'daaixianzun.save.v1';
+
+interface SaveSnapshot {
+  version: number;
+  scene: Scene;
+  map: GameMap | null;
+  player: Player;
+  currentNode: MapNode | null;
+  committedBattleNode: string | null;
+  rewardCards: Card[];
+  rewardRelic: Relic | null;
+  yuanGain: number;
+  currentEvent: GameEvent | null;
+  chapter: number;
+  immortalTaken: string[];
+  relicsTaken: string[];
+  resultWin: boolean;
+  isFinalWin: boolean;
+  hiddenAvailable: boolean;
+  log: string;
+}
+
+function buildSnapshot(s: GameStore): SaveSnapshot {
+  return {
+    version: 1,
+    scene: s.scene,
+    map: s.map,
+    player: s.player,
+    currentNode: s.currentNode,
+    committedBattleNode: s.committedBattleNode,
+    rewardCards: s.rewardCards,
+    rewardRelic: s.rewardRelic,
+    yuanGain: s.yuanGain,
+    currentEvent: s.currentEvent,
+    chapter: s.chapter,
+    immortalTaken: s.immortalTaken,
+    relicsTaken: s.relicsTaken,
+    resultWin: s.resultWin,
+    isFinalWin: s.isFinalWin,
+    hiddenAvailable: s.hiddenAvailable,
+    log: s.log,
+  };
+}
+
+function saveGameState(s: GameStore) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(buildSnapshot(s)));
+  } catch (e) {
+    console.warn('[存档] 写入失败', e);
+  }
+}
+
+function loadSavedState(): SaveSnapshot | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as SaveSnapshot;
+    if (!data || data.version !== 1) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function clearSavedState() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {
+    /* 忽略：隐私模式或配额已满时不阻断游戏 */
+  }
 }
 
 // ===== 塔层数配置 =====
@@ -96,6 +178,7 @@ function makeInitialPlayer(): Player {
 
   // 初始牌组里的仙蛊直接计入唯一性约束，避免后续奖励重复发放
   return {
+    runSeed: Date.now() + Math.floor(Math.random() * 1000000),
     maxHp: 75,
     hp: 75,
     energy: 3,
@@ -105,6 +188,7 @@ function makeInitialPlayer(): Player {
     deck,
     relics,
     attackBuff: 0,
+    lastBattleSeed: undefined,
   };
 }
 
@@ -138,10 +222,12 @@ function randomEnemyFor(chapter: number, isElite: boolean, isBoss: boolean): str
 
 export const useGame = create<GameStore>((set, get) => ({
   scene: 'title',
+  hasSave: loadSavedState() !== null,
   map: null,
   player: makeInitialPlayer(),
   combat: null,
   currentNode: null,
+  committedBattleNode: null,
   rewardCards: [],
   rewardRelic: null,
   yuanGain: 0,
@@ -160,6 +246,8 @@ export const useGame = create<GameStore>((set, get) => ({
   startGame: () => {
     const player = makeInitialPlayer();
     const immortalTaken = player.deck.filter((c) => c.isImmortal).map((c) => c.defId);
+    // 新游戏开局部署旧存档：避免标题界面残留指向旧局的读档按钮
+    clearSavedState();
     set({
       player,
       map: generateMap(1),
@@ -169,15 +257,21 @@ export const useGame = create<GameStore>((set, get) => ({
       scene: 'map',
       combat: null,
       currentNode: null,
+      committedBattleNode: null,
       resultWin: false,
       isFinalWin: false,
       hiddenAvailable: false,
+      hasSave: false,
     });
   },
 
   selectNode: (node) => {
     const { map } = get();
     if (!map) return;
+
+    const enteringBattle = node.type === 'battle' || node.type === 'elite' || node.type === 'boss';
+    const isChapter1 = get().chapter === 1;
+
     // 标记访问 & 进入对应场景
     const newMap = {
       ...map,
@@ -185,15 +279,34 @@ export const useGame = create<GameStore>((set, get) => ({
         row.map((n) => (n.id === node.id ? { ...n, visited: true } : n))
       ),
     };
-    set({ map: newMap, currentNode: node });
+    const update: Partial<GameStore> = { map: newMap, currentNode: node };
+    // 第一层战斗：标记已选节点，读档恢复后兄弟节点隐藏、仅本节点可重入
+    if (enteringBattle && isChapter1) {
+      update.committedBattleNode = node.id;
+    }
+    set(update);
 
     switch (node.type) {
       case 'battle':
       case 'elite':
       case 'boss': {
-        const enemyId = randomEnemyFor(get().chapter, node.type === 'elite', node.type === 'boss');
-        const combat = startCombat(get().player, enemyId, get().chapter);
-        set({ combat, scene: 'battle' });
+        const { player, chapter } = get();
+        // 第一层：写入存档（快照含 committedBattleNode 与 currentNode，区分「已选择」和「已完成」）
+        if (isChapter1) {
+          saveGameState(get());
+        }
+        const enemyId = randomEnemyFor(chapter, node.type === 'elite', node.type === 'boss');
+        let seed = (player.runSeed + hashId(node.id)) >>> 0;
+        // 确保本层战斗的卡牌洗牌顺序与上一层不一致
+        if (player.lastBattleSeed !== undefined && seed === player.lastBattleSeed) {
+          seed = (seed + 1) >>> 0;
+        }
+        const combat = startCombat(player, enemyId, chapter, seed);
+        if (isChapter1) {
+          set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed }, hasSave: true });
+        } else {
+          set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed } });
+        }
         break;
       }
       case 'event': {
@@ -369,7 +482,8 @@ export const useGame = create<GameStore>((set, get) => ({
   nextChapter: () => {
     const ch = get().chapter + 1;
     if (ch > MAX_CHAPTER) return; // 已达层数上限，不再生成常规新层
-    set({ map: generateMap(ch), chapter: ch, scene: 'map', currentNode: null, resultWin: false });
+    set({ map: generateMap(ch), chapter: ch, scene: 'map', currentNode: null, committedBattleNode: null, resultWin: false, hasSave: true });
+    saveGameState(get()); // 开启新章（进入下一层）后自动存档
   },
 
   enterHidden: () => {
@@ -379,14 +493,33 @@ export const useGame = create<GameStore>((set, get) => ({
       chapter: HIDDEN_CHAPTER,
       scene: 'map',
       currentNode: null,
+      committedBattleNode: null,
       resultWin: false,
       isFinalWin: false,
       hiddenAvailable: false,
+      hasSave: true,
     });
+    saveGameState(get()); // 进入隐藏秘境（新一层）后自动存档
   },
 
   restart: () => {
-    set({ scene: 'title', map: null, combat: null, currentNode: null, resultWin: false, isFinalWin: false, hiddenAvailable: false });
+    clearSavedState(); // 重开即放弃当前进度
+    set({ scene: 'title', map: null, combat: null, currentNode: null, committedBattleNode: null, resultWin: false, isFinalWin: false, hiddenAvailable: false, hasSave: false });
+  },
+
+  // 本场重开：重新进入当前战斗（保留玩家状态，同敌人重新来过）
+  restartBattle: () => {
+    const { combat, player, chapter } = get();
+    if (!combat) return;
+    const enemyDefId = combat.enemy.defId;
+    const newCombat = startCombat(player, enemyDefId, chapter, combat.seed);
+    set({ combat: newCombat, scene: 'battle' });
+  },
+
+  // 本局重开：放弃当前进度，清存档回到标题
+  restartGame: () => {
+    clearSavedState();
+    set({ scene: 'title', map: null, combat: null, currentNode: null, committedBattleNode: null, chapter: 1, immortalTaken: [], relicsTaken: [], resultWin: false, isFinalWin: false, hiddenAvailable: false, hasSave: false });
   },
 
   openConfig: () => {
@@ -394,6 +527,39 @@ export const useGame = create<GameStore>((set, get) => ({
     const cur = get().scene;
     if (cur !== 'config') set({ configReturn: cur });
     set({ scene: 'config' });
+  },
+
+  loadGame: () => {
+    const data = loadSavedState();
+    if (!data) return;
+    // 仅「地图」「结算」为稳定可恢复状态；战斗/奖励等临时态未持久化，
+    // 若存档停在非稳定场景，统一回退到地图决策点，避免读出一个不可继续的半截状态。
+    const scene: Scene = data.scene === 'map' || data.scene === 'result' ? data.scene : 'map';
+    set({
+      scene,
+      map: data.map,
+      player: data.player,
+      currentNode: data.currentNode,
+      committedBattleNode: data.committedBattleNode ?? null,
+      rewardCards: data.rewardCards ?? [],
+      rewardRelic: data.rewardRelic ?? null,
+      yuanGain: data.yuanGain ?? 0,
+      currentEvent: data.currentEvent ?? null,
+      chapter: data.chapter,
+      immortalTaken: data.immortalTaken,
+      relicsTaken: data.relicsTaken,
+      resultWin: data.resultWin,
+      isFinalWin: data.isFinalWin,
+      hiddenAvailable: data.hiddenAvailable,
+      log: data.log ?? '',
+      combat: null,
+      hasSave: true,
+    });
+  },
+
+  clearSave: () => {
+    clearSavedState();
+    set({ hasSave: false });
   },
 }));
 
@@ -405,7 +571,8 @@ function finishCombat(
   const { combat, currentNode, player } = get();
   if (!combat) return;
   if (combat.result === 'lose') {
-    set({ scene: 'result', resultWin: false });
+    clearSavedState(); // 陨落则本局结束，清除存档
+    set({ scene: 'result', resultWin: false, hasSave: false, committedBattleNode: null });
     return;
   }
   // 胜利：生成奖励
@@ -431,7 +598,7 @@ function finishCombat(
   const baseYuan = isBoss ? 40 : isElite ? 25 : 12;
   const chapterBonus = Math.round((get().chapter - 1) * 4); // 章节越高元石越多
   const yuanGain = baseYuan + chapterBonus + (player.relics.some((r) => r.id === 'hun_jing') ? 8 : 0);
-  set({ player: newPlayer, rewardCards, rewardRelic, yuanGain, scene: 'reward' });
+  set({ player: newPlayer, rewardCards, rewardRelic, yuanGain, scene: 'reward', committedBattleNode: null });
 }
 
 function pickRewardCards(n: number, immortalTaken: string[], allowImmortal: boolean): Card[] {
@@ -481,22 +648,26 @@ function advanceAfterNode(
     const chapter = get().chapter;
     if (chapter >= HIDDEN_CHAPTER) {
       // 隐藏秘境通关 → 真·最终通关（超脱三界）
-      set({ scene: 'result', resultWin: true, isFinalWin: true, hiddenAvailable: false });
+      clearSavedState();
+      set({ scene: 'result', resultWin: true, isFinalWin: true, hiddenAvailable: false, hasSave: false });
       return;
     }
     if (chapter >= MAX_CHAPTER) {
       // 第 7 章终极通关 → 最终通关，并随机开启隐藏秘境（混沌蛊母试炼）
       const hidden = Math.random() < HIDDEN_TRIGGER_RATE;
-      set({ scene: 'result', resultWin: true, isFinalWin: true, hiddenAvailable: hidden });
+      clearSavedState();
+      set({ scene: 'result', resultWin: true, isFinalWin: true, hiddenAvailable: hidden, hasSave: false });
       return;
     }
     // 前六章：普通章节通关 → 可进入下一层
-    set({ scene: 'result', resultWin: true, isFinalWin: false, hiddenAvailable: false });
+    clearSavedState();
+    set({ scene: 'result', resultWin: true, isFinalWin: false, hiddenAvailable: false, hasSave: false });
     return;
   }
   // 保留 currentNode（已访问），让地图基于其 next 连线推进；
-  // 只清除战斗/奖励临时态，回到地图继续向上爬
-  set({ scene: 'map', combat: null, rewardCards: [], rewardRelic: null });
+  // 只清除战斗/奖励临时态，回到地图继续向上爬（进入下一层后自动存档）
+  set({ scene: 'map', combat: null, rewardCards: [], rewardRelic: null, hasSave: true });
+  saveGameState(get());
 }
 
 // 导出供 UI 使用价格等信息

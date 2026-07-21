@@ -195,6 +195,7 @@ export interface GameMap {
 
 // ===== 玩家 =====
 export interface Player {
+  runSeed: number;
   maxHp: number;
   hp: number;
   energy: number;        // 每回合真元
@@ -207,4 +208,5 @@ export interface Player {
   power?: number;        // 力量：本场常驻攻击增益（势蛊/战魂蛊，整场不清零）
   debuffs?: { poison?: number; weak?: number; vulnerable?: number; bleed?: number }; // 蛊毒/虚弱/易伤/流血（诅咒减攻已合并入「力量」，力量可为负）
   guard?: number;       // 护体：本场常驻，每次获得真元时额外 +guard 真元
+  lastBattleSeed?: number; // 上一场战斗的洗牌种子，用于确保相邻战斗卡牌顺序不重复
 }

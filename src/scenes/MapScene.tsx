@@ -19,7 +19,7 @@ function flatten(map: { rows: MapNode[][] }): Map<MapNode['id'], MapNode> {
 }
 
 export default function MapScene() {
-  const { map, selectNode, currentNode, player } = useGame();
+  const { map, selectNode, currentNode, player, committedBattleNode } = useGame();
   const [showCollection, setShowCollection] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -47,10 +47,15 @@ export default function MapScene() {
 
   if (!map) return null;
 
-  // 可走节点：当前节点为 null（章节开始）则首行；否则当前节点的 next
-  const reachable = currentNode
+  // 可走节点：当前节点为 null（章节开始）则首行全部可选；
+  // 否则默认走当前节点的 next；
+  // 若 committedBattleNode 匹配（存档恢复后，已选择但未完成的战斗），
+  // 仅该节点自身可走——下一层不暴露，兄弟节点自然被隔离。
+  const canReenter = committedBattleNode && currentNode && committedBattleNode === currentNode.id;
+  const reachableBase = currentNode
     ? currentNode.next
     : map.rows[0].map((n) => n.id);
+  const reachable = canReenter ? [currentNode!.id] : reachableBase;
 
   // 当前所在行（无当前节点=章节开始，视为 -1）
   const currentRow = currentNode

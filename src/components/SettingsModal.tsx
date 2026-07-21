@@ -13,6 +13,9 @@ export default function SettingsModal({ onClose }: Props) {
   const openConfig = useGame((s) => s.openConfig);
   const cardShake = useGame((s) => s.cardShake);
   const setCardShake = useGame((s) => s.setCardShake);
+  const restartBattle = useGame((s) => s.restartBattle);
+  const restartGame = useGame((s) => s.restartGame);
+  const combat = useGame((s) => s.combat);
 
   const [bgmOn, setBgmOn] = useState(!isMuted());
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -67,6 +70,28 @@ export default function SettingsModal({ onClose }: Props) {
                 onClick={() => setCardShake(!cardShake)}
               >
                 {cardShake ? '开' : '关'}
+              </button>
+            </div>
+
+            {combat && (
+              <div className="settings-row">
+                <span className="settings-label">本场重开</span>
+                <button
+                  className="settings-action"
+                  onClick={() => { restartBattle(); onClose(); }}
+                >
+                  重新战斗
+                </button>
+              </div>
+            )}
+
+            <div className="settings-row">
+              <span className="settings-label">本局重开</span>
+              <button
+                className="settings-action"
+                onClick={() => { restartGame(); onClose(); }}
+              >
+                放弃进度
               </button>
             </div>
 
