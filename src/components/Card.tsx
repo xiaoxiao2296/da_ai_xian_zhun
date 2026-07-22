@@ -9,6 +9,24 @@ const ART_MAP: Record<string, string> = {
   'boyixi_2.png': assetUrl('cards/boyixi_2.png'),
   '春秋蝉.png': assetUrl('cards/春秋蝉.png'),
   '定仙游.png': assetUrl('cards/定仙游.png'),
+  // 力道蛊虫
+  '大力真武蛊.png': assetUrl('cards/大力真武蛊.png'),
+  '惯力蛊.png': assetUrl('cards/惯力蛊.png'),
+  '横冲蛊.png': assetUrl('cards/横冲蛊.png'),
+  '金罡蛊.png': assetUrl('cards/金罡蛊.png'),
+  '苦力蛊.png': assetUrl('cards/苦力蛊.png'),
+  '力气蛊.png': assetUrl('cards/力气蛊.png'),
+  '全力以赴蛊.png': assetUrl('cards/全力以赴蛊.png'),
+  '铜皮蛊.png': assetUrl('cards/铜皮蛊.png'),
+  '硬气蛊.png': assetUrl('cards/硬气蛊.png'),
+  '自力更生蛊.png': assetUrl('cards/自力更生蛊.png'),
+  '棕熊本力蛊.png': assetUrl('cards/棕熊本力蛊.png'),
+  // 新加入（从 docs/UI/bug/力道 立绘目录补图的力道蛊虫）
+  '龙象巨力蛊.png': assetUrl('cards/龙象巨力蛊.png'),
+  '青牛劳力蛊.png': assetUrl('cards/青牛劳力蛊.png'),
+  '骏马驰力蛊.png': assetUrl('cards/骏马驰力蛊.png'),
+  '力量蛊.png': assetUrl('cards/力量蛊.png'),
+  '白豕蛊.png': assetUrl('cards/白豕蛊.png'),
 };
 
 const RARITY_COLOR: Record<string, string> = {

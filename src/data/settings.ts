@@ -18,7 +18,7 @@ export interface GameSettings {
 // 默认与现有游戏一致：4 打击 + 4 防御 + 2 过牌 + 仙蛊【春秋蝉】
 export const DEFAULT_SETTINGS: GameSettings = {
   startingDeck: [
-    'tie_gu', 'tie_gu', 'tie_gu', 'tie_gu',
+    'bai_shi', 'bai_shi', 'bai_shi', 'bai_shi',
     'fan_tie', 'fan_tie', 'fan_tie', 'fan_tie',
     'suan_ji', 'suan_ji',
     'chun_qiu_chan',

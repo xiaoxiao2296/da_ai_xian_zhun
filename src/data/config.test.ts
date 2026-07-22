@@ -89,14 +89,14 @@ function finish() {
 // 4) 设置（初始牌组 / 初始至宝 / 每回合抽牌数）CSV 往返
 {
   const sample: GameSettings = {
-    startingDeck: ['tie_gu', 'fan_tie', 'chun_qiu_chan'],
+    startingDeck: ['bai_shi', 'fan_tie', 'chun_qiu_chan'],
     startingRelics: ['qing_luo'],
     drawPerTurn: 6,
   };
   const csv = settingsToCsv(sample);
   applySettingsCsv(csv);
   assert(
-    SETTINGS.startingDeck.join(',') === 'tie_gu,fan_tie,chun_qiu_chan',
+    SETTINGS.startingDeck.join(',') === 'bai_shi,fan_tie,chun_qiu_chan',
     `设置：初始牌组经 CSV 往返后保留（实际 ${SETTINGS.startingDeck.join(',')}）`,
   );
   assert(

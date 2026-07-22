@@ -6,8 +6,8 @@ import type { CardDef } from '../game/types';
 
 export const CARD_DEFS: Record<string, CardDef> = {
   // —— 力道：攻击向 ——
-  tie_gu: {
-    defId: 'tie_gu', name: '铁骨蛊', rank: 1, school: '力道', rarity: 'rare',
+  bai_shi: {
+    defId: 'bai_shi', name: '白豕蛊', rank: 1, school: '力道', rarity: 'rare',
     cost: 1, desc: '造成 5 点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。',
     effects: [{ type: 'attack', value: 5, target: 'enemy', comboType: 'attack', comboValue: 3 }],
     upgrade: { effects: [{ type: 'attack', value: 8, target: 'enemy', comboType: 'attack', comboValue: 3 }], desc: '造成 8 点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。' },
@@ -21,14 +21,14 @@ export const CARD_DEFS: Record<string, CardDef> = {
     upgrade: { effects: [{ type: 'defend', value: 8, target: 'self' }], desc: '获得 8 真气。' },
     sfx: 'defend.mp3',
   },
-  ju_li: {
-    defId: 'ju_li', name: '巨力蛊', rank: 2, school: '力道', rarity: 'rare',
+  long_xiang_ju_li: {
+    defId: 'long_xiang_ju_li', name: '龙象巨力蛊', rank: 2, school: '力道', rarity: 'rare',
     cost: 2, desc: '造成 12 点伤，并获得 4 真气。',
     effects: [{ type: 'attack', value: 12, target: 'enemy' }, { type: 'defend', value: 4, target: 'self' }],
     upgrade: { effects: [{ type: 'attack', value: 16, target: 'enemy' }, { type: 'defend', value: 6, target: 'self' }], desc: '造成 16 点伤，并获得 6 真气。' },
   },
-  zhan_yi: {
-    defId: 'zhan_yi', name: '战意蛊', rank: 3, school: '力道', rarity: 'rare',
+  qing_niu_lao_li: {
+    defId: 'qing_niu_lao_li', name: '青牛劳力蛊', rank: 3, school: '力道', rarity: 'rare',
     cost: 1, cardType: 'power',
     desc: '本回合伤害 +3，若本回合上一张蛊虫为同流派，额外获取3真气。',
     effects: [{ type: 'buff', value: 3, target: 'self', comboType: 'defend', comboValue: 3 }],
@@ -139,8 +139,8 @@ export const CARD_DEFS: Record<string, CardDef> = {
   // ===== 特殊蛊虫：消耗 / 状态 / 技能 / 势蛊 =====
 
   // —— 消耗牌（打出后移出本场）——
-  po_sha: {
-    defId: 'po_sha', name: '破杀蛊', rank: 3, school: '力道', rarity: 'rare',
+  jun_ma_chi_li: {
+    defId: 'jun_ma_chi_li', name: '骏马驰力蛊', rank: 3, school: '力道', rarity: 'rare',
     cost: 1, cardType: 'attack', exhaust: true, desc: '造成 16 点伤。',
     effects: [{ type: 'attack', value: 16, target: 'enemy' }],
     upgrade: { effects: [{ type: 'attack', value: 24, target: 'enemy' }], desc: '造成 24 点伤。' },
@@ -219,6 +219,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'attack', value: 20, target: 'enemy', comboType: 'attack', comboValue: 5 },
     ], desc: '自伤 4 点，造成 20 点伤。若本回合上一张蛊虫为同流派，额外 +5 伤。' },
     sfx: 'attack.mp3',
+    art: '苦力蛊.png',
   },
   quan_li_yi_fu: {
     defId: 'quan_li_yi_fu', name: '全力以赴蛊', rank: 3, school: '力道', rarity: 'epic', cost: 1,
@@ -231,6 +232,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'attack', value: 5, target: 'enemy', increment: 4 },
       { type: 'draw', amount: 2, target: 'self' },
     ], desc: '造成 {{DMG}} 点伤，本场战斗每使用一次，递增4点伤。' },
+    art: '全力以赴蛊.png',
   },
   guan_li: {
     defId: 'guan_li', name: '惯力蛊', rank: 4, school: '力道', rarity: 'rare', cost: 0,
@@ -243,6 +245,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'attack', value: 8, target: 'enemy', comboType: 'draw', comboValue: 3 },
     ], desc: '造成 8点伤。若本回合上一张蛊虫为同流派，抽3张牌。' },
     sfx: 'attack.mp3',
+    art: '惯力蛊.png',
   },
   li_qi: {
     defId: 'li_qi', name: '力气蛊', rank: 3, school: '力道', rarity: 'rare', cost: 2,
@@ -257,6 +260,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'attack', value: 9, target: 'enemy' },
     ], desc: '造成 10点伤，再造成 10点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。' },
     sfx: 'attack.mp3',
+    art: '力气蛊.png',
   },
   zi_li_geng_sheng: {
     defId: 'zi_li_geng_sheng', name: '自力更生蛊', rank: 3, school: '力道', rarity: 'rare', cost: 1,
@@ -270,6 +274,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'heal', value: 6, target: 'self' },
       { type: 'buff', value: 2, target: 'self' },
     ], desc: '回 6 血，本回合伤害 +2。' },
+    art: '自力更生蛊.png',
   },
   zong_xiong_ben_li: {
     defId: 'zong_xiong_ben_li', name: '棕熊本力蛊', rank: 2, school: '力道', rarity: 'rare', cost: 1,
@@ -284,6 +289,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'attack', value: 2, target: 'enemy', comboType: 'attack', comboValue: 5 },
     ], desc: '本回合伤害 +5。若本回合上一张蛊虫为同流派，额外 +5 伤。' },
     sfx: 'attack.mp3',
+    art: '棕熊本力蛊.png',
   },
   jin_gang: {
     defId: 'jin_gang', name: '金罡蛊', rank: 3, school: '力道', rarity: 'rare', cost: 1,
@@ -296,6 +302,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'defend', value: 5, target: 'self', comboType: 'guard', comboValue: 2 },
     ], desc: '获得 5 真气。若本回合上一张蛊虫为同流派，额外获得2护体。' },
     sfx: 'defend.mp3',
+    art: '金罡蛊.png',
   },
   tong_pi: {
     defId: 'tong_pi', name: '铜皮蛊', rank: 1, school: '力道', rarity: 'rare', cost: 1,
@@ -308,6 +315,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'defend', value: 8, target: 'self', comboType: 'defend', comboValue: 3 },
     ], desc: '获得 8真气。若本回合上一张蛊虫为同流派，额外获得 3 真气。' },
     sfx: 'defend.mp3',
+    art: '铜皮蛊.png',
   },
   heng_chong: {
     defId: 'heng_chong', name: '横冲蛊', rank: 2, school: '力道', rarity: 'rare', cost: 1,
@@ -320,6 +328,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'attack', value: 8, target: 'enemy', comboType: 'attack', comboValue: 4 },
     ], desc: '造成 8 点伤。若本回合上一张蛊虫为同流派，额外 +4 伤。' },
     sfx: 'attack.mp3',
+    art: '横冲蛊.png',
   },
   ying_qi: {
     defId: 'ying_qi', name: '硬气蛊', rank: 2, school: '力道', rarity: 'rare', cost: 1,
@@ -334,6 +343,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'attack', value: 3, target: 'enemy', comboType: 'defend', comboValue: 5 },
     ], desc: '获得 3 真气，造成 3 点伤。若本回合上一张蛊虫为同流派，获得 5 真气。' },
     sfx: 'defend.mp3',
+    art: '硬气蛊.png',
   },
   da_li_zhen_wu: {
     defId: 'da_li_zhen_wu', name: '大力真武蛊', rank: 9, school: '力道', rarity: 'legendary',
@@ -346,6 +356,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'replayPlayed', target: 'self', school: '力道', times: 2 },
     ], desc: '重演本回合打出的力道蛊两次' },
     sfx: 'attack.mp3',
+    art: '大力真武蛊.png',
   },
 
   // —— 仙蛊（消耗型，唯一）——
@@ -359,7 +370,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
 
 // 初始牌组（新游戏给的凡蛊）：4 打击 + 4 防御 + 2 过牌，贴近尖塔起手节奏
 export const STARTER_DECK: string[] = [
-  'tie_gu', 'tie_gu', 'tie_gu', 'tie_gu',
+  'bai_shi', 'bai_shi', 'bai_shi', 'bai_shi',
   'fan_tie', 'fan_tie', 'fan_tie', 'fan_tie',
   'suan_ji', 'suan_ji',
 ];

@@ -11,8 +11,8 @@ function makePlayer(): Player {
     baseEnergy: 3,
     yuanStone: 0,
     deck: [
-      instantiateCard('tie_gu'),
-      instantiateCard('tie_gu'),
+      instantiateCard('bai_shi'),
+      instantiateCard('bai_shi'),
       instantiateCard('rong_lu'),
       instantiateCard('suan_ji'),
       instantiateCard('du_gu'),
