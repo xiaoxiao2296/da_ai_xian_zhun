@@ -3,6 +3,7 @@ import CardView from '../components/Card';
 import CollectionPanel from '../components/CollectionPanel';
 import { useState } from 'react';
 import { useConfirmClick } from './useConfirmClick';
+import { applyUpgrade } from '../game/combat';
 
 type RestTab = 'heal' | 'upgrade';
 
@@ -52,9 +53,13 @@ export default function RestScene() {
         <div className="rest-upgrade">
           <p className="reward-tip">选择要强化的蛊虫：</p>
           <div className="reward-cards">
-            {player.deck.filter((c) => !c.upgraded).map((c) => (
-              <CardView key={c.id} card={c} selected={selected === c.id} onClick={() => pick(c.id, () => restUpgrade(c))} />
-            ))}
+            {player.deck.filter((c) => !c.upgraded).map((c) => {
+              const isSel = selected === c.id;
+              const previewCard = isSel ? applyUpgrade(c, c.upgrade || {}) : c;
+              return (
+                <CardView key={c.id} card={previewCard} selected={isSel} onClick={() => pick(c.id, () => restUpgrade(c))} />
+              );
+            })}
           </div>
         </div>
       )}

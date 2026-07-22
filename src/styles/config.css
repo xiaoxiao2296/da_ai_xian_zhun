@@ -107,12 +107,20 @@
 
 .cfg-table-wrap {
   flex: 1;
-  overflow: auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
   padding: 4px 8px;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: #b89b6a transparent;
   cursor: grab;
 }
-.cfg-table-wrap::-webkit-scrollbar { width: 0; display: none; }
+/* 水平滚动条：细条可见，方便拖拽滚动（Chrome/Edge） */
+.cfg-table-wrap::-webkit-scrollbar { height: 6px; width: 0; }
+.cfg-table-wrap::-webkit-scrollbar-track { background: transparent; }
+.cfg-table-wrap::-webkit-scrollbar-thumb { background: #b89b6a; border-radius: 3px; }
+.cfg-table-wrap::-webkit-scrollbar-thumb:hover { background: #d8c08a; }
 .cfg-table {
   border-collapse: collapse;
   width: max-content;

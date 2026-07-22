@@ -8,9 +8,11 @@ export default function TitleScene({ onOpenCompendium }: Props) {
   const startGame = useGame((s) => s.startGame);
   const loadGame = useGame((s) => s.loadGame);
   const hasSave = useGame((s) => s.hasSave);
+  const setShowSettings = useGame((s) => s.setShowSettings);
 
   return (
     <div className="title-scene">
+      <button className="btn-collection title-settings-btn" onClick={() => setShowSettings(true)}>⚙ 设置</button>
       <div className="title-content">
         <div className="title-rule title-rule-top" aria-hidden>
           <span className="title-rule-line" />

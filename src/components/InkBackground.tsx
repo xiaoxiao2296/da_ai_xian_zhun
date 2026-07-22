@@ -1,9 +1,21 @@
 import { useGame } from '../store/gameStore';
+import { assetUrl } from '../utils/assetUrl';
+
+// 七章地图场景背景图（对应 docs/UI/map，已落地 public/backgrounds/，pinyin 命名便于跨端加载）
+const CHAPTER_BG: Record<number, string> = {
+  1: 'backgrounds/qingmaoshan.png', // 青茅山
+  2: 'backgrounds/sanwangshan.png', // 三王山
+  3: 'backgrounds/yitianshan.png',  // 义天山
+  4: 'backgrounds/wangtingfudi.png', // 王庭福地
+  5: 'backgrounds/niluohe.png',     // 逆流河
+  6: 'backgrounds/tianting.png',    // 天庭
+  7: 'backgrounds/fengmoku.png',    // 疯魔窟
+};
 
 // 修仙水墨风背景装饰层：
 // - 标题场景：对弈图（江湖对峙意境）
-// - 第一章：wuzu.png 地图底图
-// - 其它章节：纯 SVG 水墨山水
+// - 各章节（1-7）：对应场景实拍背景图
+// - 隐藏层（第八章及之后，混沌秘境等）/ 兜底：纯 SVG 水墨山水
 export default function InkBackground() {
   const scene = useGame((s) => s.scene);
   const chapter = useGame((s) => s.map?.chapter);
@@ -14,7 +26,7 @@ export default function InkBackground() {
       <div
         className="ink-bg ink-bg-title"
         style={{
-          backgroundImage: 'url(/backgrounds/duiyi.png)',
+          backgroundImage: `url(${assetUrl('backgrounds/duiyi.png')})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
@@ -40,19 +52,21 @@ export default function InkBackground() {
     );
   }
 
-  if (chapter === 1) {
+  // 各章节地图场景：使用对应场景背景图
+  const bg = chapter ? CHAPTER_BG[chapter] : undefined;
+  if (bg) {
     return (
       <div
-        className="ink-bg ink-bg-wuzu"
+        className="ink-bg ink-bg-img"
         style={{
-          backgroundImage: 'url(/backgrounds/wuzu.png)',
+          backgroundImage: `url(${assetUrl(bg)})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
         }}
         aria-hidden
       >
-        <div className="ink-bg-overlay" />
+        <div className="ink-bg-overlay ink-bg-img-overlay" />
       </div>
     );
   }

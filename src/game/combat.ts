@@ -99,7 +99,6 @@ export function instantiateCard(defId: string, upgraded = false): Card {
     playCondition: def.playCondition,
     dudChance: def.dudChance,
   forbidDraw: def.forbidDraw,
-  selfRamp: def.selfRamp,
   };
   if (upgraded && def.upgrade) {
     return applyUpgrade(base, def.upgrade);
@@ -135,7 +134,7 @@ export interface CombatState {
   turn: number;
   comboSchool: string | null; // 本回合已打出的流派（杀招联动）
   playedThisTurn: Card[];       // 本回合已打出的蛊虫实例（用于「重演」仙蛊特效），endTurn 清零
-  selfRamp: Record<string, number>; // 自伤类蛊虫按 defId 累计使用次数（用于递增扣血，如天机蛊）
+  playCount: Record<string, number>; // 按 defId 累计已打出次数（用于递增值 increment 逐次递增，如天机蛊窥天机折寿）
   over: boolean;
   result: 'win' | 'lose' | null;
   log: string[];
@@ -234,7 +233,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
     turn: 0,
     comboSchool: null,
     playedThisTurn: [],
-    selfRamp: {},
+    playCount: {},
     over: false,
     result: null,
     log: [`遭遇 ${enemy.name}！`],
@@ -320,10 +319,14 @@ export function playCard(state: CombatState, handIndex: number): boolean {
   } else {
     // 杀招联动：本回合已用同流派蛊虫
     const combo = state.comboSchool === card.school;
+    // 递增值：本次打出使用的递增计数 n = 该蛊虫本场已打出次数（0-based，首次为 0）
+    const n = state.playCount[card.defId] || 0;
 
     for (const e of card.effects) {
-      applyEffect(state, e, combo, card);
+      applyEffect(state, e, combo, card, n);
     }
+    // 本次打出结束后再推进计数，确保同一张蛊虫本次所有效果共用同一 n，下一次打出才 +1
+    state.playCount[card.defId] = n + 1;
 
     // 惩罚型蛊虫：发动后本回合禁止再抽卡（自身的抽牌已在本循环内完成）
     if (card.forbidDraw) {
@@ -367,21 +370,19 @@ export function playCard(state: CombatState, handIndex: number): boolean {
     return true;
 }
 
-function applyEffect(state: CombatState, e: Card['effects'][number], combo: boolean, card: Card): void {
+function applyEffect(state: CombatState, e: Card['effects'][number], combo: boolean, card: Card, rampN = 0): void {
   const p = state.player;
   const en = state.enemy;
   switch (e.type) {
     case 'attack': {
+      // 递增值：效果实际数值 = 基础值(value) + 递增值(increment) × 已打出次数
+      const effVal = (e.value || 0) + (e.increment || 0) * rampN;
       if (e.target === 'self') {
-        // 自伤（如天机蛊窥天机折寿）：按 selfRamp 配置递增扣血，缺省 base=1 step=2（1,3,5,7…）
-        const ramp = card.selfRamp ?? { base: 1, step: 2 };
-        const n = state.selfRamp[card.defId] || 0; // 第几次使用（0-based）
-        const selfDmg = ramp.base + ramp.step * n;
-        state.selfRamp[card.defId] = n + 1;
-        p.hp = Math.max(0, p.hp - selfDmg);
-        state.log.push(`窥探天机，折寿 ${selfDmg} 点`);
+        // 自伤（如天机蛊窥天机折寿）：随逐次打出递增扣血
+        p.hp = Math.max(0, p.hp - effVal);
+        state.log.push(`${card.name} 自伤 ${effVal} 点`);
       } else {
-        let dmg = rollDamage((e.value || 0) + p.attackBuff + (p.power || 0));
+        let dmg = rollDamage(effVal + p.attackBuff + (p.power || 0));
         if (combo && e.comboType === 'attack') dmg += e.comboValue || 0;
         // 流派专属至宝：该流派攻击伤害加成（百分比）
         const atkBonus = state.player.relics
@@ -398,7 +399,7 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
       const defBonus = state.player.relics
         .filter((r) => r.school === card.school && r.schoolDefendBonus)
         .reduce((s, r) => s + (r.schoolDefendBonus || 0), 0);
-      const val = Math.round((e.value || 0) * (1 + defBonus / 100));
+      const val = Math.round(((e.value || 0) + (e.increment || 0) * rampN) * (1 + defBonus / 100));
       gainBlock(state, val);
       state.log.push(`获得 ${val} 真气`);
       break;
@@ -453,7 +454,8 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
       p.hp = Math.min(p.maxHp, p.hp + (e.value || 0));
       break;
     case 'selfDamage': {
-      const dmg = e.value || 0;
+      // 递增值：自伤量 = 基础值(value) + 递增值(increment) × 已打出次数
+      const dmg = (e.value || 0) + (e.increment || 0) * rampN;
       p.hp = Math.max(0, p.hp - dmg);
       state.log.push(`${card.name} 反噬，自伤 ${dmg}`);
       break;
@@ -477,7 +479,7 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
         for (const pc of played) {
           const combo = state.comboSchool === pc.school; // 重演时沿用本回合杀招联动状态
           state.log.push(`【重演】${card.name} 再现 ${pc.name}！`);
-          for (const ef of pc.effects) applyEffect(state, ef, combo, pc);
+          for (const ef of pc.effects) applyEffect(state, ef, combo, pc, state.playCount[pc.defId] || 0);
         }
       }
       break;
@@ -605,6 +607,20 @@ export function endTurn(state: CombatState): void {
   }
   state.hand = retained;
   drawCards(state, SETTINGS.drawPerTurn + turnDraw);
+
+  // 至宝：手牌数为 0 时触发 (handEmpty 至宝给予救急资源)
+  if (state.hand.length === 0) {
+    const handEmptyRelics = state.player.relics.filter((r) => r.trigger === 'handEmpty');
+    const heEnergy = handEmptyRelics.reduce((s, r) => s + (r.energyBonus || 0), 0);
+    const heDraw = handEmptyRelics.reduce((s, r) => s + (r.drawBonus || 0), 0);
+    const heBlock = handEmptyRelics.reduce((s, r) => s + (r.blockOnTurn || 0), 0);
+    if (heEnergy > 0) state.player.energy += heEnergy;
+    if (heDraw > 0) drawCards(state, heDraw);
+    if (heBlock > 0) gainBlock(state, heBlock);
+    if (heEnergy > 0 || heDraw > 0 || heBlock > 0) {
+      state.log.push(`手牌为空，至宝触发救急效果`);
+    }
+  }
 }
 
 function enemyAct(state: CombatState): void {

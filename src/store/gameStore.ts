@@ -5,12 +5,13 @@ import {
   startCombat,
   playCard as combatPlayCard,
   endTurn as combatEndTurn,
+  currentIntent,
   instantiateCard,
   applyUpgrade,
   hashId,
 } from '../game/combat';
 import { generateMap } from '../game/map';
-import { playSfx } from '../audio/sfx';
+import { playCardSfx, playSfx } from '../audio/sfx';
 import { getRewardPool, getImmortalPool, CARD_DEFS } from '../data/cards';
 import { RELIC_DEFS } from '../data/relics';
 import { EVENT_DEFS } from '../data/events';
@@ -269,11 +270,19 @@ export const useGame = create<GameStore>((set, get) => ({
       combat: null,
       currentNode: null,
       committedBattleNode: null,
+      rewardCards: [],
+      rewardRelic: null,
+      yuanGain: 0,
+      currentEvent: null,
+      log: '',
       resultWin: false,
       isFinalWin: false,
       hiddenAvailable: false,
-      hasSave: false,
+      // 第一层地图决策点即写入存档点（与「进入下一层后自动写入」一致），
+      // 确保进入第一层（含首战）前已存在存档，刷新可直接「少年归」回本层决策点
+      hasSave: true,
     });
+    saveGameState(get());
   },
 
   selectNode: (node) => {
@@ -334,8 +343,8 @@ export const useGame = create<GameStore>((set, get) => ({
     const card = combat.hand[handIndex];
     const ok = combatPlayCard(combat, handIndex);
     if (ok) {
-      // 播放该牌绑定的音效（无绑定或文件缺失时静默跳过）
-      playSfx(card?.sfx);
+      // 播放该牌类别对应的音效（攻击/防御/恢复，仙蛊专属音效保持；无匹配则静默跳过）
+      playCardSfx(card);
       // 同步玩家血量到全局；空放（哑火）时弹「催动失败」瞬时提示
       set({
         combat: { ...combat },
@@ -349,7 +358,15 @@ export const useGame = create<GameStore>((set, get) => ({
   endCombatTurn: () => {
     const { combat } = get();
     if (!combat) return;
+    // 敌人本轮意图（攻击/蓄力/防御）
+    const intent = currentIntent(combat.enemy);
+    const enemyAttacks = intent.type === 'attack' || intent.type === 'charge';
+    const enemyDefends = intent.type === 'defend';
     combatEndTurn(combat);
+    if (!combat.over) {
+      if (enemyAttacks) playSfx('gong_ji.mp3');
+      else if (enemyDefends) playSfx('fang_yu.mp3');
+    }
     set({ combat: { ...combat }, player: { ...get().player, hp: combat.player.hp, block: combat.player.block } });
     if (combat.over) finishCombat(set, get);
   },
@@ -611,8 +628,10 @@ function finishCombat(
   const isBoss = currentNode?.type === 'boss';
   const isElite = currentNode?.type === 'elite';
   // 至宝：战斗胜利回血
-  const heal = player.relics.reduce((s, r) => s + (r.healOnWin || 0), 0);
-  const newPlayer = heal ? { ...player, hp: Math.min(player.maxHp, player.hp + heal) } : player;
+  const relicHeal = player.relics.reduce((s, r) => s + (r.healOnWin || 0), 0);
+  // 通关章节 BOSS → 回满血（视作章节奖励/休整）；普通/精英仅按至宝回血
+  const heal = isBoss ? player.maxHp - player.hp : relicHeal;
+  const newPlayer = { ...player, hp: Math.min(player.maxHp, player.hp + heal) };
   const rewardCards = pickRewardCards(3, get().immortalTaken, isElite || isBoss);
   let rewardRelic: Relic | null = null;
   if (isElite || isBoss) {

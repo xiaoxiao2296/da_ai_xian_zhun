@@ -50,17 +50,16 @@ export const CARD_DEFS: Record<string, CardDef> = {
   tian_ji: {
     defId: 'tian_ji', name: '天机蛊', rank: 4, school: '智道', rarity: 'rare',
     cost: 0, desc: '抽 1 张牌，本回合真元 +1。窥探天机折寿：本次打出扣血 {{DMG}}，之后逐次递增。',
-    effects: [{ type: 'draw', amount: 1, target: 'self' }, { type: 'gainEnergy', value: 1, target: 'self' }, { type: 'attack', value: 0, target: 'self' }],
-    selfRamp: { base: 1, step: 2 },
-    upgrade: { effects: [{ type: 'draw', amount: 2, target: 'self' }, { type: 'gainEnergy', value: 1, target: 'self' }, { type: 'attack', value: 0, target: 'self' }], desc: '抽 2 张牌，本回合真元 +1。窥探天机折寿：本次打出扣血 {{DMG}}，之后逐次递增。' },
+    effects: [{ type: 'draw', amount: 1, target: 'self' }, { type: 'gainEnergy', value: 1, target: 'self' }, { type: 'attack', value: 1, target: 'self', increment: 2 }],
+    upgrade: { effects: [{ type: 'draw', amount: 2, target: 'self' }, { type: 'gainEnergy', value: 1, target: 'self' }, { type: 'attack', value: 1, target: 'self', increment: 2 }], desc: '抽 2 张牌，本回合真元 +1。窥探天机折寿：本次打出扣血 {{DMG}}，之后逐次递增。' },
   },
 
   // —— 炼道：防御/强化 ——
   rong_lu: {
     defId: 'rong_lu', name: '熔炉蛊', rank: 2, school: '炼道', rarity: 'rare',
-    cost: 1, desc: '获得 6 真气。',
-    effects: [{ type: 'defend', value: 6, target: 'self' }],
-    upgrade: { effects: [{ type: 'defend', value: 9, target: 'self' }], desc: '获得 9 真气。' },
+    cost: 1, cardType: 'power', exhaust: true, desc: '护体+2',
+    effects: [{ type: 'guard', value: 2, target: 'self' }],
+    upgrade: { effects: [{ type: 'guard', value: 3, target: 'self' }], desc: '护体+3' },
   },
   lian_hua: {
     defId: 'lian_hua', name: '炼化蛊', rank: 3, school: '炼道', rarity: 'rare',
@@ -132,7 +131,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
     cost: 2, desc: '造成 18 点伤，获得 12 真气，本回合伤害 +3。',exhaust: true,
     effects: [{ type: 'attack', value: 18, target: 'enemy' }, { type: 'defend', value: 12, target: 'self' }, { type: 'buff', value: 3, target: 'self' }],
     upgrade: { effects: [{ type: 'attack', value: 24, target: 'enemy' }, { type: 'defend', value: 16, target: 'self' }, { type: 'buff', value: 3, target: 'self' }], desc: '造成 24 点伤，获得 16 真气，本回合伤害 +3。' },
-    art: 'boyixi_2.png',
+    art: '定仙游.png',
     sfx: 'ding_xian_you.mp3',
   },
 
@@ -193,12 +192,12 @@ export const CARD_DEFS: Record<string, CardDef> = {
     upgrade: { effects: [{ type: 'heal', value: 12, target: 'self' }, { type: 'defend', value: 12, target: 'self' }], desc: '回 12 血，获得 12 真气。' },
   },
 
-  // —— 势蛊（本场常驻强化）——
-  zhan_hun: {
-    defId: 'zhan_hun', name: '战魂蛊', rank: 3, school: '力道', rarity: 'rare',
-    cost: 1, cardType: 'power', desc: '力量 +3（持续整场战斗）。',
-    effects: [{ type: 'power', value: 3, target: 'self' }],
-    upgrade: { effects: [{ type: 'power', value: 5, target: 'self' }], desc: '力量 +5（持续整场战斗）。' },
+  // —— 势蛊·仙蛊（本场常驻强化）——
+  li_liang: {
+    defId: 'li_liang', name: '力量蛊', rank: 9, school: '力道', rarity: 'legendary', isImmortal: true,
+    cost: 1, cardType: 'power', exhaust: true, desc: '力量 +5',
+    effects: [{ type: 'power', value: 5, target: 'self' }],
+    upgrade: { effects: [{ type: 'power', value: 8, target: 'self' }], desc: '力量 +8' },
   },
 
   // ===== 力道体系扩展（设计方案落地：docs/plans/力道体系_设计方案.md）=====
@@ -344,13 +343,13 @@ export const CARD_DEFS: Record<string, CardDef> = {
   da_li_zhen_wu: {
     defId: 'da_li_zhen_wu', name: '大力真武蛊', rank: 9, school: '力道', rarity: 'legendary',
     isImmortal: true, cost: 2, cardType: 'skill', exhaust: true,
-    desc: '【仙蛊·力道灵魂】重演本回合已打出的所有力道蛊——再现它们发动过的全部效果。',
+    desc: '重演本回合打出的力道蛊',
     effects: [
-      { type: 'replayPlayed', school: '力道', times: 1 },
+      { type: 'replayPlayed', target: 'self', school: '力道', times: 1 },
     ],
     upgrade: { effects: [
-      { type: 'replayPlayed', school: '力道', times: 2 },
-    ], desc: '【仙蛊·力道灵魂】重演本回合已打出的所有力道蛊两次——再现它们发动过的全部效果。' },
+      { type: 'replayPlayed', target: 'self', school: '力道', times: 2 },
+    ], desc: '重演本回合打出的力道蛊两次' },
     sfx: 'attack.mp3',
   },
 

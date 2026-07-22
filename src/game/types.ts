@@ -44,6 +44,9 @@ export interface CardEffect {
   value?: number;       // 基础数值
   amount?: number;      // 次数/数量（如抽牌张数）
   target?: 'self' | 'enemy';  // 作用对象（默认自身）
+  // 递增值（通用递增设置）：当本蛊虫被逐次打出时，该效果的数值 = 基础值(value) + 递增值(increment) × 已打出次数。
+  // 适用效果：attack（伤害）、defend（护盾）、selfDamage（自伤）。其它类型忽略递增值。
+  increment?: number;
   // 杀招联动：当本回合已打出过同流派蛊虫时，额外效果
   comboType?: EffectType;
   comboValue?: number;
@@ -74,7 +77,6 @@ export interface Card {
   playCondition?: { hpPercentBelow: number }; // 打出门槛：生命百分比低于该值时才能打出（如 {hpPercentBelow:0.2} 表示血量<20%）
   dudChance?: number;        // 哑火概率（0~1）：打出后按此概率"空放"——效果不生效，但仍被消耗（呼应春秋蝉逆转时光有概率失败）
   forbidDraw?: boolean;      // 打出后本回合禁止再抽卡（惩罚型蛊虫，如通玄蛊）
-  selfRamp?: { base: number; step: number }; // 自伤递增：打出时按 base + step*使用次数 扣血（如天机蛊窥天机折寿 base=1 step=2 → 首次1、二用3、三用5…），缺省默认 1/2
 }
 
 export interface CardDef extends Omit<Card, 'id' | 'upgraded'> {
@@ -117,6 +119,7 @@ export interface EnemyDef {
 export type RelicTrigger =
   | 'combatStart'   // 每场战斗开始
   | 'turnStart'     // 每回合开始
+  | 'handEmpty'     // 手牌数为 0 时（回合初抽牌后触发）
   | 'passive';      // 常驻
 
 export interface Relic {

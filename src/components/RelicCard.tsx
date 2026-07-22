@@ -2,12 +2,14 @@ import type { Relic } from '../game/types';
 
 const TRIGGER_ICON: Record<string, string> = {
   combatStart: '⚡',
-  turnStart: '🌅',
+  turnStart: '🌙',
+  handEmpty: '🌟',
   passive: '🔆',
 };
 const TRIGGER_LABEL: Record<string, string> = {
   combatStart: '战斗开始',
   turnStart: '回合开始',
+  handEmpty: '手牌为空',
   passive: '常驻',
 };
 

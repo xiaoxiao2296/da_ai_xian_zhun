@@ -233,7 +233,6 @@ export default function BattleScene() {
         <div className="combo-title">杀招</div>
       </div>
       <div className="hand" ref={handRef}>
-        <div className="hand-count">{combat.hand.length}/10</div>
         {handView.map(({ card, orig }, i) => (
           <div className={`hand-slot${selectedOrig === orig ? ' selected-slot' : ''}`} key={card.id} style={{ animationDelay: `${i * 0.06}s`, marginLeft: i === 0 ? 0 : -handOverlap }}>
             <CardView
@@ -254,6 +253,7 @@ export default function BattleScene() {
           <span className="pile-sep">｜</span>
           <button className="pile-btn pile-exhaust" onClick={() => setModal({ kind: 'pile', title: '消耗堆', cards: combat.exhaustPile })}>消耗 {combat.exhaustPile.length}</button>
         </div>
+        <div className={`hand-count-bottom${combat.hand.length >= 10 ? ' full' : ''}`}>手牌 {combat.hand.length}/10</div>
         <div className="battle-bottom-right">
           <div className="battle-bottom-actions">
             <button className="btn-log" onClick={() => setShowLog(true)}>战报</button>

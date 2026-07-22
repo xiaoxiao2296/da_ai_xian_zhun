@@ -119,6 +119,7 @@ export function encodeEffects(effects?: CardEffect[]): string {
       if (e.value != null) parts.push(`value=${e.value}`);
       if (e.amount != null) parts.push(`amount=${e.amount}`);
       if (e.target) parts.push(`target=${e.target}`);
+      if (e.increment != null) parts.push(`increment=${e.increment}`);
     if (e.comboType) parts.push(`comboType=${e.comboType}`);
     if (e.comboValue != null) parts.push(`comboValue=${e.comboValue}`);
     if (e.school) parts.push(`school=${e.school}`);
@@ -139,7 +140,7 @@ export function decodeEffects(s: string): CardEffect[] {
       if (eq < 0) continue;
       const key = parts[k].slice(0, eq);
       const val = parts[k].slice(eq + 1);
-      if (key === 'value' || key === 'amount' || key === 'comboValue' || key === 'times') {
+      if (key === 'value' || key === 'amount' || key === 'comboValue' || key === 'times' || key === 'increment') {
         eff[key] = Number(val);
       } else {
         eff[key] = val;
@@ -159,7 +160,6 @@ export function encodeUpgrade(up?: Partial<Card>): string {
   if (up.effects) parts.push('effects:' + encodeEffects(up.effects));
   if (up.desc != null) parts.push('desc:' + up.desc);
   if (up.playCondition != null) parts.push('playCondition:' + encodePlayCondition(up.playCondition));
-  if (up.selfRamp != null) parts.push('selfRamp:' + encodeSelfRamp(up.selfRamp));
   for (const k of ['cost', 'rank', 'dudChance'] as const) {
     if (up[k] != null) parts.push(`${k}:${up[k]}`);
   }
@@ -181,7 +181,6 @@ export function decodeUpgrade(s: string): Partial<Card> | undefined {
     if (key === 'effects') up.effects = decodeEffects(val);
     else if (key === 'desc') up.desc = val;
     else if (key === 'playCondition') up.playCondition = parsePlayCondition(val);
-    else if (key === 'selfRamp') up.selfRamp = parseSelfRamp(val);
     else if (key === 'cost' || key === 'rank' || key === 'dudChance') up[key] = Number(val);
     else if (key === 'exhaust' || key === 'retain') up[key] = val === 'true' || val === '1' || val === 'yes';
     else up[key] = val;
@@ -253,17 +252,12 @@ export const CARD_FIELDS: FieldDef[] = [
     kind: 'upgrade',
     help: ' ## 分隔字段；例: effects:attack|value=8|target=enemy ## desc:造成8点伤。',
   },
-  {
-    key: 'selfRamp',
-    label: '自伤递增',
-    kind: 'text',
-    help: '自伤类蛊虫如 base=1|step=2 表示首次扣1、之后每次+2（天机蛊窥天机折寿）',
-  },
 ];
 
 const RELIC_TRIGGER_OPTS = [
   { value: 'combatStart', label: '战斗开始 combatStart' },
   { value: 'turnStart', label: '回合开始 turnStart' },
+  { value: 'handEmpty', label: '手牌为空 handEmpty' },
   { value: 'passive', label: '常驻 passive' },
 ];
 
@@ -335,12 +329,6 @@ export function cardDefToRow(c: CardDef): string[] {
     const v = c.playCondition as { hpPercentBelow?: number };
     row[pcIdx] = v.hpPercentBelow != null ? `hpPercentBelow=${v.hpPercentBelow}` : '';
   }
-  // 自伤递增对象需要序列化为 base=1|step=2
-  const srIdx = CARD_FIELDS.findIndex((f) => f.key === 'selfRamp');
-  if (srIdx >= 0 && c.selfRamp && typeof c.selfRamp === 'object') {
-    const v = c.selfRamp as { base?: number; step?: number };
-    row[srIdx] = `base=${v.base ?? 0}|step=${v.step ?? 0}`;
-  }
   return row;
 }
 
@@ -363,10 +351,6 @@ export function rowToCardDef(row: string[], idx: Map<string, number>): CardDef {
   if (typeof obj.playCondition === 'string' && obj.playCondition) {
     const m = obj.playCondition.match(/hpPercentBelow=([\d.]+)/);
     obj.playCondition = m ? { hpPercentBelow: Number(m[1]) } : undefined;
-  }
-  // 自伤递增特殊还原
-  if (typeof obj.selfRamp === 'string' && obj.selfRamp) {
-    obj.selfRamp = parseSelfRamp(obj.selfRamp) ?? undefined;
   }
   // 稀有度归一化（兼容旧 CSV / 自定义数据）
   obj.rarity = normalizeRarity(obj.rarity);
@@ -392,27 +376,6 @@ export function parsePlayCondition(s: string): { hpPercentBelow: number } | unde
   if (m) return { hpPercentBelow: Number(m[1]) };
   const n = Number(t);
   if (!Number.isNaN(n) && t !== '') return { hpPercentBelow: n };
-  return undefined;
-}
-
-// 自伤递增 selfRamp 在游戏内是对象 { base, step }，
-// 在 CSV / 配置工具里用文本 base=1|step=2 表达，二者需要编解码互转。
-export function encodeSelfRamp(v: unknown): string {
-  if (v && typeof v === 'object') {
-    const r = v as { base?: number; step?: number };
-    return `base=${r.base ?? 0}|step=${r.step ?? 0}`;
-  }
-  return v == null ? '' : String(v);
-}
-
-export function parseSelfRamp(s: string): { base: number; step: number } | undefined {
-  const t = (s ?? '').trim();
-  if (!t) return undefined;
-  const baseM = t.match(/base=([\d.-]+)/);
-  const stepM = t.match(/step=([\d.-]+)/);
-  if (baseM || stepM) {
-    return { base: baseM ? Number(baseM[1]) : 1, step: stepM ? Number(stepM[1]) : 2 };
-  }
   return undefined;
 }
 

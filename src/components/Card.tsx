@@ -1,12 +1,14 @@
 import React from 'react';
 import type { Card } from '../game/types';
 import { useGame } from '../store/gameStore';
+import { assetUrl } from '../utils/assetUrl';
 
 // 卡面图片映射：art 文件名 -> 资源 URL（静态文件，统一放在 public/cards/ 下）
 const ART_MAP: Record<string, string> = {
-  'aijiangcv.png': '/cards/aijiangcv.png',
-  'boyixi_2.png': '/cards/boyixi_2.png',
-  '春秋蝉.png': '/cards/春秋蝉.png',
+  'aijiangcv.png': assetUrl('cards/aijiangcv.png'),
+  'boyixi_2.png': assetUrl('cards/boyixi_2.png'),
+  '春秋蝉.png': assetUrl('cards/春秋蝉.png'),
+  '定仙游.png': assetUrl('cards/定仙游.png'),
 };
 
 const RARITY_COLOR: Record<string, string> = {
@@ -108,16 +110,13 @@ export default function CardView({
     const hpThreshold = Math.floor(player.maxHp * card.playCondition.hpPercentBelow);
     descText = descText.replace('{{HP}}', String(hpThreshold));
   }
-  if (card.selfRamp) {
-    // 自伤递增：直接展示"本次打出实际扣血值"，而非 base/step 规则参数。
-    // 已使用次数从战斗状态读取（战斗外/图鉴按首次计），公式与 combat.ts 一致：base + step*次数。
-    const used = combat?.selfRamp?.[card.defId] ?? 0;
-    const dmg = card.selfRamp.base + card.selfRamp.step * used;
-    descText = descText
-      .replace('{{DMG}}', String(dmg))
-      // 兼容旧模板占位符，避免残留
-      .replace('{{BASE}}', String(card.selfRamp.base))
-      .replace('{{STEP}}', String(card.selfRamp.step));
+  if (descText.includes('{{DMG}}')) {
+    // 递增值：寻找到含 increment 的攻击/自伤效果，按"基础值 + 递增值*已打出次数"展示本次实际扣血。
+    // 已使用次数从战斗状态读取（战斗外/图鉴按首次计），公式与 combat.ts 的 applyEffect 一致。
+    const used = combat?.playCount?.[card.defId] ?? 0;
+    const rampEffect = card.effects.find((ef) => ef.increment != null && (ef.type === 'attack' || ef.type === 'selfDamage'));
+    const dmg = rampEffect ? (rampEffect.value || 0) + (rampEffect.increment || 0) * used : 0;
+    descText = descText.replace('{{DMG}}', String(dmg));
   }
   return (
     <div
@@ -153,9 +152,13 @@ export default function CardView({
         <span className="card-name" style={{ color }}>{card.name}</span>
       </div>
       <div className="card-school-row">
-        <span className="card-name-tag card-retain-tag">{retain ? '保留' : ''}</span>
+        <span className="card-school-left">
+          {retain ? <span className="card-name-tag card-retain-tag">保留</span> : null}
+        </span>
         <span className="card-school">{card.school}</span>
-        <span className="card-name-tag card-exhaust-tag">{exhaust ? '消耗' : ''}</span>
+        <span className="card-school-right">
+          {exhaust ? <span className="card-name-tag card-exhaust-tag">消耗</span> : null}
+        </span>
       </div>
       <div className="card-desc">{highlightDesc(descText)}</div>
     </div>

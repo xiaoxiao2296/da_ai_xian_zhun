@@ -4,6 +4,7 @@ node_modules/
 # 构建产物
 dist/
 dist-ssr/
+release/
 
 # 日志（运行时生成，可随时重建）
 *.log

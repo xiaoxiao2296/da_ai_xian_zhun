@@ -204,8 +204,14 @@ body {
   padding: 0 4px;
 }
 .card-school-row {
-  display: flex; align-items: center; justify-content: center; gap: 4px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
 }
+.card-school-left  { justify-self: start; }
+.card-school-right { justify-self: end; }
 .card-name-tag:empty { display: none; }
 .card-name-tag {
   font-size: 10px; font-weight: 700; color: #fff; line-height: 1;
@@ -424,9 +430,13 @@ body {
 }
 
 /* ===== 流光效果：状态标签与真元/真气标签同款（背景渐变流动光），仅配色不同 ===== */
-.buff, .buff-power, .buff-guard {
+.buff, .buff-power {
   color: var(--gold);
   background: linear-gradient(90deg, rgba(212,175,55,0.15), rgba(212,175,55,0.40), rgba(212,175,55,0.15));
+}
+.buff-guard {
+  color: #79d6e8;
+  background: linear-gradient(90deg, rgba(121,214,232,0.15), rgba(121,214,232,0.40), rgba(121,214,232,0.15));
 }
 .atk-down {
   color: #ff7a7a;
@@ -449,6 +459,9 @@ body {
   background: linear-gradient(90deg, rgba(255,157,106,0.15), rgba(255,157,106,0.40), rgba(255,157,106,0.15));
 }
 .buff, .buff-power, .buff-guard, .atk-down, .poison, .bleed, .weak, .vulnerable, .block, .energy, .no-draw {
+  display: inline-block;
+  font-size: 12px;
+  line-height: 1.4;
   background-size: 200% 100%;
   border-radius: 6px; padding: 2px 8px;
   animation: energyFlow 2.4s linear infinite;
@@ -485,7 +498,8 @@ body {
 }
 .hand::-webkit-scrollbar { height: 5px; }
 .hand::-webkit-scrollbar-thumb { background: rgba(180,150,210,0.4); border-radius: 3px; }
-.hand-count { position: absolute; top: 2px; right: 8px; font-size: 14px; color: var(--text); z-index: 3; }
+.hand-count-bottom { color: var(--text); font-size: 11px; text-align: center; border: 1px solid var(--muted); border-radius: 6px; padding: 4px 2px; background: var(--panel2); }
+.hand-count-bottom.full { color: #e07d7d; border-color: #e07d7d; } /* 手牌达上限提示 */
 /* 右侧窄栏（⑤）：牌堆信息(抽/弃/耗) + 结束回合按钮，宽度由 --side-ratio 比例控制
    顶部牌堆信息靠上、右侧操作块(战报/结束/手牌数)用 margin-top:auto 沉到底部，
    手牌数往下扩而不挤压上方其它按键 */
@@ -673,6 +687,10 @@ body {
 .rest-tab:not(:last-child) { border-right: 1px solid var(--gold); }
 .rest-tab:hover { background: var(--panel2); color: var(--text); }
 .rest-tab.active { background: var(--gold); color: #111; font-weight: bold; }
+
+/* 休整场景：炼化精进卡牌较多时可滚动 */
+.rest-scene { overflow-y: auto; scrollbar-width: none; }
+.rest-scene::-webkit-scrollbar { width: 0; display: none; }
 
 /* ===== 消息提示 ===== */
 .rest-msg {
@@ -959,6 +977,15 @@ body {
   z-index: 1;
   padding: 16px;
 }
+/* 主界面右上角设置按钮（复用 .btn-collection 样式）*/
+.title-settings-btn {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 5;
+  font-size: 11px;
+  padding: 6px 12px;
+}
 .title-content {
   position: relative;
   display: flex;
@@ -1184,6 +1211,12 @@ body {
   background:
     radial-gradient(60% 70% at 50% 60%, rgba(0,0,0,0) 0%, rgba(0,0,0,0.45) 80%),
     linear-gradient(180deg, rgba(10,6,18,0.35) 0%, rgba(0,0,0,0.15) 50%, rgba(0,0,0,0.55) 100%);
+}
+
+/* 章节场景图背景：暗化晕影，向设备底色过渡，保证前景文字/卡牌可读 */
+.ink-bg-img-overlay {
+  background:
+    radial-gradient(125% 95% at 50% 38%, rgba(14,11,22,0.28) 0%, rgba(14,11,22,0.60) 70%, rgba(14,11,22,0.88) 100%);
 }
 
 /* 战斗底部右侧列：战报 / 结束按钮一行，手牌数量置于结束按钮下方

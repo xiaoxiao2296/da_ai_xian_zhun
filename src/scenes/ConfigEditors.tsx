@@ -1,5 +1,5 @@
 import type { Card, CardEffect, EffectType } from '../game/types';
-import { encodeEffects, encodeUpgrade, encodePlayCondition, parsePlayCondition, encodeSelfRamp, parseSelfRamp } from '../data/csv';
+import { encodeEffects, encodeUpgrade, encodePlayCondition, parsePlayCondition } from '../data/csv';
 
 // -------------------------------------------------------------
 // 结构化编辑器：把「效果 effects」与「强化覆盖 upgrade」做成和其它
@@ -89,6 +89,7 @@ export function EffectsEditor({
           <span><b>数值</b>：核心数字（伤害量、护盾量、抽牌数等）</span>
           <span><b>次数</b>：作用几次（如中毒持续回合、回血次数）</span>
           <span><b>目标</b>：打敌人还是作用自己</span>
+          <span><b>递增值</b>：随蛊虫逐次打出累加（数值=基础值+递增值×次数，仅攻击/护盾/自伤生效）</span>
           <span><b>杀招联动</b>：同一流派连续出牌时额外触发的效果（留空=不联动）</span>
         </div>
       )}
@@ -167,6 +168,19 @@ export function EffectsEditor({
                 </option>
               ))}
             </select>
+          </div>
+          <div className={'cfg-fld' + (dm.value ? ' cfg-fld-disabled' : '')}>
+            <label className="cfg-fld-label" title="递增值 increment：本蛊虫逐次打出时，该效果数值 = 基础值(value) + 递增值(increment) × 已打出次数。仅攻击/护盾/自伤生效">
+              递增值 increment
+            </label>
+            <input
+              className="cfg-input cfg-num"
+              type="number"
+              placeholder={dm.value ? '（无需填写）' : '如 2'}
+              disabled={dm.value}
+              value={dm.value ? '' : (e.increment ?? '')}
+              onChange={(ev) => setEffect(i, { increment: numOrUndef(ev.target.value) })}
+            />
           </div>
           <div className="cfg-fld cfg-fld-combo">
             <label className="cfg-fld-label" title="杀招联动类型 comboType：同流派连出时额外触发的类型">
@@ -352,18 +366,6 @@ export function UpgradeEditor({
           value={up.playCondition ? encodePlayCondition(up.playCondition) : ''}
           onChange={(ev) =>
             setField('playCondition', ev.target.value.trim() ? parsePlayCondition(ev.target.value) : undefined)
-          }
-        />
-        <label className="cfg-field-label" title="自伤递增 selfRamp：强化后按 base + step*使用次数 扣血，如 base=1|step=2，留空=沿用原配置">
-          自伤递增
-        </label>
-        <input
-          className="cfg-input cfg-input-narrow"
-          type="text"
-          placeholder="如 base=1|step=2"
-          value={up.selfRamp ? encodeSelfRamp(up.selfRamp) : ''}
-          onChange={(ev) =>
-            setField('selfRamp', ev.target.value.trim() ? parseSelfRamp(ev.target.value) : undefined)
           }
         />
         <label className="cfg-checkbox-label" title="消耗 exhaust：强化后打出即移出本场（不进弃牌堆）">
