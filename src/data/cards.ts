@@ -29,9 +29,10 @@ export const CARD_DEFS: Record<string, CardDef> = {
   },
   zhan_yi: {
     defId: 'zhan_yi', name: '战意蛊', rank: 3, school: '力道', rarity: 'rare',
-    cost: 1, desc: '本回合伤害 +2。',
-    effects: [{ type: 'buff', value: 2, target: 'self' }],
-    upgrade: { effects: [{ type: 'buff', value: 3, target: 'self' }], desc: '本回合伤害 +3。' },
+    cost: 1, cardType: 'power',
+    desc: '本回合伤害 +3，若本回合上一张蛊虫为同流派，额外获取3真气。',
+    effects: [{ type: 'buff', value: 3, target: 'self', comboType: 'defend', comboValue: 3 }],
+    upgrade: { effects: [{ type: 'buff', value: 5, target: 'self', comboType: 'defend', comboValue: 5 }], desc: '本回合伤害 +5，若本回合上一张蛊虫为同流派，额外获取5真气。' },
   },
 
   // —— 智道：抽牌/控场 ——
@@ -201,16 +202,17 @@ export const CARD_DEFS: Record<string, CardDef> = {
   },
 
   // ===== 力道体系扩展（设计方案落地：docs/plans/力道体系_设计方案.md）=====
-  // 注意：combat.ts 的杀招联动(combo)仅对 attack 效果生效，故纯增益/防御卡的
-  //       “联动”通过附加小额 attack 落地（棕熊本力蛊/硬气蛊/金罡蛊），保持力道连招体系。
+  // 与 public/data/cards.csv 保持同步：杀招联动(combo)现已支持 attack/defend/guard/draw
+  // 四类外挂 comboType（见 combat.ts applyComboBonus），防御/增益/抽牌卡可直接以
+  // comboType 表达联动，无需再借小额 attack 落地。
 
   ku_li: {
     defId: 'ku_li', name: '苦力蛊', rank: 4, school: '力道', rarity: 'rare', cost: 2,
     cardType: 'attack',
-    desc: '自伤 4 点，造成 14 点伤。若本回合上一张蛊虫为同流派，额外 +5 伤。',
+    desc: '自伤 4 点，造成 16 点伤。若本回合上一张蛊虫为同流派，额外 +5 伤。',
     effects: [
       { type: 'selfDamage', value: 4, target: 'self' },
-      { type: 'attack', value: 14, target: 'enemy', comboType: 'attack', comboValue: 5 },
+      { type: 'attack', value: 16, target: 'enemy', comboType: 'attack', comboValue: 5 },
     ],
     upgrade: { effects: [
       { type: 'selfDamage', value: 4, target: 'self' },
@@ -219,7 +221,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
     sfx: 'attack.mp3',
   },
   quan_li_yi_fu: {
-    defId: 'quan_li_yi_fu', name: '全力以赴蛊', rank: 3, school: '力道', rarity: 'rare', cost: 2,
+    defId: 'quan_li_yi_fu', name: '全力以赴蛊', rank: 3, school: '力道', rarity: 'epic', cost: 1,
     cardType: 'skill',
     desc: '造成 {{DMG}} 点伤，本场战斗每使用一次，递增2点伤。',
     effects: [
@@ -231,17 +233,15 @@ export const CARD_DEFS: Record<string, CardDef> = {
     ], desc: '造成 {{DMG}} 点伤，本场战斗每使用一次，递增4点伤。' },
   },
   guan_li: {
-    defId: 'guan_li', name: '惯力蛊', rank: 4, school: '力道', rarity: 'rare', cost: 2,
-    cardType: 'attack',
-    desc: '造成 12 点伤，并获得 4 真气。',
+    defId: 'guan_li', name: '惯力蛊', rank: 4, school: '力道', rarity: 'rare', cost: 0,
+    cardType: 'skill',
+    desc: '造成 5 点伤。若本回合上一张蛊虫为同流派，抽2张牌。',
     effects: [
-      { type: 'attack', value: 12, target: 'enemy' },
-      { type: 'defend', value: 4, target: 'self' },
+      { type: 'attack', value: 5, target: 'enemy', comboType: 'draw', comboValue: 2 },
     ],
     upgrade: { effects: [
-      { type: 'attack', value: 17, target: 'enemy' },
-      { type: 'defend', value: 6, target: 'self' },
-    ], desc: '造成 17 点伤，并获得 6 真气。' },
+      { type: 'attack', value: 8, target: 'enemy', comboType: 'draw', comboValue: 3 },
+    ], desc: '造成 8点伤。若本回合上一张蛊虫为同流派，抽3张牌。' },
     sfx: 'attack.mp3',
   },
   li_qi: {
@@ -253,9 +253,9 @@ export const CARD_DEFS: Record<string, CardDef> = {
       { type: 'attack', value: 8, target: 'enemy' },
     ],
     upgrade: { effects: [
-      { type: 'attack', value: 12, target: 'enemy', comboType: 'attack', comboValue: 3 },
-      { type: 'attack', value: 12, target: 'enemy' },
-    ], desc: '造成 12 点伤，再造成 12 点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。' },
+      { type: 'attack', value: 9, target: 'enemy', comboType: 'attack', comboValue: 3 },
+      { type: 'attack', value: 9, target: 'enemy' },
+    ], desc: '造成 10点伤，再造成 10点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。' },
     sfx: 'attack.mp3',
   },
   zi_li_geng_sheng: {
@@ -274,43 +274,39 @@ export const CARD_DEFS: Record<string, CardDef> = {
   zong_xiong_ben_li: {
     defId: 'zong_xiong_ben_li', name: '棕熊本力蛊', rank: 2, school: '力道', rarity: 'rare', cost: 1,
     cardType: 'skill',
-    desc: '本回合伤害 +2，造成 2 点伤。若本回合上一张蛊虫为同流派，额外 +2 伤。',
+    desc: '本回合伤害 +3。若本回合上一张蛊虫为同流派，额外 +3 伤。',
     effects: [
-      { type: 'buff', value: 2, target: 'self' },
-      { type: 'attack', value: 2, target: 'enemy', comboType: 'attack', comboValue: 2 },
+      { type: 'buff', value: 3, target: 'self' },
+      { type: 'attack', value: 2, target: 'enemy', comboType: 'attack', comboValue: 3 },
     ],
     upgrade: { effects: [
-      { type: 'buff', value: 3, target: 'self' },
-      { type: 'attack', value: 2, target: 'enemy', comboType: 'attack', comboValue: 2 },
-    ], desc: '本回合伤害 +3，造成 2 点伤。若本回合上一张蛊虫为同流派，额外 +2 伤。' },
+      { type: 'buff', value: 5, target: 'self' },
+      { type: 'attack', value: 2, target: 'enemy', comboType: 'attack', comboValue: 5 },
+    ], desc: '本回合伤害 +5。若本回合上一张蛊虫为同流派，额外 +5 伤。' },
     sfx: 'attack.mp3',
   },
   jin_gang: {
     defId: 'jin_gang', name: '金罡蛊', rank: 3, school: '力道', rarity: 'rare', cost: 1,
     cardType: 'skill',
-    desc: '获得 5 真气，造成 3 点伤。若本回合上一张蛊虫为同流派，额外 +2 伤。',
+    desc: '获得 5 真气。若本回合上一张蛊虫为同流派，额外获得1护体。',
     effects: [
-      { type: 'defend', value: 5, target: 'self' },
-      { type: 'attack', value: 3, target: 'enemy', comboType: 'attack', comboValue: 2 },
+      { type: 'defend', value: 5, target: 'self', comboType: 'guard', comboValue: 1 },
     ],
     upgrade: { effects: [
-      { type: 'defend', value: 8, target: 'self' },
-      { type: 'attack', value: 5, target: 'enemy', comboType: 'attack', comboValue: 2 },
-    ], desc: '获得 8 真气，造成 5 点伤。若本回合上一张蛊虫为同流派，额外 +2 伤。' },
+      { type: 'defend', value: 5, target: 'self', comboType: 'guard', comboValue: 2 },
+    ], desc: '获得 5 真气。若本回合上一张蛊虫为同流派，额外获得2护体。' },
     sfx: 'defend.mp3',
   },
   tong_pi: {
     defId: 'tong_pi', name: '铜皮蛊', rank: 1, school: '力道', rarity: 'rare', cost: 1,
     cardType: 'skill',
-    desc: '获得 3 真气，本回合伤害 +1。',
+    desc: '获得 5 真气。若本回合上一张蛊虫为同流派，额外获得 3 真气。',
     effects: [
-      { type: 'defend', value: 3, target: 'self' },
-      { type: 'buff', value: 1, target: 'self' },
+      { type: 'defend', value: 5, target: 'self', comboType: 'defend', comboValue: 3 },
     ],
     upgrade: { effects: [
-      { type: 'defend', value: 5, target: 'self' },
-      { type: 'buff', value: 2, target: 'self' },
-    ], desc: '获得 5 真气，本回合伤害 +2。' },
+      { type: 'defend', value: 8, target: 'self', comboType: 'defend', comboValue: 3 },
+    ], desc: '获得 8真气。若本回合上一张蛊虫为同流派，额外获得 3 真气。' },
     sfx: 'defend.mp3',
   },
   heng_chong: {
@@ -328,15 +324,15 @@ export const CARD_DEFS: Record<string, CardDef> = {
   ying_qi: {
     defId: 'ying_qi', name: '硬气蛊', rank: 2, school: '力道', rarity: 'rare', cost: 1,
     cardType: 'skill',
-    desc: '获得 6 真气，造成 3 点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。',
+    desc: '获得 3 真气，造成 3 点伤。若本回合上一张蛊虫为同流派，获得 5 真气。',
     effects: [
-      { type: 'defend', value: 6, target: 'self' },
-      { type: 'attack', value: 3, target: 'enemy', comboType: 'attack', comboValue: 3 },
+      { type: 'defend', value: 3, target: 'self' },
+      { type: 'attack', value: 3, target: 'enemy', comboType: 'defend', comboValue: 3 },
     ],
     upgrade: { effects: [
       { type: 'defend', value: 9, target: 'self' },
-      { type: 'attack', value: 3, target: 'enemy', comboType: 'attack', comboValue: 3 },
-    ], desc: '获得 9 真气，造成 3 点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。' },
+      { type: 'attack', value: 3, target: 'enemy', comboType: 'defend', comboValue: 5 },
+    ], desc: '获得 3 真气，造成 3 点伤。若本回合上一张蛊虫为同流派，获得 5 真气。' },
     sfx: 'defend.mp3',
   },
   da_li_zhen_wu: {

@@ -385,9 +385,9 @@ body {
   from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
   to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
-.stats { display: flex; gap: 7px; margin-top: 4px; font-size: 12px; font-weight: bold; }
+.stats { display: flex; gap: 7px; margin-top: 4px; font-size: 10px; font-weight: bold; }
 .energy { color: var(--jade); font-weight: bold; }
-.enemy-stats { display: flex; justify-content: flex-start; gap: 7px; margin-top: 5px; font-size: 12px; font-weight: bold; }
+.enemy-stats { display: flex; justify-content: flex-start; gap: 7px; margin-top: 5px; font-size: 10px; font-weight: bold; }
 .block { color: #8fd3ff; font-weight: bold; }
 .buff { color: var(--gold); font-weight: bold; }
 .poison { color: #6fcf6a; }
@@ -460,10 +460,10 @@ body {
 }
 .buff, .buff-power, .buff-guard, .atk-down, .poison, .bleed, .weak, .vulnerable, .block, .energy, .no-draw {
   display: inline-block;
-  font-size: 12px;
+  font-size: 10px;
   line-height: 1.4;
   background-size: 200% 100%;
-  border-radius: 6px; padding: 2px 8px;
+  border-radius: 6px; padding: 1px 7px;
   animation: energyFlow 2.4s linear infinite;
 }
 .intent { margin-top: 4px; color: var(--blood); font-size: 14px; font-weight: bold; letter-spacing: 0.5px; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
@@ -639,7 +639,12 @@ body {
 .reward-actions { display: flex; gap: 16px; justify-content: center; margin-top: 10px; align-self: flex-end; }
 .reward-tip, .rest-tip { color: var(--muted); }
 .reward-tip { font-size: 12px; margin-top: 2px; }
-.rest-tip { font-size: 13px; }
+/* 休整顶部提示：更醒目（金色 + 淡金描边底，居中） */
+.rest-tip {
+  font-size: 14px; color: var(--gold); font-weight: bold; text-align: center;
+  background: rgba(212, 175, 55, 0.08); border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 8px; padding: 5px 12px; margin: 2px auto 0; width: fit-content;
+}
 .event-text { line-height: 1.5; max-width: 560px; font-size: 14px; }
 .event-result { color: var(--jade); margin: 8px 0; }
 .event-options { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin: 0 auto; align-items: center; }
@@ -668,6 +673,7 @@ body {
 .shop-tip { color: var(--muted); font-size: 13px; margin-top: 8px; }
 .shop-relics { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .rest-actions, .result-actions { display: flex; gap: 16px; flex-wrap: wrap; }
+.rest-actions { justify-content: center; }
 .result-actions { gap: 10px; margin-top: 10px; }
 .rest-btn {
   background: var(--panel); border: 1px solid var(--gold); border-radius: 12px;
@@ -678,7 +684,10 @@ body {
 .rest-btn span { font-size: 13px; color: var(--muted); }
 
 /* ===== 休整 Tab 切换 ===== */
-.rest-tabs { display: flex; gap: 0; margin-bottom: 16px; border-radius: 10px; overflow: hidden; border: 1px solid var(--gold); }
+.rest-tabs {
+  display: flex; gap: 0; margin-bottom: 16px; border-radius: 10px; overflow: hidden; border: 1px solid var(--gold);
+  flex: 0 0 auto;
+}
 .rest-tab {
   flex: 1; background: var(--panel); color: var(--muted); border: none;
   padding: 8px 14px; cursor: pointer; font-size: 13px; font-family: inherit;
@@ -688,9 +697,16 @@ body {
 .rest-tab:hover { background: var(--panel2); color: var(--text); }
 .rest-tab.active { background: var(--gold); color: #111; font-weight: bold; }
 
-/* 休整场景：炼化精进卡牌较多时可滚动 */
-.rest-scene { overflow-y: auto; scrollbar-width: none; }
-.rest-scene::-webkit-scrollbar { width: 0; display: none; }
+
+/* 休整场景：Tab 栏固定，仅下方 .rest-body 滚动。
+   关键：.rest-scene 是 flex 子项，默认 min-height:auto 会保持内容高度导致整页被设备框裁掉、
+   .rest-body 无法滚动；必须 min-height:0 让它收缩到设备框内，.rest-body 才能内部滚动。 */
+.rest-scene { display: flex; flex-direction: column; min-height: 0; }
+.rest-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; cursor: grab; }
+.rest-body::-webkit-scrollbar { width: 0; display: none; }
+/* 炼化卡牌区顶部留白：第一排选中/悬停会向上放大（scale 1.12 / translateY(-8px)），
+   留白避免被 .rest-body 滚动区上边缘裁掉（仅炼化页，不影响奖励/商铺） */
+.rest-upgrade .reward-cards { padding-top: 20px; }
 
 /* ===== 消息提示 ===== */
 .rest-msg {

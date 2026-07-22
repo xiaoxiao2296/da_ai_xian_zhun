@@ -99,5 +99,71 @@ function assert(cond: boolean, msg: string) {
   assert(s.over && s.result === 'lose', '玩家生命归零判定失败');
 }
 
+// Test 7: 杀招联动附加奖励（defend/guard/draw 外挂 comboType 必须生效）
+// 这些非攻击类联动此前被引擎忽略（仅 attack 分支处理），是静默 bug。
+{
+  // 7a: defend 联动 —— 硬气蛊/铜皮蛊/战意蛊的「联动额外真气」
+  {
+    const p = makePlayer();
+    const s = startCombat(p, 'gu_chong');
+    s.player.energy = 99;
+    s.discardPile.push(...s.hand);
+    s.hand = [];
+    const c = instantiateCard('jin_gang');
+    c.effects = [{ type: 'defend', value: 5, target: 'self', comboType: 'defend', comboValue: 5 }];
+    s.hand.push(c);
+    s.comboSchool = c.school; // 上一张同流派 → 触发联动
+    const blockBefore = s.player.block;
+    playCard(s, 0);
+    assert(s.player.block - blockBefore === 10, `defend 联动：基础5+联动5=10 真气 (实际 ${s.player.block - blockBefore})`);
+  }
+  // 7b: guard 联动 —— 金罡蛊的「联动额外护体」
+  {
+    const p = makePlayer();
+    const s = startCombat(p, 'gu_chong');
+    s.player.energy = 99;
+    s.discardPile.push(...s.hand);
+    s.hand = [];
+    const c = instantiateCard('jin_gang');
+    c.effects = [{ type: 'defend', value: 5, target: 'self', comboType: 'guard', comboValue: 1 }];
+    s.hand.push(c);
+    s.comboSchool = c.school;
+    const guardBefore = s.player.guard;
+    playCard(s, 0);
+    assert(s.player.guard - guardBefore === 1, `guard 联动：护体 +1 (实际 ${s.player.guard - guardBefore})`);
+  }
+  // 7c: draw 联动 —— 惯力蛊的「联动抽牌」
+  {
+    const p = makePlayer();
+    const s = startCombat(p, 'gu_chong');
+    s.player.energy = 99;
+    s.discardPile.push(...s.hand);
+    s.hand = [];
+    const c = instantiateCard('guan_li');
+    c.effects = [{ type: 'attack', value: 5, target: 'enemy', comboType: 'draw', comboValue: 2 }];
+    s.hand.push(c);
+    s.comboSchool = c.school;
+    const handLen = s.hand.length; // 1（仅该卡）
+    playCard(s, 0);
+    // 打出移除 1 张，联动抽 2 张 → 手牌净 +2（相对打出前 -1）
+    assert(s.hand.length - (handLen - 1) === 2, `draw 联动：额外抽 2 张 (实际 ${s.hand.length - (handLen - 1)})`);
+  }
+  // 7d: 反向验证 —— 上一张非同流派时联动不触发
+  {
+    const p = makePlayer();
+    const s = startCombat(p, 'gu_chong');
+    s.player.energy = 99;
+    s.discardPile.push(...s.hand);
+    s.hand = [];
+    const c = instantiateCard('jin_gang');
+    c.effects = [{ type: 'defend', value: 5, target: 'self', comboType: 'guard', comboValue: 1 }];
+    s.hand.push(c);
+    s.comboSchool = '智道'; // 上一张不同流派 → 不触发联动
+    const guardBefore = s.player.guard;
+    playCard(s, 0);
+    assert(s.player.guard - guardBefore === 0, `非同流派：护体联动不触发 (实际 ${s.player.guard - guardBefore})`);
+  }
+}
+
 console.log(`\n战斗测试：${pass} 通过, ${fail} 失败`);
 if (fail > 0) process.exit(1);

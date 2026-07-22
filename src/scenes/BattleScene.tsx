@@ -19,6 +19,8 @@ const STATUS_TIPS: Record<string, string> = {
   energy: '真元：打出蛊虫需消耗对应点数的真元，每回合开始回满。',
   block: '真气：抵挡敌方造成的伤害，回合结束清零。',
   power: '力量：攻击类效果额外 +N 点伤害，持续整场战斗，不会随回合递减。',
+  damage: '伤害：本回合攻击类效果造成的伤害 +N（可叠加），回合结束清零。',
+  guard: '护体：获取真气效果额外+N 点真气，回合结束不清零。',
 };
 
 type Modal =
@@ -172,14 +174,24 @@ export default function BattleScene() {
                 <span className="tip-pop">{STATUS_TIPS.block}</span>
               </span>
             )}
-              {combat.player.attackBuff !== 0 && <span className="buff">伤害 {combat.player.attackBuff > 0 ? '+' : ''}{combat.player.attackBuff}</span>}
+              {combat.player.attackBuff !== 0 && (
+                <span className="status-tip">
+                  <span className="buff">伤害 {combat.player.attackBuff > 0 ? '+' : ''}{combat.player.attackBuff}</span>
+                  <span className="tip-pop">{STATUS_TIPS.damage}</span>
+                </span>
+              )}
               {combat.player.power !== 0 && (
               <span className="status-tip">
                 <span className="buff buff-power">力量 {(combat.player.power ?? 0) > 0 ? '+' : ''}{combat.player.power}</span>
                 <span className="tip-pop">{STATUS_TIPS.power}</span>
               </span>
             )}
-              {combat.player.guard !== 0 && <span className="buff buff-guard">护体 {(combat.player.guard ?? 0) > 0 ? '+' : ''}{combat.player.guard}</span>}
+              {combat.player.guard !== 0 && (
+                <span className="status-tip">
+                  <span className="buff buff-guard">护体 {(combat.player.guard ?? 0) > 0 ? '+' : ''}{combat.player.guard}</span>
+                  <span className="tip-pop">{STATUS_TIPS.guard}</span>
+                </span>
+              )}
               {combat.player.debuffs?.poison ? <span className="status-tip"><span className="poison">中毒 {combat.player.debuffs.poison}</span><span className="tip-pop">{STATUS_TIPS.poison}</span></span> : null}
               {combat.player.debuffs?.bleed ? <span className="status-tip"><span className="bleed">流血 {combat.player.debuffs.bleed}</span><span className="tip-pop">{STATUS_TIPS.bleed}</span></span> : null}
 

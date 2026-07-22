@@ -370,6 +370,22 @@ export function playCard(state: CombatState, handIndex: number): boolean {
     return true;
 }
 
+function applyComboBonus(state: CombatState, type: string, value: number, card: Card): void {
+  // 杀招联动附加奖励：除攻击类（comboType==='attack'，已在 attack 分支内联处理）外，
+  // defend / guard / draw 等都会以外挂 comboType 形式挂在非攻击效果上
+  // （如硬气蛊/铜皮蛊/战意蛊的「联动额外真气」、金罡蛊的「联动护体」、惯力蛊的「联动抽牌」）。
+  if (type === 'defend') {
+    gainBlock(state, value);
+    state.log.push(`杀招联动：真气 +${value}`);
+  } else if (type === 'guard') {
+    state.player.guard = (state.player.guard || 0) + value;
+    state.log.push(`杀招联动：护体 +${value}`);
+  } else if (type === 'draw') {
+    drawCards(state, value);
+    state.log.push(`杀招联动：抽 ${value} 张牌`);
+  }
+}
+
 function applyEffect(state: CombatState, e: Card['effects'][number], combo: boolean, card: Card, rampN = 0): void {
   const p = state.player;
   const en = state.enemy;
@@ -385,10 +401,13 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
         let dmg = rollDamage(effVal + p.attackBuff + (p.power || 0));
         if (combo && e.comboType === 'attack') dmg += e.comboValue || 0;
         // 流派专属至宝：该流派攻击伤害加成（百分比）
-        const atkBonus = state.player.relics
-          .filter((r) => r.school === card.school && r.schoolAttackBonus)
-          .reduce((s, r) => s + (r.schoolAttackBonus || 0), 0);
-        if (atkBonus) dmg = Math.round(dmg * (1 + atkBonus / 100));
+        const atkRelics = state.player.relics.filter((r) => r.school === card.school && r.schoolAttackBonus);
+        const atkBonus = atkRelics.reduce((s, r) => s + (r.schoolAttackBonus || 0), 0);
+        if (atkBonus) {
+          const before = dmg;
+          dmg = Math.round(dmg * (1 + atkBonus / 100));
+          state.log.push(`${atkRelics.map((r) => r.name).join('、')} 攻击 +${atkBonus}%：${before} → ${dmg}`);
+        }
         const hit = dealToEnemy(state, dmg);
         state.log.push(`你 造成 ${hit.dealt} 点伤${hit.absorbed > 0 ? `（真气抵消 ${hit.absorbed}）` : ''}`);
       }
@@ -396,12 +415,13 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
     }
     case 'defend': {
       // 流派专属至宝：该流派真气护盾加成（百分比）
-      const defBonus = state.player.relics
-        .filter((r) => r.school === card.school && r.schoolDefendBonus)
-        .reduce((s, r) => s + (r.schoolDefendBonus || 0), 0);
-      const val = Math.round(((e.value || 0) + (e.increment || 0) * rampN) * (1 + defBonus / 100));
+      const defRelics = state.player.relics.filter((r) => r.school === card.school && r.schoolDefendBonus);
+      const defBonus = defRelics.reduce((s, r) => s + (r.schoolDefendBonus || 0), 0);
+      const base = (e.value || 0) + (e.increment || 0) * rampN;
+      const val = Math.round(base * (1 + defBonus / 100));
       gainBlock(state, val);
       state.log.push(`获得 ${val} 真气`);
+      if (defBonus) state.log.push(`${defRelics.map((r) => r.name).join('、')} 真气 +${defBonus}%：${base} → ${val}`);
       break;
     }
     case 'draw':
@@ -484,6 +504,13 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
       }
       break;
     }
+  }
+
+  // 杀招联动额外效果：comboType/comboValue 在联动时附加对应类型奖励。
+  // 攻击类（comboType==='attack'）已在上方 attack 分支内联处理；
+  // 此处统一处理防御类（comboType==='defend'，如硬气蛊/铜皮蛊/战意蛊的「额外真气」）。
+  if (combo && e.comboType && e.comboType !== 'attack') {
+    applyComboBonus(state, e.comboType, e.comboValue || 0, card);
   }
 }
 
