@@ -221,15 +221,14 @@ export const CARD_DEFS: Record<string, CardDef> = {
   quan_li_yi_fu: {
     defId: 'quan_li_yi_fu', name: '全力以赴蛊', rank: 3, school: '力道', rarity: 'rare', cost: 2,
     cardType: 'skill',
-    desc: '本回合伤害 +3，抽 1 张牌。',
+    desc: '造成 {{DMG}} 点伤，本场战斗每使用一次，递增2点伤。',
     effects: [
-      { type: 'buff', value: 3, target: 'self' },
-      { type: 'draw', amount: 1, target: 'self' },
+      { type: 'attack', value: 3, target: 'enemy', increment: 2 },
     ],
     upgrade: { effects: [
-      { type: 'buff', value: 5, target: 'self' },
+      { type: 'attack', value: 5, target: 'enemy', increment: 4 },
       { type: 'draw', amount: 2, target: 'self' },
-    ], desc: '本回合伤害 +5，抽 2 张牌。' },
+    ], desc: '造成 {{DMG}} 点伤，本场战斗每使用一次，递增4点伤。' },
   },
   guan_li: {
     defId: 'guan_li', name: '惯力蛊', rank: 4, school: '力道', rarity: 'rare', cost: 2,

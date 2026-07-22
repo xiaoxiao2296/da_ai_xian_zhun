@@ -17,6 +17,8 @@ const KNOWN_SFX = [
   'gong_ji.mp3',       // 攻击类
   'fang_yu.mp3',       // 真气防御类
   'hui_fu.mp3',        // 回真元 / 治疗 / 增益类
+  'start.mp3',         // 主界面进入游戏
+  'end.mp3',           // 游戏失败 / 重开本场 / 重开本局
 ];
 
 // 文件名 -> 资源 URL

@@ -21,7 +21,7 @@ function ensureCtx() {
     const AC = window.AudioContext || (window as any).webkitAudioContext;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.5;
+    master.gain.value = muted ? 0 : 0.2;
     master.connect(ctx.destination);
     padGain = ctx.createGain();
     padGain.gain.value = 0.18;
@@ -141,7 +141,7 @@ export function toggleMute(): boolean {
   muted = !muted;
   if (master && ctx) {
     master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setTargetAtTime(muted ? 0 : 0.5, ctx.currentTime, 0.3);
+    master.gain.setTargetAtTime(muted ? 0 : 0.2, ctx.currentTime, 0.3);
   }
   return muted;
 }

@@ -283,6 +283,7 @@ export const useGame = create<GameStore>((set, get) => ({
       hasSave: true,
     });
     saveGameState(get());
+    playSfx('start.mp3'); // 主界面进入游戏音效
   },
 
   selectNode: (node) => {
@@ -563,12 +564,14 @@ export const useGame = create<GameStore>((set, get) => ({
       preCombatHp != null ? { ...player, hp: preCombatHp, block: 0 } : player;
     const newCombat = startCombat(restoredPlayer, enemyDefId, chapter, combat.seed);
     set({ combat: newCombat, scene: 'battle' });
+    playSfx('end.mp3'); // 重开本场音效
   },
 
   // 本局重开：放弃当前进度，清存档回到标题
   restartGame: () => {
     clearSavedState();
     set({ scene: 'title', map: null, combat: null, currentNode: null, committedBattleNode: null, chapter: 1, immortalTaken: [], relicsTaken: [], resultWin: false, isFinalWin: false, hiddenAvailable: false, hasSave: false });
+    playSfx('end.mp3'); // 重开本局音效
   },
 
   openConfig: () => {
@@ -604,6 +607,7 @@ export const useGame = create<GameStore>((set, get) => ({
       combat: null,
       hasSave: true,
     });
+    playSfx('start.mp3'); // 主界面进入游戏音效（读档）
   },
 
   clearSave: () => {
@@ -622,6 +626,7 @@ function finishCombat(
   if (combat.result === 'lose') {
     clearSavedState(); // 陨落则本局结束，清除存档
     set({ scene: 'result', resultWin: false, hasSave: false, committedBattleNode: null });
+    playSfx('end.mp3'); // 游戏失败音效
     return;
   }
   // 胜利：生成奖励
@@ -693,6 +698,7 @@ function advanceAfterNode(
   const { currentNode, player } = get();
   if (player.hp <= 0) {
     set({ scene: 'result', resultWin: false });
+    playSfx('end.mp3'); // 游戏失败音效
     return;
   }
   if (currentNode?.type === 'boss') {
