@@ -181,9 +181,6 @@ body {
   color: var(--jade); font-weight: bold; background: rgba(80,200,140,0.2);
   border-radius: 4px; padding: 0 4px;
 }
-/* 至宝减费显示：原消耗划线 + 减后消耗高亮 */
-.card-cost-old { text-decoration: line-through; opacity: 0.55; margin-right: 3px; font-weight: normal; }
-.card-cost-new { color: var(--text); font-weight: bold; background: var(--jade); }
 /*卡牌顶部转数*/
 .card-rank { color: #6b5640; font-weight: bold;}
 .card-immortal-tag { color: var(--gold); font-weight: bold; }
@@ -197,7 +194,7 @@ body {
 .card-exhaust { background:
   radial-gradient(120% 80% at 50% 0%, rgba(120,90,150,0.10), transparent 60%),
   linear-gradient(165deg, #e7dccb 0%, #d9c9b0 55%, #cdb99c 100%); }
-/* 名称行：保留在左、名称居中、消耗在右，同行不拉长 */
+/* 名称行：只居中卡名，不拉长；保留/消耗角标在流派行 .card-school-row 内 */
 .card-name-row {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   position: relative; z-index: 1; min-height: 18px;

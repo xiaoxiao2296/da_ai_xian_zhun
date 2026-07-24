@@ -145,13 +145,7 @@ export default function CardView({
       {/* 宣纸纹理与水墨晕染层 */}
       <div className="ink-wash" aria-hidden />
       <div className="card-top">
-        <span className="card-cost">
-          真元{' '}
-          {card.baseCost != null && card.baseCost !== card.cost && (
-            <span className="card-cost-old">{card.baseCost}</span>
-          )}
-          <span className={card.baseCost != null && card.baseCost !== card.cost ? 'card-cost-new' : ''}>{card.cost}</span>
-        </span>
+        <span className="card-cost">真元 {card.cost}</span>
         <span className="card-type-tag">{typeLabel}</span>
         {immortal
           ? <span className="card-immortal-tag">仙蛊·{card.rank}转</span>

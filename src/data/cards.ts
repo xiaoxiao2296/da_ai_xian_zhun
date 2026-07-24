@@ -12,6 +12,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
     effects: [{ type: 'attack', value: 5, target: 'enemy', comboType: 'attack', comboValue: 3 }],
     upgrade: { effects: [{ type: 'attack', value: 8, target: 'enemy', comboType: 'attack', comboValue: 3 }], desc: '造成 8 点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。' },
     sfx: 'attack.mp3',
+    art: '白豕蛊.png',
   },
   // 基础防御（对应尖塔"防御"1费5格挡）
   fan_tie: {
@@ -22,10 +23,11 @@ export const CARD_DEFS: Record<string, CardDef> = {
     sfx: 'defend.mp3',
   },
   long_xiang_ju_li: {
-    defId: 'long_xiang_ju_li', name: '龙象巨力蛊', rank: 2, school: '力道', rarity: 'rare',
-    cost: 2, desc: '造成 12 点伤，并获得 4 真气。',
-    effects: [{ type: 'attack', value: 12, target: 'enemy' }, { type: 'defend', value: 4, target: 'self' }],
-    upgrade: { effects: [{ type: 'attack', value: 16, target: 'enemy' }, { type: 'defend', value: 6, target: 'self' }], desc: '造成 16 点伤，并获得 6 真气。' },
+    defId: 'long_xiang_ju_li', name: '龙象巨力蛊', rank: 4, school: '力道', rarity: 'rare',
+    cost: 1, cardType: 'power', desc: '抽一张牌，并力量 +1',
+    effects: [{ type: 'power', value: 1, target: 'self' }, { type: 'draw', amount: 1, target: 'self' }],
+    upgrade: { cost: 0, effects: [{ type: 'power', value: 1, target: 'self' }, { type: 'draw', amount: 1, target: 'self' }], desc: '抽一张牌，并力量 +1' },
+    art: '龙象巨力蛊.png',
   },
   qing_niu_lao_li: {
     defId: 'qing_niu_lao_li', name: '青牛劳力蛊', rank: 3, school: '力道', rarity: 'rare',
@@ -33,6 +35,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
     desc: '本回合伤害 +3，若本回合上一张蛊虫为同流派，额外获取3真气。',
     effects: [{ type: 'buff', value: 3, target: 'self', comboType: 'defend', comboValue: 3 }],
     upgrade: { effects: [{ type: 'buff', value: 5, target: 'self', comboType: 'defend', comboValue: 5 }], desc: '本回合伤害 +5，若本回合上一张蛊虫为同流派，额外获取5真气。' },
+    art: '青牛劳力蛊.png',
   },
 
   // —— 智道：抽牌/控场 ——
@@ -121,9 +124,9 @@ export const CARD_DEFS: Record<string, CardDef> = {
   chun_qiu_chan: {
     defId: 'chun_qiu_chan', name: '春秋蝉', rank: 6, school: '智道', rarity: 'legendary', isImmortal: true,
     cost: 1, exhaust: true, retain: true, playCondition: { hpPercentBelow: 0.2 }, dudChance: 0.2,
-    desc: '仅当生命 < 20% ({{HP}}) 方可催动：回 12 血，抽 2 张牌，真元 +2。有 20% 概率失败。',
+    desc: '仅当生命 < 20% ({{HP}}) 可催动：回 12 血，抽 2 张牌，真元 +2。20% 概率失败。',
     effects: [{ type: 'heal', value: 12, target: 'self' }, { type: 'draw', amount: 2, target: 'self' }, { type: 'gainEnergy', value: 2, target: 'self' }],
-    upgrade: { playCondition: { hpPercentBelow: 0.25 }, dudChance: 0.15, exhaust: true, retain: true, effects: [{ type: 'heal', value: 18, target: 'self' }, { type: 'draw', amount: 2, target: 'self' }, { type: 'gainEnergy', value: 3, target: 'self' }], desc: '仅当生命 < 25% ({{HP}}) 方可催动：回 18 血，抽 2 张牌，真元 +3。有 15% 概率失败。' },
+    upgrade: { playCondition: { hpPercentBelow: 0.25 }, dudChance: 0.15, exhaust: true, retain: true, effects: [{ type: 'heal', value: 18, target: 'self' }, { type: 'draw', amount: 2, target: 'self' }, { type: 'gainEnergy', value: 3, target: 'self' }], desc: '仅当生命 < 25% ({{HP}}) 可催动：回 18 血，抽 2 张牌，真元 +3。15% 概率失败。' },
     art: '春秋蝉.png',
     sfx: 'chun_qiu_chan.mp3',
   },
@@ -144,6 +147,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
     cost: 1, cardType: 'attack', exhaust: true, desc: '造成 16 点伤。',
     effects: [{ type: 'attack', value: 16, target: 'enemy' }],
     upgrade: { effects: [{ type: 'attack', value: 24, target: 'enemy' }], desc: '造成 24 点伤。' },
+    art: '骏马驰力蛊.png',
   },
   hua_jie: {
     defId: 'hua_jie', name: '化劫蛊', rank: 2, school: '智道', rarity: 'rare',
@@ -196,9 +200,10 @@ export const CARD_DEFS: Record<string, CardDef> = {
   // —— 势蛊·仙蛊（本场常驻强化）——
   li_liang: {
     defId: 'li_liang', name: '力量蛊', rank: 9, school: '力道', rarity: 'legendary', isImmortal: true,
-    cost: 1, cardType: 'power', exhaust: true, desc: '力量 +5',
+    cost: 2, cardType: 'power', desc: '力量 +5',
     effects: [{ type: 'power', value: 5, target: 'self' }],
-    upgrade: { effects: [{ type: 'power', value: 8, target: 'self' }], desc: '力量 +8' },
+    upgrade: { cost: 1, effects: [{ type: 'power', value: 8, target: 'self' }], desc: '力量 +8' },
+    art: '力量蛊.png',
   },
 
   // ===== 力道体系扩展（设计方案落地：docs/plans/力道体系_设计方案.md）=====
@@ -250,15 +255,16 @@ export const CARD_DEFS: Record<string, CardDef> = {
   li_qi: {
     defId: 'li_qi', name: '力气蛊', rank: 3, school: '力道', rarity: 'rare', cost: 2,
     cardType: 'attack',
-    desc: '造成 8 点伤，再造成 8 点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。',
+    desc: '造成两段5点伤，每段均可加持力量',
     effects: [
-      { type: 'attack', value: 8, target: 'enemy', comboType: 'attack', comboValue: 3 },
-      { type: 'attack', value: 8, target: 'enemy' },
+      { type: 'attack', value: 4, target: 'enemy', comboValue: 0 },
+      { type: 'attack', value: 5, target: 'enemy', comboValue: 0 },
     ],
     upgrade: { effects: [
-      { type: 'attack', value: 9, target: 'enemy', comboType: 'attack', comboValue: 3 },
-      { type: 'attack', value: 9, target: 'enemy' },
-    ], desc: '造成 10点伤，再造成 10点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。' },
+      { type: 'attack', value: 5, target: 'enemy' },
+      { type: 'attack', value: 5, target: 'enemy' },
+      { type: 'attack', value: 5, target: 'enemy' },
+    ], desc: '造成三段5点伤，每段均可加持力量' },
     sfx: 'attack.mp3',
     art: '力气蛊.png',
   },
@@ -281,12 +287,10 @@ export const CARD_DEFS: Record<string, CardDef> = {
     cardType: 'skill',
     desc: '本回合伤害 +3。若本回合上一张蛊虫为同流派，额外 +3 伤。',
     effects: [
-      { type: 'buff', value: 3, target: 'self' },
-      { type: 'attack', value: 2, target: 'enemy', comboType: 'attack', comboValue: 3 },
+      { type: 'buff', value: 3, target: 'self', comboType: 'attack', comboValue: 3 },
     ],
     upgrade: { effects: [
-      { type: 'buff', value: 5, target: 'self' },
-      { type: 'attack', value: 2, target: 'enemy', comboType: 'attack', comboValue: 5 },
+      { type: 'buff', value: 5, target: 'self', comboType: 'attack', comboValue: 5 },
     ], desc: '本回合伤害 +5。若本回合上一张蛊虫为同流派，额外 +5 伤。' },
     sfx: 'attack.mp3',
     art: '棕熊本力蛊.png',

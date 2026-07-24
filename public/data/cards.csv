@@ -1,7 +1,7 @@
 ﻿定义ID,名称,流派,卡牌类别,稀有度,转数(1-9),真元消耗,是否仙蛊,消耗,保留,打出门槛,哑火概率,禁抽,卡面图,音效,描述,效果(编码),强化覆盖(编码)
 bai_shi,白豕蛊,力道,,rare,1,1,false,false,false,,,false,白豕蛊.png,attack.mp3,造成 5 点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。,attack|value=5|target=enemy|comboType=attack|comboValue=3,effects:attack|value=8|target=enemy|comboType=attack|comboValue=3 ## desc:造成 8 点伤。若本回合上一张蛊虫为同流派，额外 +3 伤。
 fan_tie,凡铁蛊,炼道,,rare,1,1,false,false,false,,,false,,defend.mp3,获得 5 真气。,defend|value=5|target=self,effects:defend|value=8|target=self ## desc:获得 8 真气。
-long_xiang_ju_li,龙象巨力蛊,力道,power,rare,4,1,false,false,false,,,false,龙象巨力蛊.png,,抽一张牌，并力量 +1,"power|value=1|target=self;draw|amount=1|target=self","effects:power|value=1|target=enemy;draw|amount=1|target=self ## desc:抽一张牌，并力量 +1 ## cost:0"
+long_xiang_ju_li,龙象巨力蛊,力道,power,rare,4,1,false,false,false,,,false,龙象巨力蛊.png,,抽一张牌，并力量 +1,"power|value=1|target=self;draw|amount=1|target=self","effects:power|value=1|target=self;draw|amount=1|target=self ## desc:抽一张牌，并力量 +1 ## cost:0"
 qing_niu_lao_li,青牛劳力蛊,力道,power,rare,3,1,false,false,false,,,false,青牛劳力蛊.png,,本回合伤害 +3，若本回合上一张蛊虫为同流派，额外获取3真气。,buff|value=3|target=self|comboType=defend|comboValue=3,effects:buff|value=5|target=self|comboType=defend|comboValue=5 ## desc:本回合伤害 +5，若本回合上一张蛊虫为同流派，额外获取5真气。
 suan_ji,算计蛊,智道,,rare,1,1,false,false,false,,,false,,,抽 2 张牌。,draw|amount=2|target=self,effects:draw|amount=3|target=self ## desc:抽 3 张牌。
 qian_xi,潜袭蛊,智道,,rare,2,1,false,false,false,,,false,,,造成 5 点伤，抽 1 张牌。若本回合上一张蛊虫为同流派，额外 +2 伤。,"attack|value=5|target=enemy|comboType=attack|comboValue=2;draw|amount=1|target=self","effects:attack|value=8|target=enemy|comboType=attack|comboValue=2;draw|amount=1|target=self ## desc:造成 8 点伤，抽 1 张牌。若本回合上一张蛊虫为同流派，额外 +2 伤。"
