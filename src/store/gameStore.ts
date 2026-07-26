@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Card, Enemy, GameEvent, GameMap, MapNode, Player, Rarity, Relic } from '../game/types';
+import type { Card, Enemy, GameEvent, GameMap, MapNode, Player, Rarity, Relic, Perk, LevelUpOption } from '../game/types';
 import {
   CombatState,
   startCombat,
@@ -9,6 +9,8 @@ import {
   instantiateCard,
   applyUpgrade,
   hashId,
+  useKillerMove as combatUseKillerMove,
+  immortalEssenceCap,
 } from '../game/combat';
 import { generateMap } from '../game/map';
 import { playCardSfx, playSfx } from '../audio/sfx';
@@ -16,8 +18,10 @@ import { getRewardPool, getImmortalPool, CARD_DEFS } from '../data/cards';
 import { RELIC_DEFS } from '../data/relics';
 import { EVENT_DEFS } from '../data/events';
 import { SETTINGS } from '../data/settings';
+import { MAX_LEVEL, expToNext, EXP_REWARD } from '../game/leveling';
+import { applyPerk, rollLevelUpOptions, perkHealOnWin } from '../data/perks';
 
-export type Scene = 'title' | 'map' | 'battle' | 'reward' | 'event' | 'shop' | 'rest' | 'result' | 'config';
+export type Scene = 'title' | 'map' | 'battle' | 'reward' | 'event' | 'shop' | 'rest' | 'result' | 'config' | 'levelup';
 
 interface GameStore {
   scene: Scene;
@@ -29,8 +33,12 @@ interface GameStore {
   rewardRelic: Relic | null;
   yuanGain: number;
   currentEvent: GameEvent | null;
+  levelUpChoices: LevelUpOption[]; // 突破 3 选 1 选项（被动突破或主动仙道杀招）
+  postLevelScene: Scene;         // 选择突破后返回的场景
+  postLevelAdvance: boolean;     // 选择突破后是否走 advanceAfterNode
   chapter: number;
   immortalTaken: string[]; // 已获得的仙蛊 defId（唯一性）
+  killerTaken: string[];   // 已获得的仙道杀招 id（唯一性）
   relicsTaken: string[];   // 已获得的至宝 id（唯一性）
   resultWin: boolean;
   isFinalWin: boolean;     // 是否达成最终通关（击败最后一层大 boss）
@@ -49,6 +57,8 @@ interface GameStore {
   playHandCard: (handIndex: number) => void;
   endCombatTurn: () => void;
   chooseReward: (card: Card | null) => void;
+  chooseLevelUp: (optionId: string) => void;
+  useKillerMove: (kmId: string) => void;
   acceptRelic: () => void;
   resolveEvent: (optionIndex: number) => void;
   buyCard: (card: Card) => void;
@@ -88,6 +98,7 @@ interface SaveSnapshot {
   currentEvent: GameEvent | null;
   chapter: number;
   immortalTaken: string[];
+  killerTaken: string[];
   relicsTaken: string[];
   resultWin: boolean;
   isFinalWin: boolean;
@@ -109,6 +120,7 @@ function buildSnapshot(s: GameStore): SaveSnapshot {
     currentEvent: s.currentEvent,
     chapter: s.chapter,
     immortalTaken: s.immortalTaken,
+    killerTaken: s.killerTaken,
     relicsTaken: s.relicsTaken,
     resultWin: s.resultWin,
     isFinalWin: s.isFinalWin,
@@ -195,6 +207,11 @@ function makeInitialPlayer(): Player {
     deck,
     relics,
     attackBuff: 0,
+    level: 1,
+    exp: 0,
+    perks: [],
+    killerMoves: [],
+    immortalEssence: 3,
     lastBattleSeed: undefined,
   };
 }
@@ -238,10 +255,14 @@ export const useGame = create<GameStore>((set, get) => ({
   preCombatHp: null,
   rewardCards: [],
   rewardRelic: null,
+  levelUpChoices: [],
+  postLevelScene: 'map',
+  postLevelAdvance: false,
   yuanGain: 0,
   currentEvent: null,
   chapter: 1,
   immortalTaken: ['chun_qiu_chan'], // 开局已得【春秋蝉】，保证仙蛊唯一性
+  killerTaken: [],
   relicsTaken: [],
   resultWin: false,
   isFinalWin: false,
@@ -265,6 +286,7 @@ export const useGame = create<GameStore>((set, get) => ({
       map: generateMap(1),
       chapter: 1,
       immortalTaken, // 初始牌组里的仙蛊计入唯一性约束
+      killerTaken: [],
       relicsTaken: [],
       scene: 'map',
       combat: null,
@@ -372,6 +394,47 @@ export const useGame = create<GameStore>((set, get) => ({
     if (combat.over) finishCombat(set, get);
   },
 
+    chooseLevelUp: (optionId) => {
+      const { levelUpChoices, player } = get();
+      const opt = levelUpChoices.find((o) => (o.kind === 'perk' ? o.perk.id : o.move.id) === optionId);
+      if (!opt) return;
+      let updated = player;
+      let toast = '';
+      if (opt.kind === 'perk') {
+        updated = applyPerk(player, opt.perk);
+        toast = `获得突破 · ${opt.perk.name}`;
+      } else {
+        updated = { ...player, killerMoves: [...(player.killerMoves ?? []), opt.move.id] };
+        toast = `获得仙道杀招 · ${opt.move.name}`;
+      }
+      const { postLevelAdvance, postLevelScene, currentNode, killerTaken } = get();
+      set({
+        player: updated,
+        levelUpChoices: [],
+        killerTaken: opt.kind === 'killer' ? [...killerTaken, opt.move.id] : killerTaken,
+        postLevelScene: 'map',
+        postLevelAdvance: false,
+        toast,
+      });
+      if (postLevelAdvance) {
+        advanceAfterNode(set, get, currentNode);
+      } else {
+        set({ scene: postLevelScene });
+      }
+    },
+
+    useKillerMove: (kmId) => {
+      const { combat } = get();
+      if (!combat) return;
+      const ok = combatUseKillerMove(combat, kmId);
+      if (!ok) return;
+      set({
+        combat: { ...combat },
+        player: { ...get().player, hp: combat.player.hp, block: combat.player.block, immortalEssence: combat.player.immortalEssence },
+      });
+      if (combat.over) finishCombat(set, get);
+    },
+
     chooseReward: (card) => {
       const { player, yuanGain, currentNode, rewardRelic } = get();
       // 跳过奖励（card 为 null）：直接退出打扫残局
@@ -459,7 +522,13 @@ export const useGame = create<GameStore>((set, get) => ({
       relicsTaken: newRelic ? [...get().relicsTaken, newRelic.id] : get().relicsTaken,
       log: msg,
     });
-    advanceAfterNode(set, get, get().currentNode);
+    // 奇遇也提供突破经验（可能触发转数晋升）
+    const eventLeveled = applyExp(set, get, EXP_REWARD.event, 'map', true);
+    if (eventLeveled) {
+      set({ scene: 'levelup' });
+    } else {
+      advanceAfterNode(set, get, get().currentNode);
+    }
   },
 
   buyCard: (card) => {
@@ -570,7 +639,7 @@ export const useGame = create<GameStore>((set, get) => ({
   // 本局重开：放弃当前进度，清存档回到标题
   restartGame: () => {
     clearSavedState();
-    set({ scene: 'title', map: null, combat: null, currentNode: null, committedBattleNode: null, chapter: 1, immortalTaken: [], relicsTaken: [], resultWin: false, isFinalWin: false, hiddenAvailable: false, hasSave: false });
+    set({ scene: 'title', map: null, combat: null, currentNode: null, committedBattleNode: null, chapter: 1, immortalTaken: [], killerTaken: [], relicsTaken: [], resultWin: false, isFinalWin: false, hiddenAvailable: false, hasSave: false });
     playSfx('end.mp3'); // 重开本局音效
   },
 
@@ -590,7 +659,11 @@ export const useGame = create<GameStore>((set, get) => ({
     set({
       scene,
       map: data.map,
-      player: data.player,
+      player: {
+        ...data.player,
+        immortalEssence: data.player.immortalEssence ?? 3,
+        killerMoves: data.player.killerMoves ?? [],
+      },
       currentNode: data.currentNode,
       committedBattleNode: data.committedBattleNode ?? null,
       rewardCards: data.rewardCards ?? [],
@@ -599,6 +672,7 @@ export const useGame = create<GameStore>((set, get) => ({
       currentEvent: data.currentEvent ?? null,
       chapter: data.chapter,
       immortalTaken: data.immortalTaken,
+      killerTaken: data.killerTaken ?? [],
       relicsTaken: data.relicsTaken,
       resultWin: data.resultWin,
       isFinalWin: data.isFinalWin,
@@ -632,11 +706,15 @@ function finishCombat(
   // 胜利：生成奖励
   const isBoss = currentNode?.type === 'boss';
   const isElite = currentNode?.type === 'elite';
-  // 至宝：战斗胜利回血
-  const relicHeal = player.relics.reduce((s, r) => s + (r.healOnWin || 0), 0);
-  // 通关章节 BOSS → 回满血（视作章节奖励/休整）；普通/精英仅按至宝回血
+  // 至宝 + 突破：战斗胜利回血
+  const relicHeal = player.relics.reduce((s, r) => s + (r.healOnWin || 0), 0) + perkHealOnWin(player);
+  // 通关章节 BOSS → 回满血（视作章节奖励/休整）；普通/精英仅按至宝/突破回血
   const heal = isBoss ? player.maxHp - player.hp : relicHeal;
-  const newPlayer = { ...player, hp: Math.min(player.maxHp, player.hp + heal) };
+  const healedPlayer = { ...player, hp: Math.min(player.maxHp, player.hp + heal) };
+  set({ player: healedPlayer });
+  // 突破经验：击败敌人获得经验，可能触发转数晋升（3 选 1 突破）
+  const expGain = isBoss ? EXP_REWARD.boss : isElite ? EXP_REWARD.elite : EXP_REWARD.battle;
+  const leveled = applyExp(set, get, expGain, 'reward', false);
   const rewardCards = pickRewardCards(3, get().immortalTaken, isElite || isBoss);
   let rewardRelic: Relic | null = null;
   if (isElite || isBoss) {
@@ -654,7 +732,36 @@ function finishCombat(
   const baseYuan = isBoss ? 40 : isElite ? 25 : 12;
   const chapterBonus = Math.round((get().chapter - 1) * 4); // 章节越高元石越多
   const yuanGain = baseYuan + chapterBonus + (player.relics.some((r) => r.id === 'hun_jing') ? 8 : 0);
-  set({ player: newPlayer, rewardCards, rewardRelic, yuanGain, scene: 'reward', committedBattleNode: null });
+  set({ rewardCards, rewardRelic, yuanGain, scene: leveled ? 'levelup' : 'reward', committedBattleNode: null });
+}
+
+function applyExp(
+  set: (partial: Partial<GameStore>) => void,
+  get: () => GameStore,
+  amount: number,
+  postScene: Scene,
+  postAdvance: boolean,
+): boolean {
+  const player = get().player;
+  let level = player.level;
+  let exp = player.exp + amount;
+  let leveled = false;
+  while (level < MAX_LEVEL && exp >= expToNext(level)) {
+    exp -= expToNext(level);
+    level += 1;
+    leveled = true;
+  }
+  if (level >= MAX_LEVEL) exp = 0;
+  const updated: Player = { ...player, level, exp };
+  set({ player: updated });
+  if (leveled) {
+    set({
+      levelUpChoices: rollLevelUpOptions(updated, get().killerTaken),
+      postLevelScene: postScene,
+      postLevelAdvance: postAdvance,
+    });
+  }
+  return leveled;
 }
 
 function pickRewardCards(n: number, immortalTaken: string[], allowImmortal: boolean): Card[] {
@@ -696,8 +803,10 @@ function advanceAfterNode(
   node: MapNode | null
 ) {
   const { currentNode, player } = get();
+  // 仙元：每推进一层（完成一个节点）恢复 1 点，上限由转数决定（默认 3，转数 ≥6 时 4）
+  const recoveredEssence = Math.min(immortalEssenceCap(player.level), (player.immortalEssence ?? 0) + 1);
   if (player.hp <= 0) {
-    set({ scene: 'result', resultWin: false });
+    set({ scene: 'result', resultWin: false, player: { ...player, immortalEssence: recoveredEssence } });
     playSfx('end.mp3'); // 游戏失败音效
     return;
   }
@@ -706,24 +815,24 @@ function advanceAfterNode(
     if (chapter >= HIDDEN_CHAPTER) {
       // 隐藏秘境通关 → 真·最终通关（超脱三界）
       clearSavedState();
-      set({ scene: 'result', resultWin: true, isFinalWin: true, hiddenAvailable: false, hasSave: false });
+      set({ scene: 'result', resultWin: true, isFinalWin: true, hiddenAvailable: false, hasSave: false, player: { ...player, immortalEssence: recoveredEssence } });
       return;
     }
     if (chapter >= MAX_CHAPTER) {
       // 第 7 章终极通关 → 最终通关，并随机开启隐藏秘境（混沌蛊母试炼）
       const hidden = Math.random() < HIDDEN_TRIGGER_RATE;
       clearSavedState();
-      set({ scene: 'result', resultWin: true, isFinalWin: true, hiddenAvailable: hidden, hasSave: false });
+      set({ scene: 'result', resultWin: true, isFinalWin: true, hiddenAvailable: hidden, hasSave: false, player: { ...player, immortalEssence: recoveredEssence } });
       return;
     }
     // 前六章：普通章节通关 → 可进入下一层
     clearSavedState();
-    set({ scene: 'result', resultWin: true, isFinalWin: false, hiddenAvailable: false, hasSave: false });
+    set({ scene: 'result', resultWin: true, isFinalWin: false, hiddenAvailable: false, hasSave: false, player: { ...player, immortalEssence: recoveredEssence } });
     return;
   }
   // 保留 currentNode（已访问），让地图基于其 next 连线推进；
   // 清除「已选未完成节点」标记并清除战斗/奖励临时态，回到地图继续向上爬
-  set({ scene: 'map', combat: null, rewardCards: [], rewardRelic: null, hasSave: true, committedBattleNode: null });
+  set({ scene: 'map', combat: null, rewardCards: [], rewardRelic: null, hasSave: true, committedBattleNode: null, player: { ...player, immortalEssence: recoveredEssence } });
   saveGameState(get());
 }
 

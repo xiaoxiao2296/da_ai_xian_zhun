@@ -103,6 +103,7 @@ export interface Enemy {
   intentIndex: number;    // 当前意图指针
   debuffs?: { poison?: number; weak?: number; vulnerable?: number; bleed?: number }; // 蛊毒/虚弱/易伤/流血
   charged?: { damage: number }; // 蓄力中：下回合将释放该伤害
+  atkDown?: number;    // 被动减攻（落英缤纷·消蚀气力）：敌人行动伤害 -atkDown
   isBoss?: boolean;
   isElite?: boolean;
 }
@@ -197,6 +198,56 @@ export interface GameMap {
 }
 
 // ===== 玩家 =====
+// ===== 突破（转数升级系统）=====
+// 每一转晋升时从 3 选 1 中获得一项突破；突破以加成或杀招形式提升战力。
+export type PerkEffect =
+  | { kind: 'maxHp'; value: number }        // 永久最大生命 +value（并立即回复 value）
+  | { kind: 'energy'; value: number }       // 每回合真元 +value（永久）
+  | { kind: 'power'; value: number }        // 每场战斗开始获得 力量+value（本场常驻）
+  | { kind: 'block'; value: number }        // 每回合开始 真气+value
+  | { kind: 'draw'; value: number }         // 每回合额外抽 value 张蛊虫
+  | { kind: 'healOnWin'; value: number }    // 每场战斗胜利回复 value 生命
+  | { kind: 'killmove'; school: School; mode: 'damage' | 'heal' | 'draw' | 'block'; value: number };
+
+export interface Perk {
+  id: string;
+  name: string;
+  desc: string;
+  effect: PerkEffect;
+}
+
+// ===== 仙道杀招（主动终极技）=====
+// 花费为「仙元」(immortal essence)，与真元完全独立
+export type KillerEffect =
+  | { kind: 'replaySchool'; school: School; bonusPerReplay: number; fallbackDamage: number; fallbackBlock: number }
+  | { kind: 'reflectIntent'; mult: number; fixedIfNonAttack?: number; vuln?: number; seal?: boolean; selfBlock?: number }
+  | { kind: 'multiAttack'; hits: number; value: number; powerDrain?: number; bleed?: number }
+  | { kind: 'bigStrike'; value: number; pierceShield?: number; vuln?: number; clearShield?: boolean; stun?: boolean }
+  | { kind: 'summon'; value: number; bonus?: number; block?: number }
+  | { kind: 'amnesia'; attackBuffClear?: boolean; shieldDrain?: number; nextIntentMult?: number };
+
+export interface KillerUpgrade {
+  bonusPerReplay?: number; fallbackDamage?: number; fallbackBlock?: number;
+  mult?: number; fixedIfNonAttack?: number; vuln?: number; seal?: boolean; selfBlock?: number;
+  hits?: number; value?: number; powerDrain?: number; bleed?: number;
+  pierceShield?: number; clearShield?: boolean; stun?: boolean; block?: number; bonus?: number;
+  attackBuffClear?: boolean; shieldDrain?: number; nextIntentMult?: number;
+}
+
+export interface KillerMove {
+  id: string; name: string; desc: string;
+  cost: number;        // 仙元消耗（与真元无关）
+  charges: number;     // 每场基础可用次数
+  chg6?: boolean;      // 转数 ≥6 时每场额外 +1 充能
+  effect: KillerEffect;
+  upgrade?: KillerUpgrade; // 每升 1 转的主数值成长（增量）
+}
+
+// 晋升 3 选 1 的选项：既可以是被动突破，也可以是主动仙道杀招
+export type LevelUpOption =
+  | { kind: 'perk'; perk: Perk }
+  | { kind: 'killer'; move: KillerMove };
+
 export interface Player {
   runSeed: number;
   maxHp: number;
@@ -212,4 +263,9 @@ export interface Player {
   debuffs?: { poison?: number; weak?: number; vulnerable?: number; bleed?: number }; // 蛊毒/虚弱/易伤/流血（诅咒减攻已合并入「力量」，力量可为负）
   guard?: number;       // 护体：本场常驻，每次获得真元时额外 +guard 真元
   lastBattleSeed?: number; // 上一场战斗的洗牌种子，用于确保相邻战斗卡牌顺序不重复
+  level: number;     // 转数（1~9）
+  exp: number;       // 当前转内经验
+  perks: string[];   // 已获突破 perk id 列表
+  killerMoves?: string[];          // 已获仙道杀招 id 列表
+  immortalEssence: number;         // 仙元（蛊仙级专属资源，与真元独立）
 }

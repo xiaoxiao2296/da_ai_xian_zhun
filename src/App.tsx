@@ -11,6 +11,7 @@ import InkBackground from './components/InkBackground';
 import CollectionPanel from './components/CollectionPanel';
 import TitleScene from './scenes/TitleScene';
 import ConfigScene from './scenes/ConfigScene';
+import LevelUpScene from './scenes/LevelUpScene';
 import SettingsModal from './components/SettingsModal';
 import { startBgm } from './audio/bgm';
 
@@ -72,6 +73,7 @@ export default function App() {
       {scene === 'shop' && <ShopScene />}
       {scene === 'rest' && <RestScene />}
       {scene === 'result' && <ResultScene />}
+      {scene === 'levelup' && <LevelUpScene />}
       {scene === 'config' && (
         <ConfigScene onClose={() => useGame.setState({ scene: useGame.getState().configReturn })} />
       )}

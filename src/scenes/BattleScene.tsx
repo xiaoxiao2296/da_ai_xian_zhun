@@ -8,7 +8,10 @@ import EnemyPortrait from '../components/EnemyPortrait';
 import CollectionPanel from '../components/CollectionPanel';
 import BattleLogModal from '../components/BattleLogModal';
 import { useDragScroll } from '../hooks/useDragScroll';
-import type { Card } from '../game/types';
+import type { Card, Perk } from '../game/types';
+import LevelBadge from '../components/LevelBadge';
+import { PERK_DEFS } from '../data/perks';
+import { KILLER_MOVE_DEFS } from '../data/killerMoves';
 
 // 状态标签悬浮提示文案（鼠标悬停在 中毒/虚弱/易伤 等标签上时显示机制说明）
 const STATUS_TIPS: Record<string, string> = {
@@ -21,6 +24,7 @@ const STATUS_TIPS: Record<string, string> = {
   power: '力量：攻击类效果额外 +N 点伤害，持续整场战斗，不会随回合递减。',
   damage: '伤害：本回合攻击类效果造成的伤害 +N（可叠加），回合结束清零。',
   guard: '护体：获取真气效果额外+N 点真气，回合结束不清零。',
+  immortalEssence: '仙元：蛊仙级专属资源，仅用于施展仙道杀招，与真元完全独立；不随每回合刷新，也不会在每场战斗重置，每推进一层恢复 1 点（上限 3，转数 ≥6 时 4）。',
 };
 
 type Modal =
@@ -29,7 +33,7 @@ type Modal =
   | null;
 
 export default function BattleScene() {
-  const { combat, playHandCard, endCombatTurn, player, setShowSettings, toast, setToast } = useGame();
+  const { combat, playHandCard, endCombatTurn, useKillerMove, player, setShowSettings, toast, setToast } = useGame();
   const cardShake = useGame((s) => s.cardShake);
   const [modal, setModal] = useState<Modal>(null);
   const [showCollection, setShowCollection] = useState(false);
@@ -87,6 +91,11 @@ export default function BattleScene() {
     }
   }, [combat?.player.hp, combat?.enemy.hp]);
   if (!combat) return null;
+
+  // 突破（转数升级）所得效果：在「杀招区」以流光标签纵向展示，悬停显示完整效果
+  const perks = (player.perks ?? [])
+    .map((id) => PERK_DEFS[id])
+    .filter((p): p is Perk => Boolean(p));
 
   const intent = currentIntent(combat.enemy);
   // 虚弱状态下敌人攻击/蓄力实际伤害降低 25%，更新意图描述数值
@@ -153,6 +162,7 @@ export default function BattleScene() {
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
           <button className="btn-collection" onClick={() => setShowSettings(true)}>⚙ 设置</button>
         </div>
+        <LevelBadge />
       </div>
       <div className="battle-top">
         <div className="combatant player-combatant">
@@ -167,6 +177,10 @@ export default function BattleScene() {
             <span className="status-tip">
               <span className="energy energy-flow">真元 {combat.player.energy}</span>
               <span className="tip-pop">{STATUS_TIPS.energy}</span>
+            </span>
+            <span className="status-tip">
+              <span className="essence essence-flow">仙元 {combat.player.immortalEssence}</span>
+              <span className="tip-pop">{STATUS_TIPS.immortalEssence}</span>
             </span>
             {combat.player.block > 0 && (
               <span className="status-tip">
@@ -243,6 +257,35 @@ export default function BattleScene() {
       <div className="battle-hand-row">
       <div className="combo-panel">
         <div className="combo-title">杀招</div>
+        <div className="combo-tags">
+          {perks.map((p) => (
+            <div className="combo-tag" key={p.id} data-kind={p.effect.kind}>
+              <span className="combo-tag-name">{p.name}</span>
+              <span className="combo-tip">{p.desc}</span>
+            </div>
+          ))}
+          {perks.length === 0 && <div className="combo-empty">未获突破</div>}
+        </div>
+        <div className="km-list">
+          {(player.killerMoves ?? []).map((id) => {
+            const km = KILLER_MOVE_DEFS[id];
+            if (!km) return null;
+            const charges = combat.kmCharges[id] ?? 0;
+            const disabled = charges <= 0 || combat.player.immortalEssence < km.cost || combat.over;
+            return (
+              <button
+                key={id}
+                className={`km-tag${disabled ? ' disabled' : ''}`}
+                disabled={disabled}
+                onClick={() => useKillerMove(id)}
+              >
+                <span className="km-name">{km.name}</span>
+                <span className="km-tip">{km.desc}</span>
+              </button>
+            );
+          })}
+          {(player.killerMoves ?? []).length === 0 && <div className="combo-empty">未得仙道杀招</div>}
+        </div>
       </div>
       <div className="hand" ref={handRef}>
         {handView.map(({ card, orig }, i) => (

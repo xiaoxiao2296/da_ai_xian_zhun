@@ -1,7 +1,9 @@
-import type { Card, CardDef, Enemy, EnemyDef, Player } from './types';
+import type { Card, CardDef, Enemy, EnemyDef, Player, KillerEffect, KillerUpgrade, KillerMove } from './types';
 import { CARD_DEFS } from '../data/cards';
 import { ENEMY_DEFS } from '../data/enemies';
 import { SETTINGS } from '../data/settings';
+import { perkRelics, perkPower } from '../data/perks';
+import { KILLER_MOVE_DEFS } from '../data/killerMoves';
 
 // ===== 工具 =====
 let _uid = 0;
@@ -63,6 +65,11 @@ export function shuffle<T>(arr: T[], rng?: () => number): T[] {
 // 伤害：固定值（取消 ±15% 浮动），保留至少 1 点下限避免 0 伤
 export function rollDamage(base: number): number {
   return Math.max(1, Math.round(base));
+}
+
+// 仙元上限：蛊仙级专属资源，转数 ≥6 时 +1（默认 3）
+export function immortalEssenceCap(level: number): number {
+  return 3 + (level >= 6 ? 1 : 0);
 }
 
 // ===== 平衡：难度随章节缩放（借鉴杀戮尖塔层数递增）=====
@@ -142,6 +149,9 @@ export interface CombatState {
   lastDud: boolean;       // 上一张打出的牌是否空放（哑火）——供 UI 弹「催动失败」提示
   seed: number;            // 战斗种子（重开战斗复用）
   _rng?: () => number;    // 种子随机数生成器（内部使用，从头到尾同序列）
+  kmCharges: Record<string, number>; // 已获仙道杀招的战斗内剩余充能
+  skipEnemyNext?: boolean;          // 逆流河/星澜巨柱：跳过敌人下一次行动
+  enemyIntentMult?: number;         // 见面曾相识：敌人下次行动伤害倍率（<1 削弱）
 }
 
 // 从敌人定义创建敌人实例（chapter 用于难度缩放）
@@ -223,8 +233,18 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
   // 流派专属至宝减费：进战斗时即作用于每张卡的 cost（影响显示与结算）
   const drawPile = shuffle(player.deck.map((c) => applyCostDiscount({ ...c }, player.relics)), rng);
 
+  // 仙元（蛊仙级专属资源）：不再每场重置。由 gameStore 在每层推进时 +1 恢复（见 advanceAfterNode）。
+  // 此处仅做上限收敛，沿用玩家跨场累积的仙元值。
+  const maxImmortalEssence = immortalEssenceCap(player.level);
+  // 仙道杀招每场剩余充能：基础充能 +（转数 ≥6 时的额外充能）
+  const kmCharges: Record<string, number> = {};
+  for (const id of player.killerMoves ?? []) {
+    const km = KILLER_MOVE_DEFS[id];
+    if (km) kmCharges[id] = km.charges + (player.level >= 6 && km.chg6 ? 1 : 0);
+  }
+
   const state: CombatState = {
-    player: { ...player, block: 0, attackBuff: 0, power: 0, guard: 0 },
+    player: { ...player, block: 0, attackBuff: 0, power: perkPower(player), guard: 0, relics: [...player.relics, ...perkRelics(player)], immortalEssence: Math.min(player.immortalEssence ?? 0, maxImmortalEssence) },
     enemy,
     drawPile,
     hand: [],
@@ -241,6 +261,9 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
     lastDud: false,
     seed: finalSeed,
     _rng: rng,
+    kmCharges,
+    skipEnemyNext: false,
+    enemyIntentMult: 1,
   };
 
   // 战斗开始：记录第 1 回合开始
@@ -531,6 +554,132 @@ function dealToEnemy(state: CombatState, dmg: number): { dealt: number; absorbed
   return { dealt: final, absorbed };
 }
 
+// 无视真气、必中地造成固定伤害（仙道杀招·反噬/灾劫/穿透用）
+function dealTrue(state: CombatState, dmg: number): void {
+  if (dmg <= 0) return;
+  const en = state.enemy;
+  let final = dmg;
+  if (en.debuffs?.vulnerable) final = Math.round(final * 1.5);
+  en.hp -= final;
+  if (en.hp < 0) en.hp = 0;
+  state.log.push(`无视真气造成 ${final} 点伤`);
+}
+
+// 按转数缩放仙道杀招主数值：base + upgrade * (转数-1)
+function scaleEffect(base: KillerEffect, up: KillerUpgrade | undefined, level: number): KillerEffect {
+  if (!up || level <= 1) return base;
+  const f = level - 1;
+  const merged: Record<string, unknown> = { ...(base as unknown as Record<string, unknown>) };
+  for (const k of Object.keys(up)) {
+    const bv = (base as unknown as Record<string, unknown>)[k];
+    const uv = (up as unknown as Record<string, unknown>)[k];
+    if (typeof bv === 'number' && typeof uv === 'number') merged[k] = bv + uv * f;
+  }
+  return merged as unknown as KillerEffect;
+}
+
+function resolveKillerMove(state: CombatState, move: KillerMove): void {
+  const p = state.player;
+  const en = state.enemy;
+  const eff = scaleEffect(move.effect, move.upgrade, p.level);
+  switch (eff.kind) {
+    case 'replaySchool': {
+      const played = state.playedThisTurn.filter((c) => c.school === eff.school);
+      if (played.length === 0) {
+        const dmg = rollDamage(eff.fallbackDamage + (p.power || 0) * 2);
+        const hit = dealToEnemy(state, dmg);
+        gainBlock(state, hit.dealt);
+        state.log.push(`力道虚影冲锋造成 ${hit.dealt} 点伤，获等量真气`);
+      } else {
+        for (const pc of played) {
+          state.log.push(`【重演】万我 再现 ${pc.name}！`);
+          for (const e of pc.effects) {
+            applyEffect(state, e, state.comboSchool === pc.school, pc, state.playCount[pc.defId] || 0);
+          }
+        }
+        const bonus = eff.bonusPerReplay * played.length;
+        if (bonus > 0) {
+          const hit = dealToEnemy(state, rollDamage(bonus + (p.power || 0)));
+          gainBlock(state, hit.dealt);
+          state.log.push(`奴力合流额外造成 ${hit.dealt} 点伤，获等量真气`);
+        }
+      }
+      break;
+    }
+    case 'reflectIntent': {
+      const intent = currentIntent(en);
+      const atkDmg = (intent.type === 'attack' || intent.type === 'charge') ? (intent.value || 0) : 0;
+      const dmg = atkDmg > 0 ? Math.round(atkDmg * eff.mult) : (eff.fixedIfNonAttack || 0);
+      if (dmg <= 0) break;
+      dealTrue(state, dmg);
+      state.log.push(`逆反/灾劫造成 ${dmg} 点伤（无视真气）`);
+      if (eff.vuln) { en.debuffs = en.debuffs || {}; en.debuffs.vulnerable = (en.debuffs.vulnerable || 0) + eff.vuln; }
+      if (eff.selfBlock) gainBlock(state, eff.selfBlock);
+      if (eff.seal) state.skipEnemyNext = true;
+      break;
+    }
+    case 'multiAttack': {
+      for (let i = 0; i < eff.hits; i++) {
+        const dmg = rollDamage(eff.value + (p.power || 0) + p.attackBuff);
+        const hit = dealToEnemy(state, dmg);
+        state.log.push(`落英缤纷 第${i + 1}击造成 ${hit.dealt} 点伤`);
+      }
+      if (eff.powerDrain) en.atkDown = (en.atkDown || 0) + eff.powerDrain;
+      if (eff.bleed) { en.debuffs = en.debuffs || {}; en.debuffs.bleed = (en.debuffs.bleed || 0) + eff.bleed; }
+      break;
+    }
+    case 'bigStrike': {
+      let dmg = rollDamage(eff.value + (p.power || 0) + p.attackBuff);
+      if (en.debuffs?.vulnerable) dmg = Math.round(dmg * 1.5);
+      const pierce = eff.pierceShield || 0;
+      const pierceAmt = Math.round(dmg * pierce);
+      const normalAmt = dmg - pierceAmt;
+      if (pierceAmt > 0) dealTrue(state, pierceAmt);
+      if (normalAmt > 0) dealToEnemy(state, normalAmt);
+      state.log.push(`青月斩造成 ${dmg} 点伤（穿透 ${pierceAmt}）`);
+      if (eff.clearShield) { en.block = 0; state.log.push('破甲：敌人真气清零'); }
+      if (eff.vuln) { en.debuffs = en.debuffs || {}; en.debuffs.vulnerable = (en.debuffs.vulnerable || 0) + eff.vuln; }
+      if (eff.stun) state.skipEnemyNext = true;
+      break;
+    }
+    case 'summon': {
+      const dmg1 = rollDamage(eff.value + (p.power || 0) + p.attackBuff);
+      const hit1 = dealToEnemy(state, dmg1);
+      state.log.push(`雷神子召雷造成 ${hit1.dealt} 点伤`);
+      if (eff.bonus) {
+        const dmg2 = rollDamage(eff.bonus + (p.power || 0));
+        const hit2 = dealToEnemy(state, dmg2);
+        state.log.push(`雷神子自爆追加 ${hit2.dealt} 点伤`);
+      }
+      if (eff.block) gainBlock(state, eff.block);
+      break;
+    }
+    case 'amnesia': {
+      if (eff.shieldDrain) en.block = Math.max(0, en.block - eff.shieldDrain);
+      if (eff.nextIntentMult) state.enemyIntentMult = (state.enemyIntentMult || 1) * eff.nextIntentMult;
+      state.log.push('见面曾相识：敌人忘却意图，下次行动伤害削弱');
+      break;
+    }
+  }
+}
+
+// 施展仙道杀招：校验仙元/充能 → 扣减 → 结算（不消耗真元）
+export function useKillerMove(state: CombatState, kmId: string): boolean {
+  if (state.over) return false;
+  if (!(state.player.killerMoves ?? []).includes(kmId)) return false;
+  const charges = state.kmCharges[kmId] ?? 0;
+  if (charges <= 0) return false;
+  const move = KILLER_MOVE_DEFS[kmId];
+  if (!move) return false;
+  if (state.player.immortalEssence < move.cost) return false;
+  state.player.immortalEssence -= move.cost;
+  state.kmCharges[kmId] = charges - 1;
+  state.log.push(`施展仙道杀招 · ${move.name}！`);
+  resolveKillerMove(state, move);
+  checkDeath(state);
+  return true;
+}
+
 // 结束回合：敌人行动 + 新的玩家回合
 export function endTurn(state: CombatState): void {
   if (state.over) return;
@@ -653,10 +802,21 @@ export function endTurn(state: CombatState): void {
 function enemyAct(state: CombatState): void {
   const en = state.enemy;
 
+  // 逆流河/星澜巨柱：封印或眩晕——跳过本次行动（含蓄力释放）
+  if (state.skipEnemyNext) {
+    state.skipEnemyNext = false;
+    en.intentIndex += 1;
+    state.log.push(`${en.name} 行动被封印/眩晕，无法行动！`);
+    checkDeath(state);
+    return;
+  }
+
   // 如果上回合蓄力已充能，本回合优先释放蓄力攻击
   if (en.charged) {
     let dmg = rollDamage(en.charged.damage);
     if (en.debuffs?.weak) dmg = Math.round(dmg * 0.75);
+    if (en.atkDown) dmg = Math.max(0, dmg - en.atkDown);
+    if (state.enemyIntentMult && state.enemyIntentMult !== 1) { dmg = Math.round(dmg * state.enemyIntentMult); state.enemyIntentMult = 1; }
     const chargeHit = dealToPlayer(state, dmg);
     state.log.push(`${en.name} 释放蓄力，造成 ${chargeHit.dealt} 点伤${chargeHit.absorbed > 0 ? `（真气抵消 ${chargeHit.absorbed}）` : ''}！`);
     en.charged = undefined;
@@ -671,6 +831,8 @@ function enemyAct(state: CombatState): void {
     case 'attack': {
       let dmg = rollDamage(intent.value || 0);
       if (en.debuffs?.weak) dmg = Math.round(dmg * 0.75);
+      if (en.atkDown) dmg = Math.max(0, dmg - en.atkDown);
+      if (state.enemyIntentMult && state.enemyIntentMult !== 1) { dmg = Math.round(dmg * state.enemyIntentMult); state.enemyIntentMult = 1; }
       const hit = dealToPlayer(state, dmg);
       state.log.push(`${en.name} 对你造成 ${hit.dealt} 点伤${hit.absorbed > 0 ? `（真气抵消 ${hit.absorbed}）` : ''}`);
       break;

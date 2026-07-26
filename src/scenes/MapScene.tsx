@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useGame, MAX_CHAPTER, HIDDEN_CHAPTER } from '../store/gameStore';
 import type { MapNode, MapNodeType } from '../game/types';
 import CollectionPanel from '../components/CollectionPanel';
+import LevelBadge from '../components/LevelBadge';
 
 const NODE_ICON: Record<MapNodeType, string> = {
   battle: '⚔', elite: '💀', shop: '🛒', rest: '🔥', event: '❓', boss: '👑',
@@ -176,6 +177,7 @@ export default function MapScene() {
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
           <button className="btn-collection" onClick={() => setShowSettings(true)}>⚙ 设置</button>
         </div>
+        <LevelBadge />
       </div>
 
       <div className="map-hint">拖动或滚轮浏览路线 · 金框为可前往节点</div>

@@ -105,7 +105,7 @@ body {
 
 /* ===== Card（修仙水墨风）===== */
 .card.ink-card {
-  position: relative; width: 126px; height: 214px; min-height: 214px;
+  position: relative; width: 126px; height: 210px; min-height: 210px;
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(255,250,235,0.10), transparent 60%),
     linear-gradient(165deg, #efe6d2 0%, #e3d6ba 55%, #d8c7a4 100%);
@@ -508,11 +508,136 @@ body {
 }
 /* 杀招区：与右侧底部操作栏等宽的左侧竖栏（预留区，先占位） */
 .combo-panel {
-  display: flex; flex: 0 0 var(--side-ratio); width: auto; flex-direction: column;
+  display: flex; flex: 0 0 var(--side-ratio); width: auto; min-width: 86px; flex-direction: column;
   align-items: stretch; justify-content: flex-start; gap: 10px;
-  position: relative; z-index: 1;
+  position: relative; z-index: 100; /* 高于手牌卡牌(z:10/30)，避免悬停浮层被卡牌遮挡 */
 }
 .combo-title { color: var(--blood); font-size: 12px; font-weight: bold; text-align: center; border: 1px solid var(--blood); border-radius: 6px; padding: 6px 2px; }
+
+/* 突破（转数升级）效果：流光标签，纵向排列，悬停显示完整效果 */
+.combo-tags { display: flex; flex-direction: column; gap: 6px; align-items: stretch; margin-top: 2px; }
+.combo-empty { color: var(--muted); font-size: 11px; text-align: center; padding: 6px 2px; border: 1px dashed rgba(212,175,55,0.3); border-radius: 8px; }
+.combo-tag {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 30px; padding: 5px 4px;
+  border-radius: 8px;
+  font-size: 12px; font-weight: bold; letter-spacing: 0.5px;
+  color: #f1e7d3; cursor: help; text-align: center;
+  background: rgba(26,20,38,0.65);
+  border: 1px solid transparent;
+}
+/* 流光边框：渐变沿边缘流动 */
+.combo-tag::after {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 8px; padding: 1px;
+  background: linear-gradient(120deg, var(--gold), var(--jade), var(--blood), var(--gold));
+  background-size: 300% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  animation: combo-flow 3s linear infinite;
+  pointer-events: none;
+}
+@keyframes combo-flow { 0% { background-position: 0% 0; } 100% { background-position: 300% 0; } }
+/* 不同突破类型着色（与突破场景呼应） */
+.combo-tag[data-kind="maxHp"]     { color: #ff9c9c; }
+.combo-tag[data-kind="energy"]    { color: #8fd3ff; }
+.combo-tag[data-kind="power"]     { color: #ffb866; }
+.combo-tag[data-kind="block"]     { color: #8fd3ff; }
+.combo-tag[data-kind="draw"]      { color: #c9a6ff; }
+.combo-tag[data-kind="healOnWin"] { color: #66eebb; }
+.combo-tag[data-kind="killmove"]  { color: #ff8a8a; }
+/* 悬浮显示完整效果 */
+.combo-tip {
+  display: none;
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 170px; max-width: 240px;
+  padding: 8px 11px;
+  background: rgba(22, 17, 32, 0.97);
+  color: #f1e7d3;
+  font-size: 12px; font-weight: normal; line-height: 1.55;
+  white-space: normal; text-align: left;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  border-radius: 9px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  z-index: 1200;
+  pointer-events: none;
+}
+.combo-tag:hover .combo-tip { display: block; }
+
+/* 仙元（蛊仙级专属资源）：与真元同款流光，但用青金色区分 */
+.essence-flow {
+  background: linear-gradient(90deg, #ffd56b, #7be0c8, #ffd56b);
+  background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  animation: essence-shimmer 3.5s linear infinite;
+}
+@keyframes essence-shimmer { 0% { background-position: 0% 0; } 100% { background-position: 200% 0; } }
+
+/* 仙道杀招按钮：杀招区内可点击的流光按钮 */
+.km-list { display: flex; flex-direction: column; gap: 2px; align-items: stretch; margin-top: 6px; }
+.km-tag {
+  position: relative;
+  display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+  min-height: 30px; padding: 4px 6px;
+  border-radius: 9px;
+  cursor: pointer; text-align: center;
+  background: rgba(26, 20, 38, 0.7);
+  border: 1px solid transparent;
+  color: #f3e9d4; font-size: 10px;
+}
+.km-tag::after {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 9px; padding: 1px;
+  background: linear-gradient(120deg, #ffd56b, #7be0c8, #ff8a8a, #ffd56b);
+  background-size: 300% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  animation: combo-flow 3s linear infinite;
+  pointer-events: none;
+}
+.km-tag:hover:not(.disabled) { background: rgba(40, 32, 56, 0.9); }
+.km-tag.disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.5); }
+.km-tag.disabled::after { animation: none; background: rgba(120,120,120,0.4); }
+.km-name { font-weight: bold; font-size: 10px; letter-spacing: 0.5px; color: #ffe6a3; text-align: center; width: 100%; }
+.km-meta { display: flex; justify-content: space-between; gap: 4px; font-size: 10.5px; color: #b9c7c0; }
+.km-cost { color: #8fe0c8; }
+.km-charges { color: #ffc; }
+.km-tip {
+  display: none;
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 180px; max-width: 250px;
+  padding: 8px 11px;
+  background: rgba(22, 17, 32, 0.97);
+  color: #f1e7d3;
+  font-size: 12px; font-weight: normal; line-height: 1.55;
+  white-space: normal; text-align: left;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  border-radius: 9px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+  z-index: 1200;
+  pointer-events: none;
+}
+.km-tag:hover .km-tip { display: block; }
+
+/* 晋升界面：仙道杀招选项卡牌 */
+.perk-card.perk-killer { border-color: rgba(255, 213, 107, 0.55); background: linear-gradient(160deg, rgba(60, 48, 30, 0.55), rgba(26, 20, 38, 0.7)); }
+.perk-card.perk-killer .perk-kind { color: #ffd56b; }
+.perk-card.perk-killer .perk-cost {
+  display: block; margin-top: 6px; font-size: 11px; color: #8fe0c8;
+  border-top: 1px dashed rgba(255, 213, 107, 0.3); padding-top: 5px;
+}
 /* 手牌行与右侧窄栏并排；*/
 .battle-hand-row { display: flex; flex-direction: row; align-items: stretch; gap: 8px; margin-top: 0px; flex: var(--hand-ratio) 1 0; min-height: 0; }
 .pile-info { color: var(--muted); font-size: 12px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
@@ -1347,6 +1472,57 @@ body {
 .combo-panel::before      { content: "⑥ 杀招区"; }
 .battle-bottom::before    { content: "⑤ 底部操作"; }
 */
+
+/* ===== 转数 / 突破（升级系统）===== */
+.level-badge {
+  display: flex; flex-direction: column; gap: 3px; min-width: 116px;
+  padding: 4px 8px; border: 1px solid rgba(212,175,55,0.4); border-radius: 8px;
+  background: rgba(26,20,38,0.55);
+}
+.level-num {
+  color: var(--gold); font-size: 13px; font-weight: bold; letter-spacing: 1px;
+  text-shadow: 0 0 8px rgba(212,175,55,0.45);
+}
+.level-exp { display: flex; align-items: center; gap: 6px; }
+.level-exp-bar {
+  flex: 1; height: 6px; background: var(--panel2);
+  border: 1px solid rgba(212,175,55,0.4); border-radius: 4px; overflow: hidden;
+}
+.level-exp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--jade), var(--gold));
+  transition: width 0.3s ease;
+}
+.level-exp-text { color: var(--muted); font-size: 10px; white-space: nowrap; }
+
+/* ===== 突破（levelup）场景 ===== */
+.levelup-scene { align-items: center; justify-content: flex-start; gap: 14px; }
+.levelup-head { display: flex; flex-direction: column; gap: 3px; }
+.levelup-sub { color: var(--muted); font-size: 13px; }
+.levelup-cards { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+.perk-card {
+  width: 196px; min-height: 158px;
+  background: var(--panel); border: 1px solid var(--gold); border-radius: 12px;
+  padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  cursor: pointer; text-align: left; color: var(--text);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.perk-card:hover { transform: translateY(-6px); box-shadow: 0 0 18px rgba(212,175,55,0.5); }
+.perk-kind {
+  align-self: flex-start; color: var(--jade); font-size: 12px; font-weight: bold;
+  border: 1px solid var(--jade); border-radius: 5px; padding: 1px 8px;
+}
+.perk-name { color: var(--gold); font-size: 18px; font-weight: bold; letter-spacing: 1px; }
+.perk-desc { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+/* 不同突破类型强调色 */
+.perk-maxHp .perk-kind { color: #ff9c9c; border-color: #ff9c9c; }
+.perk-energy .perk-kind { color: #8fd3ff; border-color: #8fd3ff; }
+.perk-power .perk-kind { color: #ffb866; border-color: #ffb866; }
+.perk-block .perk-kind { color: #8fd3ff; border-color: #8fd3ff; }
+.perk-draw .perk-kind { color: #c9a6ff; border-color: #c9a6ff; }
+.perk-healOnWin .perk-kind { color: #66eebb; border-color: #66eebb; }
+.perk-killmove .perk-kind { color: var(--blood); border-color: var(--blood); }
 
 
 
