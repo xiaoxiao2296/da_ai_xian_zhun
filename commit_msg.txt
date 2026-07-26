@@ -1,5 +1,0 @@
-docs/feat: 同步卡牌数据（CSV→代码）并刷新游戏机制文档
-
-src/data/cards.ts: 力气蛊（li_qi）基础伤害由 攻4+攻5 同步为 攻5+攻5，与运行时 cards.csv 对齐
-仙道杀招重写：移除 replaySchool.fallbackBlock（回放护盾改为与伤害等量）、amnesia.attackBuffClear（不再清除攻击增益）；敌人意图描述随难度缩放
-docs: 更新力气蛊数值（游戏数值及机制 / 力道体系设计），修正 见面曾相识（amnesia）描述
