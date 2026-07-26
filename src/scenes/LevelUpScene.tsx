@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useGame } from '../store/gameStore';
 import type { Perk } from '../game/types';
+import { describeKillerMove } from '../game/combat';
 import CollectionPanel from '../components/CollectionPanel';
 
 function perkKind(p: Perk): string {
@@ -58,7 +59,7 @@ export default function LevelUpScene() {
             >
               <span className="perk-kind">仙道杀招</span>
               <span className="perk-name">{move.name}</span>
-              <span className="perk-desc">{move.desc}</span>
+              <span className="perk-desc">{describeKillerMove(move, player.level)}</span>
               <span className="perk-cost">仙元 {move.cost} ｜ 每场充能 {move.charges}{move.chg6 ? '(转数≥6 +1)' : ''}</span>
             </button>
           );

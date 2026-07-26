@@ -185,10 +185,14 @@ export function makeEnemy(defId: string, chapter = 1, rng?: () => number): Enemy
   const scale = chapterScale(chapter);
   const intents = def.intents.map((it) => {
     if (it.type === 'attack' || it.type === 'charge') {
-      return { ...it, value: Math.round((it.value || 0) * scale) };
+      const scaled = Math.round((it.value || 0) * scale);
+      const desc = it.desc && it.value != null ? it.desc.replace(String(it.value), String(scaled)) : it.desc;
+      return { ...it, value: scaled, desc };
     }
     if (it.type === 'defend') {
-      return { ...it, value: Math.round((it.value || 0) * (1 + (scale - 1) * 0.5)) };
+      const scaled = Math.round((it.value || 0) * (1 + (scale - 1) * 0.5));
+      const desc = it.desc && it.value != null ? it.desc.replace(String(it.value), String(scaled)) : it.desc;
+      return { ...it, value: scaled, desc };
     }
     return it;
   });
@@ -211,8 +215,8 @@ export function makeEnemy(defId: string, chapter = 1, rng?: () => number): Enemy
 export function currentIntent(enemy: Enemy) {
   const raw = enemy.intents[enemy.intentIndex % enemy.intents.length];
   if (enemy.charged) {
-    // 蓄力已充能，下回合释放
-    return { ...raw, type: 'charge' as const, value: enemy.charged.damage, desc: `💥 释放蓄力！造成 ${enemy.charged.damage} 点伤` };
+    // 蓄力已充能，本回合立即释放（desc 用冒号分隔，与图标徽章分开，避免重复 💥）
+    return { ...raw, type: 'charge' as const, value: enemy.charged.damage, desc: `释放蓄力：造成 ${enemy.charged.damage} 点伤` };
   }
   return raw;
 }
@@ -233,8 +237,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
   // 流派专属至宝减费：进战斗时即作用于每张卡的 cost（影响显示与结算）
   const drawPile = shuffle(player.deck.map((c) => applyCostDiscount({ ...c }, player.relics)), rng);
 
-  // 仙元（蛊仙级专属资源）：不再每场重置。由 gameStore 在每层推进时 +1 恢复（见 advanceAfterNode）。
-  // 此处仅做上限收敛，沿用玩家跨场累积的仙元值。
+  // 仙元（蛊仙级专属资源）：每场战斗开始时恢复至上限（与真元同逻辑，每场重置为满）。
   const maxImmortalEssence = immortalEssenceCap(player.level);
   // 仙道杀招每场剩余充能：基础充能 +（转数 ≥6 时的额外充能）
   const kmCharges: Record<string, number> = {};
@@ -244,7 +247,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
   }
 
   const state: CombatState = {
-    player: { ...player, block: 0, attackBuff: 0, power: perkPower(player), guard: 0, relics: [...player.relics, ...perkRelics(player)], immortalEssence: Math.min(player.immortalEssence ?? 0, maxImmortalEssence) },
+    player: { ...player, block: 0, attackBuff: 0, power: perkPower(player), guard: 0, relics: [...player.relics, ...perkRelics(player)], immortalEssence: maxImmortalEssence },
     enemy,
     drawPile,
     hand: [],
@@ -578,6 +581,34 @@ function scaleEffect(base: KillerEffect, up: KillerUpgrade | undefined, level: n
   return merged as unknown as KillerEffect;
 }
 
+/**
+ * 生成杀招的「真实描述」：按当前转数(level)把升级增量套用到效果数值后，
+ * 重写描述文本中的数字，使界面展示与 resolveKillerMove 实际结算一致。
+ */
+export function describeKillerMove(move: KillerMove, level: number): string {
+  const e = scaleEffect(move.effect, move.upgrade ?? {}, level);
+  switch (e.kind) {
+    case 'replaySchool':
+      return `奴力合流：重演本回合打出的全部【力道】蛊虫效果一次；额外造成 重演次数×${e.bonusPerReplay} 点伤害并获等量护盾。若本回合未出力道蛊，则力道虚影冲锋（伤害 ${e.fallbackDamage} + 力量×2，获等量护盾）。`;
+    case 'reflectIntent':
+      if (move.id === 'zhao_zai') {
+        return `运道绝技：将敌人攻势逆反为灾劫（无视真气）。若其意图为攻击，造成 ${e.mult}× 意图伤害；否则造成 ${e.fixedIfNonAttack} 点固定灾劫。自身获得 ${e.selfBlock ?? 0} 点真气。`;
+      }
+      return `封印敌人下一次行动，并将其攻势逆反为伤害（无视真气），造成 ${e.mult}× 当前意图伤害并令其易伤 ${e.vuln ?? 0}。`;
+    case 'multiAttack':
+      return `木道绝技：${e.hits} 段落英攻击，每段 ${e.value} 点伤害；削去敌人 ${e.powerDrain ?? 0} 点攻击增益并施加流血 ${e.bleed ?? 0}。`;
+    case 'bigStrike':
+      if (move.id === 'wu_shuang') {
+        return `星道绝技：青月斩造成 ${e.value} 点伤害，其中 ${Math.round((e.pierceShield ?? 0) * 100)}% 穿透真气；破甲（清空敌人真气）并令其易伤 ${e.vuln ?? 0}。`;
+      }
+      return `星道绝技：直线星光巨柱，对敌人造成 ${e.value} 点伤害，并使其眩晕（跳过下一次行动）。`;
+    case 'summon':
+      return `凶雷分身：召雷造成 ${e.value} 点伤害，随后自爆追加 ${e.bonus} 点伤害；立即获得 ${e.block} 点真气护盾。`;
+    case 'amnesia':
+      return `态度·智道：令敌人「忘记」——削减其 ${e.shieldDrain ?? 0} 点真气，并使其下一次行动伤害 -${Math.round((1 - (e.nextIntentMult ?? 1)) * 100)}%。`;
+  }
+}
+
 function resolveKillerMove(state: CombatState, move: KillerMove): void {
   const p = state.player;
   const en = state.enemy;
@@ -799,6 +830,19 @@ export function endTurn(state: CombatState): void {
   }
 }
 
+/**
+ * 敌人实际伤害（含虚弱 -25% / 减攻 atkDown / 削弱意图 ×mult）。
+ * 减伤统一用 Math.floor，保证“至少减宣称比例”——避免奇数基数下 Math.round 四舍五入少减
+ * （如 9 点伤 -50% 应为 4 而非 5）。UI 与引擎共用，确保意图显示值 == 结算值。
+ */
+export function previewEnemyDamage(enemy: Enemy, raw: number, intentMult = 1): number {
+  let dmg = raw;
+  if (enemy.debuffs?.weak) dmg = Math.floor(dmg * 0.75);
+  if (enemy.atkDown) dmg = Math.max(0, dmg - enemy.atkDown);
+  if (intentMult && intentMult !== 1) dmg = Math.floor(dmg * intentMult);
+  return Math.max(1, dmg);
+}
+
 function enemyAct(state: CombatState): void {
   const en = state.enemy;
 
@@ -813,10 +857,9 @@ function enemyAct(state: CombatState): void {
 
   // 如果上回合蓄力已充能，本回合优先释放蓄力攻击
   if (en.charged) {
-    let dmg = rollDamage(en.charged.damage);
-    if (en.debuffs?.weak) dmg = Math.round(dmg * 0.75);
-    if (en.atkDown) dmg = Math.max(0, dmg - en.atkDown);
-    if (state.enemyIntentMult && state.enemyIntentMult !== 1) { dmg = Math.round(dmg * state.enemyIntentMult); state.enemyIntentMult = 1; }
+    const mult = state.enemyIntentMult && state.enemyIntentMult !== 1 ? state.enemyIntentMult : 1;
+    let dmg = previewEnemyDamage(en, rollDamage(en.charged.damage), mult);
+    if (mult !== 1) state.enemyIntentMult = 1;
     const chargeHit = dealToPlayer(state, dmg);
     state.log.push(`${en.name} 释放蓄力，造成 ${chargeHit.dealt} 点伤${chargeHit.absorbed > 0 ? `（真气抵消 ${chargeHit.absorbed}）` : ''}！`);
     en.charged = undefined;
@@ -829,10 +872,9 @@ function enemyAct(state: CombatState): void {
   state.log.push(`${en.name}：${intent.desc}`);
   switch (intent.type) {
     case 'attack': {
-      let dmg = rollDamage(intent.value || 0);
-      if (en.debuffs?.weak) dmg = Math.round(dmg * 0.75);
-      if (en.atkDown) dmg = Math.max(0, dmg - en.atkDown);
-      if (state.enemyIntentMult && state.enemyIntentMult !== 1) { dmg = Math.round(dmg * state.enemyIntentMult); state.enemyIntentMult = 1; }
+      const mult = state.enemyIntentMult && state.enemyIntentMult !== 1 ? state.enemyIntentMult : 1;
+      let dmg = previewEnemyDamage(en, rollDamage(intent.value || 0), mult);
+      if (mult !== 1) state.enemyIntentMult = 1;
       const hit = dealToPlayer(state, dmg);
       state.log.push(`${en.name} 对你造成 ${hit.dealt} 点伤${hit.absorbed > 0 ? `（真气抵消 ${hit.absorbed}）` : ''}`);
       break;

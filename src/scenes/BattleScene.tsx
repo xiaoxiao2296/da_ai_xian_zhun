@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useLayoutEffect, type MouseEvent } from 'react';
 import { useGame } from '../store/gameStore';
-import { currentIntent } from '../game/combat';
+import { currentIntent, previewEnemyDamage } from '../game/combat';
 import CardView from '../components/Card';
 import RelicCard from '../components/RelicCard';
 import PlayerPortrait from '../components/PlayerPortrait';
@@ -12,6 +12,7 @@ import type { Card, Perk } from '../game/types';
 import LevelBadge from '../components/LevelBadge';
 import { PERK_DEFS } from '../data/perks';
 import { KILLER_MOVE_DEFS } from '../data/killerMoves';
+import { describeKillerMove } from '../game/combat';
 
 // 状态标签悬浮提示文案（鼠标悬停在 中毒/虚弱/易伤 等标签上时显示机制说明）
 const STATUS_TIPS: Record<string, string> = {
@@ -19,12 +20,12 @@ const STATUS_TIPS: Record<string, string> = {
   bleed: '流血：回合结束时损失等同层数的生命，无法被真气抵挡，每回合 -1 层。',
   weak: '虚弱：造成的伤害降低 25%，每回合 -1 层。',
   vulnerable: '易伤：受到的伤害提高 50%，每回合 -1 层。',
-  energy: '真元：打出蛊虫需消耗对应点数的真元，每回合开始回满。',
+  energy: '真元：用于催动蛊虫，每回合开始回满。',
   block: '真气：抵挡敌方造成的伤害，回合结束清零。',
   power: '力量：攻击类效果额外 +N 点伤害，持续整场战斗，不会随回合递减。',
   damage: '伤害：本回合攻击类效果造成的伤害 +N（可叠加），回合结束清零。',
   guard: '护体：获取真气效果额外+N 点真气，回合结束不清零。',
-  immortalEssence: '仙元：蛊仙级专属资源，仅用于施展仙道杀招，与真元完全独立；不随每回合刷新，也不会在每场战斗重置，每推进一层恢复 1 点（上限 3，转数 ≥6 时 4）。',
+  immortalEssence: '仙元：用于施展仙道杀招，每推进一层恢复 1 点。',
 };
 
 type Modal =
@@ -51,6 +52,50 @@ export default function BattleScene() {
   // 用 ref 持有最新 combat，供 ResizeObserver 回调读取，避免闭包取到过期手牌
   const combatRef = useRef(combat);
   combatRef.current = combat;
+  // 至宝两行显示不下时省略：隐藏末尾被裁的至宝，并在行末显示一个可点击的 +N 标签（与至宝同行、同样式）
+  const relicsRef = useRef<HTMLDivElement>(null);
+  const hiddenRelicsRef = useRef(0);
+  useLayoutEffect(() => {
+    const el = relicsRef.current;
+    if (!el) return;
+    const applyHidden = (count: number) => {
+      const chips = Array.from(el.querySelectorAll<HTMLElement>('.relic-chip:not(.relic-more)'));
+      chips.forEach((c, i) => c.classList.toggle('relic-hidden', count > 0 && i >= chips.length - count));
+      const more = el.querySelector<HTMLElement>('.relic-more');
+      if (more) { more.style.display = count > 0 ? '' : 'none'; more.textContent = `+${count}`; }
+    };
+    const measure = () => {
+      const chips = Array.from(el.querySelectorAll<HTMLElement>('.relic-chip:not(.relic-more)'));
+      const more = el.querySelector<HTMLElement>('.relic-more');
+      if (chips.length === 0) { hiddenRelicsRef.current = 0; if (more) more.style.display = 'none'; return; }
+      // 测量时把 +N 也纳入布局，才能正确计算它本身占用的槽位
+      chips.forEach((c) => c.classList.remove('relic-hidden'));
+      if (more) more.style.display = '';
+      const baseTop = el.getBoundingClientRect().top;
+      // 1) 统计落在第三行及以上的真实至宝数量
+      let count = 0;
+      for (let i = chips.length - 1; i >= 0; i--) {
+        const top = chips[i].getBoundingClientRect().top - baseTop;
+        if (top + chips[i].offsetHeight > el.clientHeight) count++;
+        else break;
+      }
+      // 2) 隐藏这些至宝后，再循环多藏一颗，确保 +N 自身也落在第二行内（而非被裁的第三行）
+      let n = count;
+      while (n < chips.length) {
+        applyHidden(n);
+        if (!more) break;
+        const mtop = more.getBoundingClientRect().top - baseTop;
+        if (mtop + more.offsetHeight <= el.clientHeight) break;
+        n++;
+      }
+      hiddenRelicsRef.current = n;
+      applyHidden(n);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [player.relics]);
   // 空放（催动失败）等瞬时提示：出现后 1 秒自动消失
   useEffect(() => {
     if (!toast) return;
@@ -98,17 +143,21 @@ export default function BattleScene() {
     .filter((p): p is Perk => Boolean(p));
 
   const intent = currentIntent(combat.enemy);
-  // 虚弱状态下敌人攻击/蓄力实际伤害降低 25%，更新意图描述数值
-  const weak = combat.enemy.debuffs?.weak;
-  const intentDisplay = (() => {
-    if (weak && (intent.type === 'attack' || intent.type === 'charge')) {
-      const raw = intent.value || 0;
-      const reduced = Math.round(raw * 0.75);
-      return { ...intent, desc: intent.desc.replace(String(raw), String(reduced)) };
-    }
-    return intent;
-  })();
+  // 预测敌人实际伤害：虚弱(-25%) / 减攻(flat) / 削弱意图(×mult，如见面曾相识-50%)，
+  // 与引擎共用 previewEnemyDamage，确保意图显示值 == 真实结算值
+  const isDmgIntent = intent.type === 'attack' || intent.type === 'charge';
+  const mult = combat.enemyIntentMult && combat.enemyIntentMult !== 1 ? combat.enemyIntentMult : 1;
+  const predicted = isDmgIntent ? previewEnemyDamage(combat.enemy, intent.value || 0, mult) : (intent.value || 0);
+  const intentDisplay = intent.value != null && String(intent.value) !== String(predicted)
+    ? { ...intent, desc: intent.desc.replace(String(intent.value), String(predicted)) }
+    : intent;
 
+  // 意图文本拆分为「招式名 + 效果详情」，并给每种意图类型配一个图标徽章
+  const INTENT_ICON: Record<string, string> = { attack: '⚔', charge: '💥', defend: '🛡', poison: '☠', attackDown: '🔻' };
+  const intentIcon = INTENT_ICON[intentDisplay.type] ?? '❔';
+  const intentColon = intentDisplay.desc.indexOf('：');
+  const intentName = intentColon >= 0 ? intentDisplay.desc.slice(0, intentColon) : '';
+  const intentDetail = intentColon >= 0 ? intentDisplay.desc.slice(intentColon + 1) : intentDisplay.desc;
   // 所有手牌均无法打出（真元不足 / 未达打出门槛）时，结束回合按钮才流光提示
   const isUnplayable = (c: typeof combat.hand[number]) =>
     c.cost > combat.player.energy ||
@@ -159,10 +208,10 @@ export default function BattleScene() {
         </div>
         <div className="player-mini">
           生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
+          <LevelBadge />
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
           <button className="btn-collection" onClick={() => setShowSettings(true)}>⚙ 设置</button>
         </div>
-        <LevelBadge />
       </div>
       <div className="battle-top">
         <div className="combatant player-combatant">
@@ -173,15 +222,15 @@ export default function BattleScene() {
               <div className="bar"><div className="bar-fill hp" style={{ width: `${(combat.player.hp / combat.player.maxHp) * 100}%` }} /></div>
               <span>{combat.player.hp}/{combat.player.maxHp}</span>
             </div>
-          <div className="stats">
-            <span className="status-tip">
-              <span className="energy energy-flow">真元 {combat.player.energy}</span>
-              <span className="tip-pop">{STATUS_TIPS.energy}</span>
-            </span>
-            <span className="status-tip">
-              <span className="essence essence-flow">仙元 {combat.player.immortalEssence}</span>
-              <span className="tip-pop">{STATUS_TIPS.immortalEssence}</span>
-            </span>
+            <div className="stats">
+              <span className="status-tip">
+                <span className="essence essence-flow">仙元 {combat.player.immortalEssence}</span>
+                <span className="tip-pop">{STATUS_TIPS.immortalEssence}</span>
+              </span>
+              <span className="status-tip">
+                <span className="energy energy-flow">真元 {combat.player.energy}</span>
+                <span className="tip-pop">{STATUS_TIPS.energy}</span>
+              </span>
             {combat.player.block > 0 && (
               <span className="status-tip">
                 <span className="block block-pulse">真气 {combat.player.block}</span>
@@ -211,13 +260,16 @@ export default function BattleScene() {
 
               {combat.noDraw ? <span className="no-draw">禁抽</span> : null}
             </div>
-            <div className="relics">
-              {player.relics.length === 0 && <span className="relic-empty">无至宝</span>}
+            <div className="relics" ref={relicsRef}>
               {player.relics.map((r) => (
                 <button key={r.id} className="relic-chip" title="点击查看全部至宝" onClick={() => setModal({ kind: 'relics' })}>
                   {r.name}
                 </button>
               ))}
+              {/* 仅当存在至宝时渲染 +N 省略标签；默认隐藏，由测量逻辑在确有被裁至宝时才显示，避免无至宝/全部装得下时残留 +0 */}
+              {player.relics.length > 0 && (
+                <button className="relic-chip relic-more" style={{ display: 'none' }} title="点击查看全部至宝" onClick={() => setModal({ kind: 'relics' })}>+0</button>
+              )}
             </div>
           </div>
         </div>
@@ -245,9 +297,14 @@ export default function BattleScene() {
               {combat.enemy.debuffs?.weak ? <span className="status-tip"><span className="weak">虚弱 {combat.enemy.debuffs.weak}</span><span className="tip-pop">{STATUS_TIPS.weak}</span></span> : null}
               {combat.enemy.debuffs?.vulnerable ? <span className="status-tip"><span className="vulnerable">易伤 {combat.enemy.debuffs.vulnerable}</span><span className="tip-pop">{STATUS_TIPS.vulnerable}</span></span> : null}
             </div>
-            <div className="intent" title="敌人下回合意图">
-              {combat.enemy.charged && <span className="intent-charge">⚡蓄力中</span>}
-              {intentDisplay.desc}
+            <div className={`intent intent-${intentDisplay.type}`} title="敌人下回合意图">
+              {!combat.enemy.charged && intent.type === 'charge' && <span className="intent-charge">⚡蓄力中</span>}
+              {combat.enemy.charged && <span className="intent-release">释放蓄力</span>}
+              <span className="intent-badge">{intentIcon}</span>
+              <span className="intent-body">
+                {intentName && !combat.enemy.charged && <span className="intent-name">{intentName}</span>}
+                <span className="intent-detail">{intentDetail}</span>
+              </span>
             </div>
           </div>
           <EnemyPortrait enemy={combat.enemy} hit={eHit > 0} />
@@ -256,7 +313,7 @@ export default function BattleScene() {
 
       <div className="battle-hand-row">
       <div className="combo-panel">
-        <div className="combo-title">杀招</div>
+        <div className="combo-title">仙道杀招</div>
         <div className="combo-tags">
           {perks.map((p) => (
             <div className="combo-tag" key={p.id} data-kind={p.effect.kind}>
@@ -280,7 +337,7 @@ export default function BattleScene() {
                 onClick={() => useKillerMove(id)}
               >
                 <span className="km-name">{km.name}</span>
-                <span className="km-tip">{km.desc}</span>
+                <span className="km-tip">{describeKillerMove(km, player.level)}</span>
               </button>
             );
           })}

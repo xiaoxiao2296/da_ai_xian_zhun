@@ -136,6 +136,32 @@ export default function CardView({
     const dmg = rampEffect ? (rampEffect.value || 0) + (rampEffect.increment || 0) * used : 0;
     descText = descText.replace('{{DMG}}', String(dmg));
   }
+  // 实时真实伤害（仅战斗内、且为攻击卡时）：含当前力量 / 本回合攻击增益 / 易伤 / 联动
+  let realDmg = 0;
+  // 实时真实真气（仅战斗内、且为防御卡时）：含护体 / 流派真气加成 / 联动额外真气
+  let realBlock = 0;
+  if (combat) {
+    const p = combat.player;
+    const en = combat.enemy;
+    const vuln = en?.debuffs?.vulnerable ? 1.5 : 1;
+    const combo = combat.comboSchool === card.school;
+    const defBonus = p.relics
+      .filter((r) => r.school === card.school && r.schoolDefendBonus)
+      .reduce((s, r) => s + (r.schoolDefendBonus || 0), 0);
+    const guard = p.guard || 0;
+    for (const e of card.effects) {
+      if (e.type === 'attack' && e.target !== 'self') {
+        let d = (e.value || 0) + (p.power || 0) + (p.attackBuff || 0);
+        if (combo) d += e.comboValue || 0;
+        realDmg += Math.round(d * vuln);
+      } else if (e.type === 'defend') {
+        let b = Math.round((e.value || 0) * (1 + defBonus / 100));
+        if (combo) b += e.comboValue || 0;
+        realBlock += b + guard;
+      }
+    }
+  }
+
   return (
     <div
       className={`card ink-card ${disabled ? 'card-disabled' : ''} ${selected ? 'card-selected' : ''} ${exhaust ? 'card-exhaust' : ''} ${retain ? 'card-retain' : ''}`}
@@ -173,6 +199,8 @@ export default function CardView({
         </span>
       </div>
       <div className="card-desc">{highlightDesc(descText)}</div>
+      {realBlock > 0 && <span className="card-block-now" title="当前真实真气（含护体/流派真气加成/联动）">{realBlock}</span>}
+      {realDmg > 0 && <span className="card-dmg-now" title="当前真实伤害（含力量/攻击增益/易伤/联动）">{realDmg}</span>}
     </div>
   );
 }

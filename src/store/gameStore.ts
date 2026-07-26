@@ -339,8 +339,8 @@ export const useGame = create<GameStore>((set, get) => ({
           seed = (seed + 1) >>> 0;
         }
         const combat = startCombat(player, enemyId, chapter, seed);
-        // 记录进战前血量快照，供「本场重开」恢复
-        set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed }, preCombatHp: player.hp, hasSave: true });
+        // 记录进战前血量快照，供「本场重开」恢复；仙元每场重置为满
+        set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed, immortalEssence: immortalEssenceCap(player.level) }, preCombatHp: player.hp, hasSave: true });
         break;
       }
       case 'event': {
@@ -803,8 +803,8 @@ function advanceAfterNode(
   node: MapNode | null
 ) {
   const { currentNode, player } = get();
-  // 仙元：每推进一层（完成一个节点）恢复 1 点，上限由转数决定（默认 3，转数 ≥6 时 4）
-  const recoveredEssence = Math.min(immortalEssenceCap(player.level), (player.immortalEssence ?? 0) + 1);
+  // 仙元：每场战斗开始时已恢复至上限（见 startCombat），此处直接以满值进入下一节点，保持地图状态一致（默认 3，转数 ≥6 时 4）
+  const recoveredEssence = immortalEssenceCap(player.level);
   if (player.hp <= 0) {
     set({ scene: 'result', resultWin: false, player: { ...player, immortalEssence: recoveredEssence } });
     playSfx('end.mp3'); // 游戏失败音效

@@ -87,12 +87,7 @@ body {
 }
 .btn-skip:hover { background: var(--gold); color: #1a1426; box-shadow: 0 0 12px rgba(212, 175, 55, 0.5); }
 .btn-skip:active { transform: translateY(1px); }
-/* ===== 商铺头部（复用 .map-header 布局：左=标题/元石，右=操作按钮）===== */
-.shop-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
-.shop-head-left { display: flex; flex-direction: column; gap: 2px; }
-.shop-head-left .scene-title { margin: 0; }
-.shop-head-left .shop-yuan { margin: 0; }
-.shop-head-actions { display: flex; gap: 12px; align-items: center; }
+/* 商铺头部复用 .map-header 布局（见 .map-header / .player-mini / .level-badge） */
 .shop-footer { display: flex; justify-content: center; margin-top: 6px; }
 .shop-scene { overflow-y: auto; scrollbar-width: none; cursor: grab; }
 .shop-scene::-webkit-scrollbar { width: 0; display: none; }
@@ -103,9 +98,9 @@ body {
 .scene-title { color: var(--gold); font-size: 18px; letter-spacing: 2px; } /* 场景标题金 */
 
 
-/* ===== Card（修仙水墨风）===== */
+/* ===== 卡牌大小（修仙水墨风）===== */
 .card.ink-card {
-  position: relative; width: 126px; height: 210px; min-height: 210px;
+  position: relative; width: 126px; height: 232px; min-height: 232px;
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(255,250,235,0.10), transparent 60%),
     linear-gradient(165deg, #efe6d2 0%, #e3d6ba 55%, #d8c7a4 100%);
@@ -269,6 +264,29 @@ body {
 .card-desc { font-size: 11.5px; color: #1a0f08; flex: 1; line-height: 1.32; position: relative; z-index: 1;
   font-weight: 800; overflow: hidden;
   border-top: 1px dashed rgba(90,70,45,0.5); padding-top: 3px; }
+/* 实时数值徽标（真实伤害 / 真实真气）：小巧 + 细描边 + 内高光 + 柔和投影 */
+.card-dmg-now,
+.card-block-now {
+  position: absolute; bottom: 5px; z-index: 2;
+  height: 18px; min-width: 18px; padding: 0 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; line-height: 1; color: #fff;
+  border-radius: 9px; pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.3px;
+}
+/* 攻击卡实时真实伤害徽标：随当前力量/攻击增益/易伤/联动变化（左下角） */
+.card-dmg-now {
+  left: 5px;
+  background: linear-gradient(160deg, #ff8a5c, #d9452f);
+  box-shadow: 0 2px 6px rgba(217, 69, 47, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+/* 防御卡实时真实真气徽标：随当前护体/流派真气加成/联动变化（右下角） */
+.card-block-now {
+  right: 5px;
+  background: linear-gradient(160deg, #5cb8ff, #2f74c4);
+  box-shadow: 0 2px 6px rgba(47, 116, 196, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
 
 /* 卡牌描述关键词高亮 */
 .desc-energy { color: #2f8f86; font-weight: 900; }
@@ -383,9 +401,9 @@ body {
   from { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
   to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
-.stats { display: flex; gap: 7px; margin-top: 4px; font-size: 10px; font-weight: bold; }
+.stats { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 4px 7px; margin-top: 4px; font-size: 10px; font-weight: bold; overflow: visible; }
 .energy { color: var(--jade); font-weight: bold; }
-.enemy-stats { display: flex; justify-content: flex-start; gap: 7px; margin-top: 5px; font-size: 10px; font-weight: bold; }
+.enemy-stats { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; justify-content: flex-start; gap: 4px 7px; margin-top: 5px; font-size: 10px; font-weight: bold; overflow: visible; }
 .block { color: #8fd3ff; font-weight: bold; }
 .buff { color: var(--gold); font-weight: bold; }
 .poison { color: #6fcf6a; }
@@ -456,7 +474,7 @@ body {
   color: #ff9d6a;
   background: linear-gradient(90deg, rgba(255,157,106,0.15), rgba(255,157,106,0.40), rgba(255,157,106,0.15));
 }
-.buff, .buff-power, .buff-guard, .atk-down, .poison, .bleed, .weak, .vulnerable, .block, .energy, .no-draw {
+.buff, .buff-power, .buff-guard, .atk-down, .poison, .bleed, .weak, .vulnerable, .block, .energy, .essence, .no-draw {
   display: inline-block;
   font-size: 10px;
   line-height: 1.4;
@@ -464,13 +482,38 @@ body {
   border-radius: 6px; padding: 1px 7px;
   animation: energyFlow 2.4s linear infinite;
 }
-.intent { margin-top: 4px; color: var(--blood); font-size: 14px; font-weight: bold; letter-spacing: 0.5px; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+.intent { margin-top: 4px; display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: bold; letter-spacing: 0.5px; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+.intent-badge {
+  flex-shrink: 0; width: 22px; height: 22px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
+  background: rgba(255,255,255,0.06); border: 1px solid currentColor;
+}
+.intent-body { display: inline-flex; align-items: baseline; gap: 5px; min-width: 0; }
+.intent-name { color: var(--blood); white-space: nowrap; }
+.intent-detail { color: rgba(255,255,255,0.82); font-weight: normal; font-size: 12px; }
+.intent.attack { color: #ff6b6b; }
+.intent.charge { color: #ffb347; }
+.intent.defend { color: #8fd3ff; }
+.intent.poison { color: #6fcf6a; }
+.intent.attackDown { color: #c77dff; }
+.intent.attack .intent-badge { color: #ff6b6b; }
+.intent.charge .intent-badge { color: #ffb347; }
+.intent.defend .intent-badge { color: #8fd3ff; }
+.intent.poison .intent-badge { color: #6fcf6a; }
+.intent.attackDown .intent-badge { color: #c77dff; }
 .intent-charge {
-  display: inline-block; margin-right: 6px; padding: 1px 8px;
+  display: inline-block; margin-right: 2px; padding: 1px 8px;
   background: linear-gradient(180deg, #ff6b3d, #c0392b); color: #fff;
   border-radius: 4px; font-size: 12px; letter-spacing: 1px;
   animation: charge-pulse 0.8s ease-in-out infinite alternate;
   box-shadow: 0 0 8px rgba(255,100,30,0.6);
+}
+.intent-release {
+  display: inline-block; margin-right: 2px; padding: 1px 8px;
+  background: linear-gradient(180deg, #ff3b5c, #b3002d); color: #fff;
+  border-radius: 4px; font-size: 12px; letter-spacing: 1px;
+  animation: charge-pulse 0.8s ease-in-out infinite alternate;
+  box-shadow: 0 0 8px rgba(255,40,80,0.6);
 }
 @keyframes charge-pulse {
   from { box-shadow: 0 0 6px rgba(255,100,30,0.4); transform: scale(1); }
@@ -480,8 +523,9 @@ body {
 .combatant-name { font-size: 14px; font-weight: bold; display: block; margin-bottom: 2px; }
 .enemy-name.boss { color: var(--blood); }
 .enemy-name.elite { color: #c77dff; }
-.relics { margin-top: 3px; display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
-.relic-chip { background: var(--panel2); border: 1px solid var(--gold); border-radius: 6px; padding: 2px 6px; font-size: 9px; color: var(--gold); cursor: pointer; transition: all 0.12s; }
+.relics { margin-top: 3px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3px; max-height: 54px; overflow: hidden; }
+.relic-hidden { display: none; }
+.relic-chip { background: var(--panel2); border: 1px solid var(--gold); border-radius: 6px; padding: 2px 6px; font-size: 9px; line-height: 1.35; color: var(--gold); cursor: pointer; transition: all 0.12s; }
 .relic-chip:hover { background: var(--gold); color: #1a1426; }
 .relic-empty { color: var(--muted); font-size: 11px; }
 
@@ -489,7 +533,7 @@ body {
    不使用横向滚动条（overflow:visible） */
 .hand {
   display: flex; justify-content: center; gap: 0; flex-wrap: nowrap;
-  min-height: 222px; padding: 3px 8px; position: relative; z-index: 2;
+  min-height: 240px; padding: 3px 8px; position: relative; z-index: 2;
   overflow: visible;
   flex: 1 1 auto;
   min-width: 0; /* 允许收缩到内容宽以下，否则负 margin 重叠无法减小手牌区占据宽度，会向右溢出盖住按钮 */
@@ -512,11 +556,11 @@ body {
   align-items: stretch; justify-content: flex-start; gap: 10px;
   position: relative; z-index: 100; /* 高于手牌卡牌(z:10/30)，避免悬停浮层被卡牌遮挡 */
 }
-.combo-title { color: var(--blood); font-size: 12px; font-weight: bold; text-align: center; border: 1px solid var(--blood); border-radius: 6px; padding: 6px 2px; }
-
+/* 杀招区顶部标题：青金色，区别于之前的红色标识 */
+.combo-title { color: var(--gold); font-size: 12px; font-weight: bold; text-align: center; border: 1px solid var(--gold); border-radius: 6px; padding: 4px 2px; margin-bottom: 2px; }
 /* 突破（转数升级）效果：流光标签，纵向排列，悬停显示完整效果 */
 .combo-tags { display: flex; flex-direction: column; gap: 6px; align-items: stretch; margin-top: 2px; }
-.combo-empty { color: var(--muted); font-size: 11px; text-align: center; padding: 6px 2px; border: 1px dashed rgba(212,175,55,0.3); border-radius: 8px; }
+.combo-empty { color: #e3d4a6; font-weight: bold; font-size: 11px; text-align: center; padding: 6px 2px; border: 1px dashed rgba(212,175,55,0.55); border-radius: 8px; }
 .combo-tag {
   position: relative;
   display: flex; align-items: center; justify-content: center;
@@ -548,7 +592,7 @@ body {
 .combo-tag[data-kind="block"]     { color: #8fd3ff; }
 .combo-tag[data-kind="draw"]      { color: #c9a6ff; }
 .combo-tag[data-kind="healOnWin"] { color: #66eebb; }
-.combo-tag[data-kind="killmove"]  { color: #ff8a8a; }
+.combo-tag[data-kind="killmove"]  { color: #ffd56b; }
 /* 悬浮显示完整效果 */
 .combo-tip {
   display: none;
@@ -570,21 +614,25 @@ body {
 }
 .combo-tag:hover .combo-tip { display: block; }
 
-/* 仙元（蛊仙级专属资源）：与真元同款流光，但用青金色区分 */
+/* 仙元（蛊仙级专属资源）：与真元同款流光机制，改用青金色底色光带区分 */
 .essence-flow {
-  background: linear-gradient(90deg, #ffd56b, #7be0c8, #ffd56b);
+  color: #ffd56b;
+  background-image: linear-gradient(90deg, rgba(123,224,200,0.10), rgba(255,213,107,0.24), rgba(123,224,200,0.10));
   background-size: 200% 100%;
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent; color: transparent;
-  animation: essence-shimmer 3.5s linear infinite;
+  animation: energyFlow 2.4s linear infinite;
 }
-@keyframes essence-shimmer { 0% { background-position: 0% 0; } 100% { background-position: 200% 0; } }
+
+/* 仙元外框：青金色描边 + 微光，与文字/底色统一，与真元标签区分（真元无外框） */
+.essence {
+  border: 1px solid rgba(255, 213, 107, 0.7);
+  box-shadow: 0 0 6px rgba(255, 213, 107, 0.35), inset 0 0 6px rgba(255, 213, 107, 0.12);
+}
 
 /* 仙道杀招按钮：杀招区内可点击的流光按钮 */
 .km-list { display: flex; flex-direction: column; gap: 2px; align-items: stretch; margin-top: 6px; }
 .km-tag {
   position: relative;
-  display: flex; flex-direction: column; align-items: stretch; gap: 2px;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 2px;
   min-height: 30px; padding: 4px 6px;
   border-radius: 9px;
   cursor: pointer; text-align: center;
@@ -596,7 +644,7 @@ body {
   content: '';
   position: absolute; inset: 0;
   border-radius: 9px; padding: 1px;
-  background: linear-gradient(120deg, #ffd56b, #7be0c8, #ff8a8a, #ffd56b);
+  background: linear-gradient(120deg, #ffd56b, #7be0c8, #ffd56b);
   background-size: 300% 100%;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
@@ -605,9 +653,9 @@ body {
   pointer-events: none;
 }
 .km-tag:hover:not(.disabled) { background: rgba(40, 32, 56, 0.9); }
-.km-tag.disabled { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.5); }
-.km-tag.disabled::after { animation: none; background: rgba(120,120,120,0.4); }
-.km-name { font-weight: bold; font-size: 10px; letter-spacing: 0.5px; color: #ffe6a3; text-align: center; width: 100%; }
+.km-tag.disabled { opacity: 0.72; cursor: not-allowed; filter: grayscale(0.2); }
+.km-tag.disabled::after { animation: none; background: rgba(255, 213, 107, 0.3); }
+.km-name { display: block; font-weight: bold; font-size: 10px; letter-spacing: 0.5px; color: #ffe6a3; text-align: center; width: 100%; }
 .km-meta { display: flex; justify-content: space-between; gap: 4px; font-size: 10.5px; color: #b9c7c0; }
 .km-cost { color: #8fe0c8; }
 .km-charges { color: #ffc; }
@@ -639,7 +687,7 @@ body {
   border-top: 1px dashed rgba(255, 213, 107, 0.3); padding-top: 5px;
 }
 /* 手牌行与右侧窄栏并排；*/
-.battle-hand-row { display: flex; flex-direction: row; align-items: stretch; gap: 8px; margin-top: 0px; flex: var(--hand-ratio) 1 0; min-height: 0; }
+.battle-hand-row { display: flex; flex-direction: row; align-items: stretch; gap: 8px; margin-top: 0px; flex: var(--hand-ratio) 1 0; min-height: 240px; margin-bottom: 0px; }
 .pile-info { color: var(--muted); font-size: 12px; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 .pile-btn { background: var(--panel2); color: var(--jade); border: 1px solid var(--jade); border-radius: 6px; padding: 6px 4px; cursor: pointer; font-size: 11px; width: 100%; }
 .pile-btn:hover { background: var(--jade); color: #1a1426; }
@@ -1432,7 +1480,6 @@ body {
    临时调试：战斗界面各板块背景高亮 + 命名标签（已关闭）
    原高亮/标签规则整段停用，确认后可直接删除本段注释。
    ============================================================ */
-/*
 .map-header,
 .player-combatant,
 .enemy-combatant,
@@ -1471,19 +1518,19 @@ body {
 .hand::before             { content: "④ 手牌区"; }
 .combo-panel::before      { content: "⑥ 杀招区"; }
 .battle-bottom::before    { content: "⑤ 底部操作"; }
-*/
 
 /* ===== 转数 / 突破（升级系统）===== */
 .level-badge {
-  display: flex; flex-direction: column; gap: 3px; min-width: 116px;
-  padding: 4px 8px; border: 1px solid rgba(212,175,55,0.4); border-radius: 8px;
+  display: flex; flex-direction: row; align-items: center; gap: 8px;
+  min-width: 160px; height: 24px; padding: 0 10px;
+  border: 1px solid rgba(212,175,55,0.4); border-radius: 6px;
   background: rgba(26,20,38,0.55);
 }
 .level-num {
   color: var(--gold); font-size: 13px; font-weight: bold; letter-spacing: 1px;
-  text-shadow: 0 0 8px rgba(212,175,55,0.45);
+  text-shadow: 0 0 8px rgba(212,175,55,0.45); white-space: nowrap;
 }
-.level-exp { display: flex; align-items: center; gap: 6px; }
+.level-exp { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
 .level-exp-bar {
   flex: 1; height: 6px; background: var(--panel2);
   border: 1px solid rgba(212,175,55,0.4); border-radius: 4px; overflow: hidden;

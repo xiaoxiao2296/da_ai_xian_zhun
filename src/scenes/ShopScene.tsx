@@ -6,6 +6,7 @@ import { useState, useRef } from 'react';
 import CardView from '../components/Card';
 import RelicCard from '../components/RelicCard';
 import CollectionPanel from '../components/CollectionPanel';
+import LevelBadge from '../components/LevelBadge';
 import { useDragScroll } from '../hooks/useDragScroll';
 import type { Card, Relic } from '../game/types';
 import { useConfirmClick } from './useConfirmClick';
@@ -49,6 +50,7 @@ export default function ShopScene() {
         </div>
         <div className="player-mini">
           生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
+          <LevelBadge />
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
           <button className="btn-collection" onClick={() => setShowSettings(true)}>⚙ 设置</button>
         </div>

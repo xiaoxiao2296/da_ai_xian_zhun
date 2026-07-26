@@ -11,7 +11,7 @@ export const KILLER_MOVE_DEFS: Record<string, KillerMove> = {
     desc: '奴力合流：重演本回合打出的全部【力道】蛊虫效果一次；额外造成 重演次数×2 点伤害并获等量护盾。若本回合未出力道蛊，则力道虚影冲锋（伤害 8 + 力量×2，获等量护盾）。',
     cost: 3,
     charges: 1,
-    effect: { kind: 'replaySchool', school: '力道', bonusPerReplay: 2, fallbackDamage: 8, fallbackBlock: 8 },
+    effect: { kind: 'replaySchool', school: '力道', bonusPerReplay: 2, fallbackDamage: 8 },
     upgrade: { fallbackDamage: 3 }, // 每升 1 转 基础伤害 +3
   },
 
@@ -28,7 +28,7 @@ export const KILLER_MOVE_DEFS: Record<string, KillerMove> = {
   luo_ying: {
     id: 'luo_ying',
     name: '落英缤纷',
-    desc: '木道绝技：3 段落英攻击，每段 4（含力量/攻击增益）；削去敌人 3 点攻击增益（atkDown）并施加流血 3。',
+    desc: '木道绝技：3 段落英攻击，每段 4 伤；削去敌人 3 点攻击增益并施加流血 3。',
     cost: 2,
     charges: 1,
     chg6: true, // 转数 ≥6 时每场额外 +1 充能
@@ -49,7 +49,7 @@ export const KILLER_MOVE_DEFS: Record<string, KillerMove> = {
   lei_shen_zi: {
     id: 'lei_shen_zi',
     name: '雷神子',
-    desc: '凶雷分身：召雷造成 14 点伤害，随后自爆追加 8 点伤害；回合末获得 6 点真气护盾。',
+    desc: '凶雷分身：召雷造成 14 点伤害，随后自爆追加 8 点伤害；立即获得 6 点真气护盾。',
     cost: 3,
     charges: 1,
     chg6: true, // 转数 ≥6 时每场额外 +1 充能
@@ -73,7 +73,7 @@ export const KILLER_MOVE_DEFS: Record<string, KillerMove> = {
     desc: '态度·智道：令敌人「忘记」——削减其 1 点真气，并使其下一次行动伤害 -50%。',
     cost: 2,
     charges: 1,
-    effect: { kind: 'amnesia', attackBuffClear: true, shieldDrain: 1, nextIntentMult: 0.5 },
+    effect: { kind: 'amnesia', shieldDrain: 1, nextIntentMult: 0.5 },
     upgrade: {},
   },
 

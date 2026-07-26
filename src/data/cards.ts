@@ -257,7 +257,7 @@ export const CARD_DEFS: Record<string, CardDef> = {
     cardType: 'attack',
     desc: '造成两段5点伤，每段均可加持力量',
     effects: [
-      { type: 'attack', value: 4, target: 'enemy', comboValue: 0 },
+      { type: 'attack', value: 5, target: 'enemy', comboValue: 0 },
       { type: 'attack', value: 5, target: 'enemy', comboValue: 0 },
     ],
     upgrade: { effects: [

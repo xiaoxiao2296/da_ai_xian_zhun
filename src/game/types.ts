@@ -219,19 +219,19 @@ export interface Perk {
 // ===== 仙道杀招（主动终极技）=====
 // 花费为「仙元」(immortal essence)，与真元完全独立
 export type KillerEffect =
-  | { kind: 'replaySchool'; school: School; bonusPerReplay: number; fallbackDamage: number; fallbackBlock: number }
+  | { kind: 'replaySchool'; school: School; bonusPerReplay: number; fallbackDamage: number }
   | { kind: 'reflectIntent'; mult: number; fixedIfNonAttack?: number; vuln?: number; seal?: boolean; selfBlock?: number }
   | { kind: 'multiAttack'; hits: number; value: number; powerDrain?: number; bleed?: number }
   | { kind: 'bigStrike'; value: number; pierceShield?: number; vuln?: number; clearShield?: boolean; stun?: boolean }
   | { kind: 'summon'; value: number; bonus?: number; block?: number }
-  | { kind: 'amnesia'; attackBuffClear?: boolean; shieldDrain?: number; nextIntentMult?: number };
+  | { kind: 'amnesia'; shieldDrain?: number; nextIntentMult?: number };
 
 export interface KillerUpgrade {
-  bonusPerReplay?: number; fallbackDamage?: number; fallbackBlock?: number;
+  bonusPerReplay?: number; fallbackDamage?: number;
   mult?: number; fixedIfNonAttack?: number; vuln?: number; seal?: boolean; selfBlock?: number;
   hits?: number; value?: number; powerDrain?: number; bleed?: number;
   pierceShield?: number; clearShield?: boolean; stun?: boolean; block?: number; bonus?: number;
-  attackBuffClear?: boolean; shieldDrain?: number; nextIntentMult?: number;
+  shieldDrain?: number; nextIntentMult?: number;
 }
 
 export interface KillerMove {

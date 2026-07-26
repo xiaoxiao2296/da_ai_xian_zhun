@@ -1,4 +1,5 @@
-import { startCombat, playCard, endTurn, drawCards, instantiateCard } from './combat';
+import { startCombat, playCard, endTurn, drawCards, instantiateCard, useKillerMove } from './combat';
+import { KILLER_MOVE_DEFS } from '../data/killerMoves';
 import type { Player } from './types';
 
 function makePlayer(): Player {
@@ -162,6 +163,116 @@ function assert(cond: boolean, msg: string) {
     const guardBefore = s.player.guard;
     playCard(s, 0);
     assert(s.player.guard - guardBefore === 0, `非同流派：护体联动不触发 (实际 ${s.player.guard - guardBefore})`);
+  }
+}
+
+// Test 8: 仙道杀招 —— 描述与实现一致性回归
+{
+  // 构造只持有指定杀招的玩家，并起一场战斗
+  function makeKMPlayer(ids: string[]): Player {
+    return { ...makePlayer(), level: 1, killerMoves: ids, immortalEssence: 0 };
+  }
+  function setup(id: string, intent?: any) {
+    const p = makeKMPlayer([id]);
+    const s = startCombat(p, 'gu_chong');
+    s.player.immortalEssence = 99; // 免仙元不足干扰扣减
+    s.enemy.hp = 1000;             // 防止误杀触发战斗结束
+    if (intent) { s.enemy.intents = [intent]; s.enemy.intentIndex = 0; s.enemy.charged = undefined; }
+    return s;
+  }
+
+  // 万我：本回合未出力道 → 力道虚影冲锋（伤害 8，获等量护盾）
+  {
+    const s = setup('wan_wo');
+    const essBefore = s.player.immortalEssence;
+    const chBefore = s.kmCharges['wan_wo'];
+    const hpBefore = s.enemy.hp;
+    const ok = useKillerMove(s, 'wan_wo');
+    const dealt = hpBefore - s.enemy.hp;
+    assert(ok, '万我可施展');
+    assert(s.kmCharges['wan_wo'] === chBefore - 1, '万我消耗 1 充能');
+    assert(s.player.immortalEssence === essBefore - KILLER_MOVE_DEFS['wan_wo'].cost, '万我扣除对应仙元');
+    assert(dealt === 8, `万我虚影伤害=8 (实际 ${dealt})`);
+    assert(s.player.block === dealt, `万我获等量护盾 (盾${s.player.block}/伤${dealt})`);
+  }
+
+  // 逆流河：封印 + 1.0×意图伤(无视真气) + 易伤1
+  {
+    const s = setup('ni_liu_he', { type: 'attack', value: 10, desc: 'x' });
+    s.enemy.block = 50; // 即便有真气也该被无视
+    const hpBefore = s.enemy.hp;
+    useKillerMove(s, 'ni_liu_he');
+    assert(hpBefore - s.enemy.hp === 10, `逆流河逆反 1.0×意图伤=10(无视真气) (实际 ${hpBefore - s.enemy.hp})`);
+    assert(s.skipEnemyNext === true, '逆流河封印敌人下次行动');
+    assert((s.enemy.debuffs?.vulnerable ?? 0) === 1, '逆流河令敌人易伤1');
+  }
+
+  // 招灾：非攻击意图 → 固定12灾劫 + 自身+1真气
+  {
+    const s = setup('zhao_zai', { type: 'defend', value: 6, desc: 'y' });
+    const hpBefore = s.enemy.hp;
+    const blkBefore = s.player.block;
+    useKillerMove(s, 'zhao_zai');
+    assert(hpBefore - s.enemy.hp === 12, `招灾非攻击→固定12灾劫 (实际 ${hpBefore - s.enemy.hp})`);
+    assert(s.player.block - blkBefore === 1, '招灾自身获得1真气');
+  }
+
+  // 落英缤纷：3段×4 + 削攻3 + 流血3
+  {
+    const s = setup('luo_ying');
+    const hpBefore = s.enemy.hp;
+    useKillerMove(s, 'luo_ying');
+    const dealt = hpBefore - s.enemy.hp;
+    assert(dealt === 12, `落英3段×4=12 (实际 ${dealt})`);
+    assert((s.enemy.atkDown ?? 0) === 3, '落英削敌人攻击增益3');
+    assert((s.enemy.debuffs?.bleed ?? 0) === 3, '落英施加流血3');
+  }
+
+  // 雷神子：召雷14 + 自爆8 + 立即6护盾
+  {
+    const s = setup('lei_shen_zi');
+    const hpBefore = s.enemy.hp;
+    useKillerMove(s, 'lei_shen_zi');
+    const dealt = hpBefore - s.enemy.hp;
+    assert(dealt === 22, `雷神子召雷14+自爆8=22 (实际 ${dealt})`);
+    assert(s.player.block === 6, `雷神子获得6真气护盾 (实际 ${s.player.block})`);
+  }
+
+  // 无双偃月斩：20伤(50%穿透无视真气) + 破甲清盾 + 易伤2
+  {
+    const s = setup('wu_shuang');
+    s.enemy.block = 30; // 破甲应先清空真气；其中 10 点普攻伤被原真气吸收
+    const hpBefore = s.enemy.hp;
+    useKillerMove(s, 'wu_shuang');
+    const dealt = hpBefore - s.enemy.hp;
+    assert(dealt === 10, `无双穿透10无视真气、另10被真气吸收 (实际 ${dealt})`);
+    assert(s.enemy.block === 0, '无双破甲清空敌人真气');
+    assert((s.enemy.debuffs?.vulnerable ?? 0) === 2, '无双令敌人易伤2');
+  }
+
+  // 见面曾相识：削1真气 + 下次行动伤害-50%
+  {
+    const s = setup('jian_mian');
+    s.enemy.block = 5;
+    useKillerMove(s, 'jian_mian');
+    assert(s.enemy.block === 4, `见面曾相识削1真气 (实际 ${s.enemy.block})`);
+    assert(Math.abs((s.enemyIntentMult ?? 1) - 0.5) < 1e-9, '见面曾相识下次行动-50%');
+  }
+
+  // 星澜巨柱：16伤 + 眩晕跳下次
+  {
+    const s = setup('xing_lan');
+    const hpBefore = s.enemy.hp;
+    useKillerMove(s, 'xing_lan');
+    const dealt = hpBefore - s.enemy.hp;
+    assert(dealt === 16, `星澜16伤 (实际 ${dealt})`);
+    assert(s.skipEnemyNext === true, '星澜眩晕跳过敌人下次行动');
+  }
+
+  // 反向：未持有该杀招则无法施展
+  {
+    const s = startCombat(makeKMPlayer([]), 'gu_chong');
+    assert(useKillerMove(s, 'wan_wo') === false, '未持有杀招时无法施展');
   }
 }
 
