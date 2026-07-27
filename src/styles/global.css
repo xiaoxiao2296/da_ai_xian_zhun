@@ -1086,7 +1086,7 @@ body {
 
 /* ===== 立绘（玩家/敌人）===== */
 .battle-top { align-items: stretch; }
-.combatant { display: flex; align-items: flex-end; gap: 8px; flex: 1; }
+.combatant { display: flex; align-items: flex-end; gap: 8px; flex: 1; overflow: hidden; }
 .enemy-combatant { justify-content: flex-start; }
 .player-panel, .enemy-panel { flex: 1; min-width: 0; }
 .portrait {
@@ -1500,10 +1500,16 @@ body {
     0 18px 50px rgba(0, 0, 0, 0.6);
 }
 
+/* 全局点击锁遮罩：防快速双击误触，透明全屏层拦截所有鼠标事件 */
+.click-lock {
+  position: absolute; inset: 0; z-index: 9999;
+  pointer-events: auto; cursor: default;
+}
+
 /* ============================================================
    临时调试：战斗界面各板块背景高亮 + 命名标签（已关闭）
    原高亮/标签规则整段停用，确认后可直接删除本段注释。
-   ============================================================ */
+   ============================================================
 .map-header,
 .player-combatant,
 .enemy-combatant,
@@ -1542,6 +1548,7 @@ body {
 .hand::before             { content: "④ 手牌区"; }
 .combo-panel::before      { content: "⑥ 杀招区"; }
 .battle-bottom::before    { content: "⑤ 底部操作"; }
+*/
 
 /* ===== 转数 / 突破（升级系统）===== */
 .level-badge {
@@ -1549,6 +1556,12 @@ body {
   min-width: 160px; height: 24px; padding: 0 10px;
   border: 1px solid rgba(212,175,55,0.4); border-radius: 6px;
   background: rgba(26,20,38,0.55);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.level-badge:hover {
+  border-color: var(--gold);
+  box-shadow: 0 0 10px rgba(212,175,55,0.3);
 }
 .level-num {
   color: var(--gold); font-size: 13px; font-weight: bold; letter-spacing: 1px;
@@ -1566,9 +1579,79 @@ body {
 }
 .level-exp-text { color: var(--muted); font-size: 10px; white-space: nowrap; }
 
+/* 转数晋升记录弹窗 */
+.level-history-overlay {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0,0,0,0.65);
+  display: flex; align-items: center; justify-content: center;
+}
+.level-history-modal {
+  background: var(--panel); border: 1px solid var(--gold);
+  border-radius: 12px; padding: 20px; width: 420px; max-width: 90vw;
+  max-height: 70vh; display: flex; flex-direction: column;
+  box-shadow: 0 0 32px rgba(212,175,55,0.18);
+}
+.level-history-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px; padding-bottom: 10px;
+  border-bottom: 1px solid rgba(212,175,55,0.25);
+}
+.level-history-title {
+  color: var(--gold); font-size: 18px; font-weight: bold; letter-spacing: 2px;
+}
+.level-history-close {
+  background: none; border: none; color: var(--muted); font-size: 20px;
+  cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: color 0.12s;
+}
+.level-history-close:hover { color: var(--text); }
+
+.level-history-body {
+  overflow-y: auto; flex: 1;
+  scrollbar-width: thin; scrollbar-color: rgba(212,175,55,0.3) transparent;
+}
+.level-history-body::-webkit-scrollbar { width: 4px; }
+.level-history-body::-webkit-scrollbar-thumb { background: rgba(212,175,55,0.3); border-radius: 2px; }
+
+.level-history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; padding: 0; }
+
+.level-history-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: 8px;
+  background: rgba(26,20,38,0.6); border: 1px solid rgba(212,175,55,0.15);
+  transition: border-color 0.15s;
+}
+.level-history-item:hover { border-color: rgba(212,175,55,0.35); }
+
+.history-badge {
+  font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 5px;
+  white-space: nowrap; flex-shrink: 0;
+}
+.history-perk .history-badge {
+  color: var(--jade); border: 1px solid var(--jade);
+}
+.history-killer .history-badge {
+  color: #ffd56b; border: 1px solid #ffd56b;
+}
+
+.history-level {
+  color: var(--gold); font-size: 15px; font-weight: bold;
+  width: 36px; text-align: center; flex-shrink: 0;
+  text-shadow: 0 0 6px rgba(212,175,55,0.4);
+}
+
+.history-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.history-name { color: var(--text); font-size: 13px; font-weight: bold; }
+.history-desc { color: var(--muted); font-size: 11px; line-height: 1.4; }
+
+.level-history-empty {
+  color: var(--muted); text-align: center; padding: 28px 0;
+  font-size: 13px;
+}
+
 /* ===== 突破（levelup）场景 ===== */
 .levelup-scene { align-items: center; justify-content: flex-start; gap: 14px; }
 .levelup-cards { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+.levelup-footer { display: flex; justify-content: center; margin-top: 10px; }
 .perk-card {
   width: 196px; min-height: 158px;
   background: var(--panel); border: 1px solid var(--gold); border-radius: 12px;

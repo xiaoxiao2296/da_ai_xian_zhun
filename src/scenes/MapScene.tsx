@@ -174,10 +174,10 @@ export default function MapScene() {
         </div>
         <div className="player-mini">
           生命 {player.hp}/{player.maxHp} ｜ 元石 {player.yuanStone} ｜ 蛊虫 {player.deck.length} ｜ 至宝 {player.relics.length}
+          <LevelBadge />
           <button className="btn-collection" onClick={() => setShowCollection(true)}>查看蛊虫/至宝</button>
           <button className="btn-collection" onClick={() => setShowSettings(true)}>⚙ 设置</button>
         </div>
-        <LevelBadge />
       </div>
 
       <div className="map-hint">拖动或滚轮浏览路线 · 金框为可前往节点</div>

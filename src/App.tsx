@@ -18,6 +18,7 @@ import { startBgm } from './audio/bgm';
 export default function App() {
   const scene = useGame((s) => s.scene);
   const cardShake = useGame((s) => s.cardShake);
+  const clickLocked = useGame((s) => s.clickLocked);
   const [showCompendium, setShowCompendium] = useState(false);
   const showSettings = useGame((s) => s.showSettings);
   const setShowSettings = useGame((s) => s.setShowSettings);
@@ -80,6 +81,7 @@ export default function App() {
       {showCompendium && <CollectionPanel onClose={() => setShowCompendium(false)} />}
 
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
+          {clickLocked && <div className="click-lock" />}
         </div>
       </div>
     </div>

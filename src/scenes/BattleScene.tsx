@@ -8,9 +8,8 @@ import EnemyPortrait from '../components/EnemyPortrait';
 import CollectionPanel from '../components/CollectionPanel';
 import BattleLogModal from '../components/BattleLogModal';
 import { useDragScroll } from '../hooks/useDragScroll';
-import type { Card, Perk } from '../game/types';
+import type { Card } from '../game/types';
 import LevelBadge from '../components/LevelBadge';
-import { PERK_DEFS } from '../data/perks';
 import { KILLER_MOVE_DEFS } from '../data/killerMoves';
 import { describeKillerMove } from '../game/combat';
 
@@ -136,11 +135,6 @@ export default function BattleScene() {
     }
   }, [combat?.player.hp, combat?.enemy.hp]);
   if (!combat) return null;
-
-  // 突破（转数升级）所得效果：在「杀招区」以流光标签纵向展示，悬停显示完整效果
-  const perks = (player.perks ?? [])
-    .map((id) => PERK_DEFS[id])
-    .filter((p): p is Perk => Boolean(p));
 
   const intent = currentIntent(combat.enemy);
   // 预测敌人实际伤害：虚弱(-25%) / 减攻(flat) / 削弱意图(×mult，如见面曾相识-50%)，
@@ -314,15 +308,6 @@ export default function BattleScene() {
       <div className="battle-hand-row">
       <div className="combo-panel">
         <div className="combo-title">仙道杀招</div>
-        <div className="combo-tags">
-          {perks.map((p) => (
-            <div className="combo-tag" key={p.id} data-kind={p.effect.kind}>
-              <span className="combo-tag-name">{p.name}</span>
-              <span className="combo-tip">{p.desc}</span>
-            </div>
-          ))}
-          {perks.length === 0 && <div className="combo-empty">未获突破</div>}
-        </div>
         <div className="km-list">
           {(player.killerMoves ?? []).map((id) => {
             const km = KILLER_MOVE_DEFS[id];

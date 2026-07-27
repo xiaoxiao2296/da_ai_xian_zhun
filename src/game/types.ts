@@ -268,4 +268,11 @@ export interface Player {
   perks: string[];   // 已获突破 perk id 列表
   killerMoves?: string[];          // 已获仙道杀招 id 列表
   immortalEssence: number;         // 仙元（蛊仙级专属资源，与真元独立）
+  levelUpHistory: LevelUpHistoryEntry[]; // 每次转数晋升记录（用于战斗界面查看转数提升详情）
+}
+
+/** 转数晋升历史记录：哪一转获得了什么突破/杀招 */
+export interface LevelUpHistoryEntry {
+  level: number;          // 晋升后的转数
+  option: LevelUpOption;  // 所选的突破或仙道杀招
 }

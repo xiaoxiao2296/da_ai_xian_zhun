@@ -19,7 +19,7 @@ function perkKind(p: Perk): string {
 }
 
 export default function LevelUpScene() {
-  const { player, levelUpChoices, chooseLevelUp, setShowSettings } = useGame();
+  const { player, levelUpChoices, chooseLevelUp, skipLevelUp, setShowSettings } = useGame();
   const [showCollection, setShowCollection] = useState(false);
   const { selected, pick, handleBackgroundClick } = useConfirmClick();
 
@@ -71,6 +71,10 @@ export default function LevelUpScene() {
             </button>
           );
         })}
+      </div>
+
+      <div className="levelup-footer">
+        <button className="btn-skip" onClick={() => skipLevelUp()}>跳过</button>
       </div>
 
       {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}

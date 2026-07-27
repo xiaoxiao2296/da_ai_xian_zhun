@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Card, Enemy, GameEvent, GameMap, MapNode, Player, Rarity, Relic, Perk, LevelUpOption } from '../game/types';
+import type { Card, Enemy, GameEvent, GameMap, MapNode, Player, Rarity, Relic, Perk, LevelUpOption, LevelUpHistoryEntry } from '../game/types';
 import {
   CombatState,
   startCombat,
@@ -51,6 +51,8 @@ interface GameStore {
   setShowSettings: (v: boolean) => void;
   toast: string | null;       // 战斗内瞬时提示（如空放「催动失败」），由场景定时清除
   setToast: (v: string | null) => void;
+  clickLocked: boolean;       // 全局点击锁：true 时所有鼠标点击无效，防快速双击误触
+  lockClicks: (ms: number) => void; // 锁定点击 N 毫秒
 
   startGame: () => void;
   selectNode: (node: MapNode) => void;
@@ -58,6 +60,7 @@ interface GameStore {
   endCombatTurn: () => void;
   chooseReward: (card: Card | null) => void;
   chooseLevelUp: (optionId: string) => void;
+  skipLevelUp: () => void; // 跳过突破选择
   useKillerMove: (kmId: string) => void;
   acceptRelic: () => void;
   resolveEvent: (optionIndex: number) => void;
@@ -104,6 +107,7 @@ interface SaveSnapshot {
   isFinalWin: boolean;
   hiddenAvailable: boolean;
   log: string;
+  levelUpHistory: LevelUpHistoryEntry[];
 }
 
 function buildSnapshot(s: GameStore): SaveSnapshot {
@@ -126,6 +130,7 @@ function buildSnapshot(s: GameStore): SaveSnapshot {
     isFinalWin: s.isFinalWin,
     hiddenAvailable: s.hiddenAvailable,
     log: s.log,
+    levelUpHistory: s.player.levelUpHistory ?? [],
   };
 }
 
@@ -213,6 +218,7 @@ function makeInitialPlayer(): Player {
     killerMoves: [],
     immortalEssence: 3,
     lastBattleSeed: undefined,
+    levelUpHistory: [],
   };
 }
 
@@ -275,6 +281,11 @@ export const useGame = create<GameStore>((set, get) => ({
   setShowSettings: (v: boolean) => set({ showSettings: v }),
   toast: null,
   setToast: (v: string | null) => set({ toast: v }),
+  clickLocked: false,
+  lockClicks: (ms: number) => {
+    set({ clickLocked: true });
+    setTimeout(() => set({ clickLocked: false }), ms);
+  },
 
   startGame: () => {
     const player = makeInitialPlayer();
@@ -381,6 +392,7 @@ export const useGame = create<GameStore>((set, get) => ({
   endCombatTurn: () => {
     const { combat } = get();
     if (!combat) return;
+    get().lockClicks(800); // 防快速双击误触
     // 敌人本轮意图（攻击/蓄力/防御）
     const intent = currentIntent(combat.enemy);
     const enemyAttacks = intent.type === 'attack' || intent.type === 'charge';
@@ -407,6 +419,8 @@ export const useGame = create<GameStore>((set, get) => ({
         updated = { ...player, killerMoves: [...(player.killerMoves ?? []), opt.move.id] };
         toast = `获得仙道杀招 · ${opt.move.name}`;
       }
+      // 记录转数晋升历史
+      updated = { ...updated, levelUpHistory: [...(updated.levelUpHistory ?? []), { level: updated.level, option: opt }] };
       const { postLevelAdvance, postLevelScene, currentNode, killerTaken } = get();
       set({
         player: updated,
@@ -415,6 +429,20 @@ export const useGame = create<GameStore>((set, get) => ({
         postLevelScene: 'map',
         postLevelAdvance: false,
         toast,
+      });
+      if (postLevelAdvance) {
+        advanceAfterNode(set, get, currentNode);
+      } else {
+        set({ scene: postLevelScene });
+      }
+    },
+
+    skipLevelUp: () => {
+      const { postLevelAdvance, postLevelScene, currentNode } = get();
+      set({
+        levelUpChoices: [],
+        postLevelScene: 'map',
+        postLevelAdvance: false,
       });
       if (postLevelAdvance) {
         advanceAfterNode(set, get, currentNode);
@@ -663,6 +691,7 @@ export const useGame = create<GameStore>((set, get) => ({
         ...data.player,
         immortalEssence: data.player.immortalEssence ?? 3,
         killerMoves: data.player.killerMoves ?? [],
+        levelUpHistory: data.levelUpHistory ?? data.player.levelUpHistory ?? [],
       },
       currentNode: data.currentNode,
       committedBattleNode: data.committedBattleNode ?? null,
@@ -733,6 +762,7 @@ function finishCombat(
   const chapterBonus = Math.round((get().chapter - 1) * 4); // 章节越高元石越多
   const yuanGain = baseYuan + chapterBonus + (player.relics.some((r) => r.id === 'hun_jing') ? 8 : 0);
   set({ rewardCards, rewardRelic, yuanGain, scene: leveled ? 'levelup' : 'reward', committedBattleNode: null });
+  get().lockClicks(800); // 进入奖励/突破界面后 800ms 内屏蔽点击，防误触
 }
 
 function applyExp(
