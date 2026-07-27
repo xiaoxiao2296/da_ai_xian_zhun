@@ -31,7 +31,7 @@ function makePlayer(level: number): Player {
     exp: 0,
     perks: [],
     killerMoves: [],
-    immortalEssence: 3,
+    immortalEssence: 0,
   };
 }
 

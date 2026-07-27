@@ -72,7 +72,9 @@ export default function RewardScene() {
           </section>
         </div>
 
-        <button className="btn-skip reward-skip" onClick={() => chooseReward(null)}>跳过奖励</button>
+      </div>
+      <div className="levelup-footer">
+        <button className="btn-skip" onClick={() => chooseReward(null)}>跳过</button>
       </div>
 
       {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}

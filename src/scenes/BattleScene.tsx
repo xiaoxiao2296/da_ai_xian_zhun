@@ -24,7 +24,7 @@ const STATUS_TIPS: Record<string, string> = {
   power: '力量：攻击类效果额外 +N 点伤害，持续整场战斗，不会随回合递减。',
   damage: '伤害：本回合攻击类效果造成的伤害 +N（可叠加），回合结束清零。',
   guard: '护体：获取真气效果额外+N 点真气，回合结束不清零。',
-  immortalEssence: '仙元：用于施展仙道杀招，每推进一层恢复 1 点。',
+  immortalEssence: '仙元：用于施展仙道杀招，6 转前为 0，6 转起随转数逐层累积。',
 };
 
 type Modal =
@@ -307,7 +307,7 @@ export default function BattleScene() {
 
       <div className="battle-hand-row">
       <div className="combo-panel">
-        <div className="combo-title">仙道杀招</div>
+        {/* <div className="combo-title">仙道杀招区</div> */}
         <div className="km-list">
           {(player.killerMoves ?? []).map((id) => {
             const km = KILLER_MOVE_DEFS[id];

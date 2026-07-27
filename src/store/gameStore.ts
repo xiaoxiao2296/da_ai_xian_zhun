@@ -216,7 +216,7 @@ function makeInitialPlayer(): Player {
     exp: 0,
     perks: [],
     killerMoves: [],
-    immortalEssence: 3,
+    immortalEssence: 0,
     lastBattleSeed: undefined,
     levelUpHistory: [],
   };
@@ -322,7 +322,7 @@ export const useGame = create<GameStore>((set, get) => ({
   selectNode: (node) => {
     const { map } = get();
     if (!map) return;
-    get().lockClicks(800); // 防地图节点快速双击误触
+    get().lockClicks(500); // 防地图节点快速双击误触
 
     // 标记访问 & 进入对应场景
     const newMap = {
@@ -393,7 +393,7 @@ export const useGame = create<GameStore>((set, get) => ({
   endCombatTurn: () => {
     const { combat } = get();
     if (!combat) return;
-    get().lockClicks(800); // 防快速双击误触
+    get().lockClicks(500); // 防快速双击误触
     // 敌人本轮意图（攻击/蓄力/防御）
     const intent = currentIntent(combat.enemy);
     const enemyAttacks = intent.type === 'attack' || intent.type === 'charge';
@@ -690,7 +690,7 @@ export const useGame = create<GameStore>((set, get) => ({
       map: data.map,
       player: {
         ...data.player,
-        immortalEssence: data.player.immortalEssence ?? 3,
+        immortalEssence: data.player.immortalEssence ?? 0,
         killerMoves: data.player.killerMoves ?? [],
         levelUpHistory: data.levelUpHistory ?? data.player.levelUpHistory ?? [],
       },
@@ -763,7 +763,7 @@ function finishCombat(
   const chapterBonus = Math.round((get().chapter - 1) * 4); // 章节越高元石越多
   const yuanGain = baseYuan + chapterBonus + (player.relics.some((r) => r.id === 'hun_jing') ? 8 : 0);
   set({ rewardCards, rewardRelic, yuanGain, scene: leveled ? 'levelup' : 'reward', committedBattleNode: null });
-  get().lockClicks(800); // 进入奖励/突破界面后 800ms 内屏蔽点击，防误触
+  get().lockClicks(500); // 进入奖励/突破界面后 500ms 内屏蔽点击，防误触
 }
 
 function applyExp(
@@ -834,7 +834,7 @@ function advanceAfterNode(
   node: MapNode | null
 ) {
   const { currentNode, player } = get();
-  // 仙元：每场战斗开始时已恢复至上限（见 startCombat），此处直接以满值进入下一节点，保持地图状态一致（默认 3，转数 ≥6 时 4）
+  // 仙元：每场战斗开始时已恢复至上限（见 startCombat），此处直接以满值进入下一节点，保持地图状态一致（6 转前为 0，6 转起每转 +1）
   const recoveredEssence = immortalEssenceCap(player.level);
   if (player.hp <= 0) {
     set({ scene: 'result', resultWin: false, player: { ...player, immortalEssence: recoveredEssence } });

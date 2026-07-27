@@ -67,9 +67,9 @@ export function rollDamage(base: number): number {
   return Math.max(1, Math.round(base));
 }
 
-// 仙元上限：蛊仙级专属资源，转数 ≥6 时 +1（默认 3）
+// 仙元上限：蛊仙级专属资源，起始为 0；6 转前恒为 0，6 转起每升 1 转 +1（6转=1，上限 9转=4）
 export function immortalEssenceCap(level: number): number {
-  return 3 + (level >= 6 ? 1 : 0);
+  return level >= 6 ? level - 5 : 0;
 }
 
 // ===== 平衡：难度随章节缩放（借鉴杀戮尖塔层数递增）=====

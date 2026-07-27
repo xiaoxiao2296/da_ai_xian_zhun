@@ -52,7 +52,7 @@ export default function ResultScene() {
         {resultWin && isFinalWin && hiddenAvailable && (
           <button className="btn-primary btn-hidden" onClick={enterHidden}>踏入隐藏秘境（最终试炼）</button>
         )}
-        <button className="btn-skip" onClick={restart}>回到标题</button>
+        <button className="btn-skip" onClick={restart}>天意回归</button>
       </div>
     </div>
   );
