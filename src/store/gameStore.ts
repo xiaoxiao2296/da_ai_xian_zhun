@@ -322,6 +322,7 @@ export const useGame = create<GameStore>((set, get) => ({
   selectNode: (node) => {
     const { map } = get();
     if (!map) return;
+    get().lockClicks(800); // 防地图节点快速双击误触
 
     // 标记访问 & 进入对应场景
     const newMap = {
