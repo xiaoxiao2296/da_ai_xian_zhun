@@ -4,7 +4,7 @@
 //  · 初始牌组 startingDeck：卡牌 defId 列表（可重复，重复即多张）
 //  · 初始至宝 startingRelics：至宝 id 列表
 //  · 每回合抽牌数量 drawPerTurn：每回合（含战斗起手）抽几张，默认 5
-//  · 突破奖励池 breakthroughRewards：每转数（2-9）在突破时可抽选的选项ID列表
+//  · 突破奖励池 breakthroughRewards：每转数（1-10）在突破时可抽选的选项ID列表
 //  · 经 settings.csv（key,value 形式）持久化，由 configLoader 加载/应用/导出。
 // =============================================================
 
@@ -14,12 +14,13 @@ export interface GameSettings {
   startingDeck: string[]; // 卡牌 defId 列表（可重复）
   startingRelics: string[]; // 至宝 id 列表
   drawPerTurn: number; // 每回合抽牌数量（含战斗起手），默认 5
-  breakthroughRewards: Record<string, string[]>; // "2"→["perk_hp","perk_energy",…], 键为转数2-9
+  breakthroughRewards: Record<string, string[]>; // "1"→["perk_hp","perk_energy",…], 键为转数1-10
 }
 
-// 每一转突破奖励池（键为转数 2-9 字符串，值为可选项ID列表）
-// 2-5转默认：6个通用突破；6-9转默认：全部通用+流派杀招+仙道杀招
+// 每一转突破奖励池（键为转数 1-10 字符串，值为可选项ID列表）
+// 1-5转默认：6个通用突破；6-10转默认：全部通用+流派杀招+仙道杀招
 const DEFAULT_BREAKTHROUGH: Record<string, string[]> = {
+  '1': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal'],
   '2': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal'],
   '3': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal'],
   '4': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal'],
@@ -34,6 +35,9 @@ const DEFAULT_BREAKTHROUGH: Record<string, string[]> = {
     'km_lidao', 'km_zhidao', 'km_liandao', 'km_xuedao', 'km_shidao', 'km_bianhuadao',
     'wan_wo', 'ni_liu_he', 'luo_ying', 'zhao_zai', 'lei_shen_zi', 'wu_shuang', 'jian_mian', 'xing_lan'],
   '9': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal',
+    'km_lidao', 'km_zhidao', 'km_liandao', 'km_xuedao', 'km_shidao', 'km_bianhuadao',
+    'wan_wo', 'ni_liu_he', 'luo_ying', 'zhao_zai', 'lei_shen_zi', 'wu_shuang', 'jian_mian', 'xing_lan'],
+  '10': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal',
     'km_lidao', 'km_zhidao', 'km_liandao', 'km_xuedao', 'km_shidao', 'km_bianhuadao',
     'wan_wo', 'ni_liu_he', 'luo_ying', 'zhao_zai', 'lei_shen_zi', 'wu_shuang', 'jian_mian', 'xing_lan'],
 };
@@ -89,7 +93,7 @@ export function currentSettings(): GameSettings {
 
 // ===== settings.csv 编解码（key,value 形式，列表用 ; 分隔）=====
 const LIST_SEP = ';';
-const BREAKTHROUGH_LEVELS = ['2', '3', '4', '5', '6', '7', '8', '9'];
+const BREAKTHROUGH_LEVELS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 
 export function settingsToCsv(s: GameSettings): string {
   const rows = [

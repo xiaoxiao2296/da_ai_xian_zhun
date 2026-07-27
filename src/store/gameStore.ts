@@ -212,7 +212,7 @@ function makeInitialPlayer(): Player {
     deck,
     relics,
     attackBuff: 0,
-    level: 1,
+    level: 0,
     exp: 0,
     perks: [],
     killerMoves: [],

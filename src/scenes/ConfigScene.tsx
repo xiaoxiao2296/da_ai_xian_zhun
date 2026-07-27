@@ -388,6 +388,7 @@ export default function ConfigScene({ onClose }: Props) {
     { value: 'xing_lan', label: '星澜巨柱 (xing_lan)' },
   ];
   const breakthroughLevelLabels = [
+    { level: '1', label: '1转突破' },
     { level: '2', label: '2转突破' },
     { level: '3', label: '3转突破' },
     { level: '4', label: '4转突破' },
@@ -396,6 +397,7 @@ export default function ConfigScene({ onClose }: Props) {
     { level: '7', label: '7转突破' },
     { level: '8', label: '8转突破' },
     { level: '9', label: '9转突破' },
+    { level: '10', label: '10转突破' },
   ];
 
   const fields: FieldDef[] = RELIC_FIELDS;
@@ -868,7 +870,7 @@ export default function ConfigScene({ onClose }: Props) {
         {tab === 'breakthrough' && (
           <div className="cfg-settings" ref={btRef}>
             <p className="cfg-set-tip">
-              定义每一转（2转~9转）突破时可出现的选项ID列表。池中ID可混合被动突破与仙道杀招；已拿过的选项不再重复出现。
+              定义每一转（1转~10转）突破时可出现的选项ID列表。池中ID可混合被动突破与仙道杀招；已拿过的选项不再重复出现。
             </p>
             {breakthroughLevelLabels.map(({ level, label }) => {
               const pool = settings.breakthroughRewards?.[level] ?? [];

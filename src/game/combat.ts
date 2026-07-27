@@ -67,7 +67,7 @@ export function rollDamage(base: number): number {
   return Math.max(1, Math.round(base));
 }
 
-// 仙元上限：蛊仙级专属资源，起始为 0；6 转前恒为 0，6 转起每升 1 转 +1（6转=1，上限 9转=4）
+// 仙元上限：蛊仙级专属资源，起始为 0；6 转前恒为 0，6 转起每升 1 转 +1（6转=1，上限 10转=5）
 export function immortalEssenceCap(level: number): number {
   return level >= 6 ? level - 5 : 0;
 }
@@ -568,7 +568,7 @@ function dealTrue(state: CombatState, dmg: number): void {
   state.log.push(`无视真气造成 ${final} 点伤`);
 }
 
-// 按转数缩放仙道杀招主数值：base + upgrade * (转数-1)
+// 按转数缩放仙道杀招主数值：base + upgrade * (转数-1)。level ≤1（0转/1转）时不缩放
 function scaleEffect(base: KillerEffect, up: KillerUpgrade | undefined, level: number): KillerEffect {
   if (!up || level <= 1) return base;
   const f = level - 1;

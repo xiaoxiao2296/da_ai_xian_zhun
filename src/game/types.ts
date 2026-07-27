@@ -263,7 +263,7 @@ export interface Player {
   debuffs?: { poison?: number; weak?: number; vulnerable?: number; bleed?: number }; // 蛊毒/虚弱/易伤/流血（诅咒减攻已合并入「力量」，力量可为负）
   guard?: number;       // 护体：本场常驻，每次获得真元时额外 +guard 真元
   lastBattleSeed?: number; // 上一场战斗的洗牌种子，用于确保相邻战斗卡牌顺序不重复
-  level: number;     // 转数（1~9）
+  level: number;     // 转数（0~10）
   exp: number;       // 当前转内经验
   perks: string[];   // 已获突破 perk id 列表
   killerMoves?: string[];          // 已获仙道杀招 id 列表
