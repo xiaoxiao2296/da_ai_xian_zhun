@@ -29,7 +29,7 @@ import type { CardDef, Relic } from '../game/types';
 import { useDragScroll } from '../hooks/useDragScroll';
 import '../styles/config.css';
 
-type Tab = 'card' | 'relic' | 'settings';
+type Tab = 'card' | 'relic' | 'settings' | 'breakthrough';
 
 // 单个蛊虫的卡片式编辑面板：表头(名称/ID/删除) + 基础字段网格 + 描述效果 + 强化覆盖。
 // 相比横向宽表，整张蛊虫在一个面板内纵向展开，配置更直观。
@@ -208,10 +208,20 @@ export default function ConfigScene({ onClose }: Props) {
   const tocRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
+  const btRef = useRef<HTMLDivElement>(null);
+  // 至宝目录（TOC）
+  const [relicTocQuery, setRelicTocQuery] = useState('');
+  const [relicActiveIndex, setRelicActiveIndex] = useState(-1);
+  const relicTocRef = useRef<HTMLDivElement>(null);
+  const relicTableWrapRef = useRef<HTMLDivElement>(null);
+  const relicRowRefs = useRef<(HTMLTableRowElement | null)[]>([]);
   useDragScroll(listRef);
   useDragScroll(tocRef);
   useDragScroll(tableRef);
   useDragScroll(settingsRef);
+  useDragScroll(btRef);
+  useDragScroll(relicTocRef);
+  useDragScroll(relicTableWrapRef);
 
   // 流派固定排序（与 csv.ts 中 SCHOOL_OPTS 保持一致）
   const SCHOOL_ORDER: School[] = ['力道', '智道', '炼道', '血道', '食道', '变化道'];
@@ -297,6 +307,96 @@ export default function ConfigScene({ onClose }: Props) {
     return () => obs.disconnect();
   }, [tab, cards]);
 
+  // ===== 至宝目录（TOC）=====
+  interface RelicTocItem { index: number; name: string; relicId: string; category: string; school?: string; }
+  interface RelicTocGroup { label: string; items: RelicTocItem[]; }
+
+  const buildRelicToc = (list: Relic[]): RelicTocGroup[] => {
+    const catMap = new Map<string, RelicTocItem[]>();
+    list.forEach((r, i) => {
+      const cat = (r.category as string) || '通用';
+      const school = r.school ?? '';
+      const key = cat === '流派专属' && school ? `${cat}·${school}` : cat;
+      if (!catMap.has(key)) catMap.set(key, []);
+      catMap.get(key)!.push({ index: i, name: r.name || '（未命名）', relicId: r.id || '', category: cat, school });
+    });
+    const groups: RelicTocGroup[] = [];
+    // 通用排最前
+    if (catMap.has('通用')) groups.push({ label: '通用', items: catMap.get('通用')! });
+    // 流派专属按流派顺序排
+    for (const s of SCHOOL_ORDER) {
+      const key = `流派专属·${s}`;
+      if (catMap.has(key)) groups.push({ label: `流派专属 · ${s}`, items: catMap.get(key)! });
+    }
+    return groups;
+  };
+
+  const relicTocGroups = buildRelicToc(relics);
+  const rq = relicTocQuery.trim().toLowerCase();
+  const relicFilteredGroups = rq
+    ? relicTocGroups.map((g) => ({ ...g, items: g.items.filter((it) => it.name.toLowerCase().includes(rq) || it.relicId.toLowerCase().includes(rq)) })).filter((g) => g.items.length > 0)
+    : relicTocGroups;
+
+  const jumpToRelic = (i: number) => {
+    const el = relicRowRefs.current[i];
+    if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' });
+    setRelicActiveIndex(i);
+  };
+
+  // 至宝滚动监听：scroll-spy
+  useEffect(() => {
+    if (tab !== 'relic') return;
+    const root = relicTableWrapRef.current;
+    if (!root) return;
+    const visible = new Set<number>();
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          const i = Number((e.target as HTMLElement).dataset.idx);
+          if (e.isIntersecting) visible.add(i);
+          else visible.delete(i);
+        });
+        if (visible.size) setRelicActiveIndex(Math.min(...visible));
+      },
+      { root, threshold: 0.25, rootMargin: '0px 0px -45% 0px' },
+    );
+    relicRowRefs.current.forEach((el) => el && obs.observe(el));
+    return () => obs.disconnect();
+  }, [tab, relics]);
+
+  // 突破奖励池：选项ID与中文标签映射
+  const breakthroughOptionLabels = [
+    { value: 'perk_hp', label: '肉身突破 (perk_hp)' },
+    { value: 'perk_energy', label: '真元突破 (perk_energy)' },
+    { value: 'perk_power', label: '力之杀招 (perk_power)' },
+    { value: 'perk_block', label: '护身杀招 (perk_block)' },
+    { value: 'perk_draw', label: '灵思突破 (perk_draw)' },
+    { value: 'perk_heal', label: '生机突破 (perk_heal)' },
+    { value: 'km_lidao', label: '力道·杀招 (km_lidao)' },
+    { value: 'km_zhidao', label: '智道·杀招 (km_zhidao)' },
+    { value: 'km_liandao', label: '炼道·杀招 (km_liandao)' },
+    { value: 'km_xuedao', label: '血道·杀招 (km_xuedao)' },
+    { value: 'km_shidao', label: '食道·杀招 (km_shidao)' },
+    { value: 'km_bianhuadao', label: '变化道·杀招 (km_bianhuadao)' },
+    { value: 'wan_wo', label: '万我 (wan_wo)' },
+    { value: 'ni_liu_he', label: '逆流河 (ni_liu_he)' },
+    { value: 'luo_ying', label: '落英缤纷 (luo_ying)' },
+    { value: 'zhao_zai', label: '招灾 (zhao_zai)' },
+    { value: 'lei_shen_zi', label: '雷神子 (lei_shen_zi)' },
+    { value: 'wu_shuang', label: '无双偃月斩 (wu_shuang)' },
+    { value: 'jian_mian', label: '见面曾相识 (jian_mian)' },
+    { value: 'xing_lan', label: '星澜巨柱 (xing_lan)' },
+  ];
+  const breakthroughLevelLabels = [
+    { level: '2', label: '2转突破' },
+    { level: '3', label: '3转突破' },
+    { level: '4', label: '4转突破' },
+    { level: '5', label: '5转突破' },
+    { level: '6', label: '6转突破' },
+    { level: '7', label: '7转突破' },
+    { level: '8', label: '8转突破' },
+    { level: '9', label: '9转突破' },
+  ];
 
   const fields: FieldDef[] = RELIC_FIELDS;
   const cardFieldMap: Record<string, FieldDef> = Object.fromEntries(
@@ -496,6 +596,9 @@ export default function ConfigScene({ onClose }: Props) {
               <button className={tab === 'settings' ? 'cfg-tab active' : 'cfg-tab'} onClick={() => setTab('settings')}>
                 设置（初始）
               </button>
+              <button className={tab === 'breakthrough' ? 'cfg-tab active' : 'cfg-tab'} onClick={() => setTab('breakthrough')}>
+                突破奖励
+              </button>
             </div>
               <div className="cfg-actions">
               <button className="cfg-btn" onClick={addRow}>＋ 新增</button>
@@ -579,44 +682,91 @@ export default function ConfigScene({ onClose }: Props) {
             </div>
           </div>
         ) : tab === 'relic' ? (
-          <div className="cfg-table-wrap" ref={tableRef}>
-            <table className="cfg-table">
-              <thead>
-                <tr>
-                  <th className="cfg-col-idx">#</th>
-                  {fields.map((f) => (
-                    <th key={f.key} title={f.help ?? f.label}>
-                      {f.label}
-                    </th>
-                  ))}
-                  <th className="cfg-col-del">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, i) => (
-                  <tr key={(row.id as string) ?? i}>
-                    <td className="cfg-col-idx">{i + 1}</td>
+          <div className="cfg-cards-layout">
+            <aside className="cfg-toc">
+              <div className="cfg-toc-search">
+                <input
+                  className="cfg-input"
+                  placeholder="搜索名称 / ID…"
+                  value={relicTocQuery}
+                  onChange={(e) => setRelicTocQuery(e.target.value)}
+                />
+              </div>
+              <div className="cfg-toc-meta">
+                共 {relics.length} 个至宝 · {relicTocGroups.length} 个分类
+              </div>
+              <div className="cfg-toc-groups" ref={relicTocRef}>
+                {relicFilteredGroups.map((g) => (
+                  <div className="cfg-toc-group" key={g.label}>
+                    <div className="cfg-toc-group-title">
+                      <span className="cfg-toc-dot" />
+                      {g.label}
+                      <span className="cfg-toc-count">{g.items.length}</span>
+                    </div>
+                    <ul className="cfg-toc-list">
+                      {g.items.map((it) => (
+                        <li
+                          key={it.index}
+                          className={'cfg-toc-item' + (relicActiveIndex === it.index ? ' active' : '')}
+                          title={it.relicId}
+                          onClick={() => jumpToRelic(it.index)}
+                        >
+                          <span className="cfg-toc-name">{it.name}</span>
+                          <span className="cfg-toc-id">{it.relicId}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {relicFilteredGroups.length === 0 && (
+                  <div className="cfg-toc-empty">未找到匹配的至宝</div>
+                )}
+              </div>
+            </aside>
+            <div className="cfg-table-wrap" ref={relicTableWrapRef}>
+              <table className="cfg-table">
+                <thead>
+                  <tr>
+                    <th className="cfg-col-idx">#</th>
                     {fields.map((f) => (
-                      <td
-                        key={f.key}
-                        className={
-                          f.kind === 'effects' || f.kind === 'upgrade' || f.key === 'desc'
-                            ? 'cfg-cell-wide'
-                            : ''
-                        }
-                      >
-                        {renderCell(f, row, i)}
-                      </td>
+                      <th key={f.key} title={f.help ?? f.label}>
+                        {f.label}
+                      </th>
                     ))}
-                    <td className="cfg-col-del">
-                      <button className="cfg-del" onClick={() => delRow(i)} title="删除该行">
-                        ✕
-                      </button>
+                    <th className="cfg-col-del">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, i) => (
+                    <tr
+                      key={(row.id as string) ?? i}
+                      ref={(el) => (relicRowRefs.current[i] = el)}
+                      data-idx={i}
+                      className={relicActiveIndex === i ? 'cfg-row-active' : ''}
+                    >
+                      <td className="cfg-col-idx">{i + 1}</td>
+                      {fields.map((f) => (
+                        <td
+                          key={f.key}
+                          className={
+                            f.kind === 'effects' || f.kind === 'upgrade' || f.key === 'desc'
+                              ? 'cfg-cell-wide'
+                              : ''
+                          }
+                        >
+                          {renderCell(f, row, i)}
+                        </td>
+                      ))}
+                      <td className="cfg-col-del">
+                        <button className="cfg-del" onClick={() => delRow(i)} title="删除该行">
+                          ✕
+                        </button>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
         ) : null}
 
@@ -712,6 +862,59 @@ export default function ConfigScene({ onClose }: Props) {
               />
               <span className="cfg-set-hint">含战斗起手抽牌；流派至宝的额外抽牌会在其基础上叠加。</span>
             </div>
+          </div>
+        )}
+
+        {tab === 'breakthrough' && (
+          <div className="cfg-settings" ref={btRef}>
+            <p className="cfg-set-tip">
+              定义每一转（2转~9转）突破时可出现的选项ID列表。池中ID可混合被动突破与仙道杀招；已拿过的选项不再重复出现。
+            </p>
+            {breakthroughLevelLabels.map(({ level, label }) => {
+              const pool = settings.breakthroughRewards?.[level] ?? [];
+              return (
+                <div key={level} className="cfg-set-sec">
+                  <div className="cfg-set-sec-title">
+                    {label} · <span style={{ fontWeight: 400, color: '#888' }}>{pool.length} 个选项</span>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+                    {pool.map((id, i) => (
+                      <span key={i} className="cfg-bt-tag">
+                        <select
+                          className="cfg-input cfg-bt-select"
+                          value={id}
+                          onChange={(e) => {
+                            const next = [...pool];
+                            next[i] = e.target.value;
+                            setSettings({ ...settings, breakthroughRewards: { ...settings.breakthroughRewards, [level]: next } });
+                          }}
+                        >
+                          {breakthroughOptionLabels.map((o) => (
+                            <option key={o.value} value={o.value}>{o.label}</option>
+                          ))}
+                        </select>
+                        <button
+                          className="cfg-del"
+                          title="移除该选项"
+                          onClick={() => {
+                            const next = pool.filter((_, j) => j !== i);
+                            setSettings({ ...settings, breakthroughRewards: { ...settings.breakthroughRewards, [level]: next } });
+                          }}
+                        >✕</button>
+                      </span>
+                    ))}
+                    <button
+                      className="cfg-btn cfg-btn-sm"
+                      onClick={() => {
+                        const defId = breakthroughOptionLabels[0]?.value ?? '';
+                        const next = [...pool, defId];
+                        setSettings({ ...settings, breakthroughRewards: { ...settings.breakthroughRewards, [level]: next } });
+                      }}
+                    >＋ 添加选项</button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
 

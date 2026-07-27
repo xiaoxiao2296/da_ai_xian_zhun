@@ -1,5 +1,6 @@
 import type { Player, Relic, School, Perk, LevelUpOption } from '../game/types';
-import { KILLER_MOVE_POOL } from './killerMoves';
+import { KILLER_MOVE_DEFS } from './killerMoves';
+import { SETTINGS } from './settings';
 
 // ===== 通用突破（不绑定流派）=====
 export const GENERIC_PERKS: Perk[] = [
@@ -40,47 +41,31 @@ export function applyPerk(player: Player, perk: Perk): Player {
   return next;
 }
 
-// 主角主流流派（牌组中出现最多的流派），用于给出相关杀招
-function dominantSchool(player: Player): School | null {
-  const counts: Partial<Record<School, number>> = {};
-  for (const c of player.deck ?? []) counts[c.school] = (counts[c.school] ?? 0) + 1;
-  let best: School | null = null;
-  let bestN = 0;
-  for (const k of Object.keys(counts) as School[]) {
-    const n = counts[k] ?? 0;
-    if (n > bestN) { bestN = n; best = k; }
-  }
-  return best;
-}
-
-// 生成本次突破的 3 选 1：保证至少 1 个仙道杀招（主动终极技），
-// 其余补齐主流流派被动杀招 + 随机通用突破。takenKillers 用于仙道杀招唯一性约束。
-export function rollLevelUpOptions(player: Player, takenKillers: string[]): LevelUpOption[] {
-  const dom = dominantSchool(player);
-  const killPerk = dom ? KILLMOVE_PERKS[dom] : undefined;
+// 生成本次突破的 3 选 1：从配置池中抽取该转数许可的选项。
+// 池中 ID 可以是被动突破（PERK_DEFS 内）或仙道杀招（KILLER_MOVE_DEFS 内）。
+export function rollLevelUpOptions(player: Player, takenKillers: string[], level: number = player.level): LevelUpOption[] {
   const usedPerkIds = new Set(player.perks ?? []);
-  const killerPool = KILLER_MOVE_POOL.filter((m) => !takenKillers.includes(m.id));
-  const options: LevelUpOption[] = [];
+  // 读取该转数的配置池（key 为转数字符串，如 "2"）
+  const pool = (SETTINGS.breakthroughRewards?.[String(level)] ?? []).slice();
+  if (pool.length === 0) return [];
 
-  // 1) 保证至少 1 个仙道杀招（若仍可获取）
-  if (killerPool.length) {
-    const pick = killerPool[Math.floor(Math.random() * killerPool.length)];
-    options.push({ kind: 'killer', move: pick });
+  // 过滤：已拿过的突破/仙道杀招不得重复出现
+  const available = pool.filter((id) => {
+    if (PERK_DEFS[id]) return !usedPerkIds.has(id);
+    if (KILLER_MOVE_DEFS[id]) return !takenKillers.includes(id);
+    return false; // 未知ID跳过
+  });
+
+  // 打乱后取前 3 个
+  const picked = shuffleArr(available).slice(0, 3);
+  const options: LevelUpOption[] = [];
+  for (const id of picked) {
+    const perk = PERK_DEFS[id];
+    if (perk) { options.push({ kind: 'perk', perk }); continue; }
+    const km = KILLER_MOVE_DEFS[id];
+    if (km) { options.push({ kind: 'killer', move: km }); }
   }
-  // 2) 主流流派被动杀招
-  if (killPerk && !usedPerkIds.has(killPerk.id)) options.push({ kind: 'perk', perk: killPerk });
-  // 3) 随机通用突破补足至 3 个
-  const genPool = shuffleArr(GENERIC_PERKS.filter((p) => !usedPerkIds.has(p.id)));
-  while (options.length < 3 && genPool.length) {
-    options.push({ kind: 'perk', perk: genPool.shift()! });
-  }
-  // 4) 仍不足则用其余仙道杀招补足
-  while (options.length < 3) {
-    const extra = killerPool.filter((m) => !options.some((o) => o.kind === 'killer' && o.move.id === m.id));
-    if (!extra.length) break;
-    options.push({ kind: 'killer', move: extra[Math.floor(Math.random() * extra.length)] });
-  }
-  return options.slice(0, 3);
+  return options;
 }
 
 // 把已获突破转换为战斗内生效的至宝，复用至宝逻辑，无需新增战斗分支

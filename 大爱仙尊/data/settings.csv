@@ -2,3 +2,11 @@
 startingDeck,"bai_shi;bai_shi;bai_shi;bai_shi;fan_tie;fan_tie;fan_tie;fan_tie;suan_ji;chun_qiu_chan"
 startingRelics,
 drawPerTurn,5
+breakthrough_2,perk_hp;perk_energy;perk_power;perk_block;perk_draw;perk_heal
+breakthrough_3,perk_hp;perk_energy;perk_power;perk_block;perk_draw;perk_heal
+breakthrough_4,perk_hp;perk_energy;perk_power;perk_block;perk_draw;perk_heal
+breakthrough_5,perk_hp;perk_energy;perk_power;perk_block;perk_draw;perk_heal
+breakthrough_6,"perk_hp;perk_energy;perk_power;perk_block;perk_draw;perk_heal;km_lidao;km_zhidao;km_liandao;km_xuedao;km_shidao;km_bianhuadao;wan_wo;ni_liu_he;luo_ying;zhao_zai;lei_shen_zi;wu_shuang;jian_mian;xing_lan"
+breakthrough_7,"perk_hp;perk_energy;perk_power;perk_block;perk_draw;perk_heal;km_lidao;km_zhidao;km_liandao;km_xuedao;km_shidao;km_bianhuadao;wan_wo;ni_liu_he;luo_ying;zhao_zai;lei_shen_zi;wu_shuang;jian_mian;xing_lan"
+breakthrough_8,"perk_hp;perk_energy;perk_power;perk_block;perk_draw;perk_heal;km_lidao;km_zhidao;km_liandao;km_xuedao;km_shidao;km_bianhuadao;wan_wo;ni_liu_he;luo_ying;zhao_zai;lei_shen_zi;wu_shuang;jian_mian;xing_lan"
+breakthrough_9,"perk_hp;perk_energy;perk_power;perk_block;perk_draw;perk_heal;km_lidao;km_zhidao;km_liandao;km_xuedao;km_shidao;km_bianhuadao;wan_wo;ni_liu_he;luo_ying;zhao_zai;lei_shen_zi;wu_shuang;jian_mian;xing_lan"

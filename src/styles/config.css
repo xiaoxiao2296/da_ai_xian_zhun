@@ -668,3 +668,39 @@
   color: #6b5638;
   line-height: 1.4;
 }
+
+/* 突破奖励池标签 */
+.cfg-bt-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin-right: 4px;
+  margin-bottom: 4px;
+  background: #f4efe0;
+  border: 1px solid #d4c5a0;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.cfg-bt-tag .cfg-bt-select {
+  border: none;
+  background: transparent;
+  font-size: 12px;
+  padding: 2px 6px;
+  min-width: 160px;
+  height: 26px;
+}
+.cfg-bt-tag .cfg-del {
+  background: #e8ddd0;
+  border: none;
+  border-left: 1px solid #d4c5a0;
+  color: #8b4513;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  height: 26px;
+  line-height: 1;
+}
+.cfg-bt-tag .cfg-del:hover {
+  background: #d4c5a0;
+  color: #5c2e0a;
+}

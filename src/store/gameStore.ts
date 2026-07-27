@@ -756,7 +756,7 @@ function applyExp(
   set({ player: updated });
   if (leveled) {
     set({
-      levelUpChoices: rollLevelUpOptions(updated, get().killerTaken),
+      levelUpChoices: rollLevelUpOptions(updated, get().killerTaken, level),
       postLevelScene: postScene,
       postLevelAdvance: postAdvance,
     });

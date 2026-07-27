@@ -25,6 +25,7 @@ export function useConfirmClick() {
       if (selected === null) return;
       if ((e.target as HTMLElement).closest('.ink-card')) return;
       if ((e.target as HTMLElement).closest('.relic-card')) return;
+      if ((e.target as HTMLElement).closest('.perk-card')) return;
       clear();
     },
     [selected, clear],
