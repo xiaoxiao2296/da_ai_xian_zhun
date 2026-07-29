@@ -16,7 +16,7 @@ function makePlayer(): Player {
       instantiateCard('bai_shi'),
       instantiateCard('rong_lu'),
       instantiateCard('suan_ji'),
-      instantiateCard('du_gu'),
+      instantiateCard('xue_qi'),
     ],
     relics: [],
     attackBuff: 0,

@@ -22,6 +22,16 @@ const EFFECT_TYPE_OPTS: { value: EffectType; label: string }[] = [
   { value: 'heal', label: '回血 heal' },
   { value: 'selfDamage', label: '自伤 selfDamage' },
   { value: 'replayPlayed', label: '重演 replayPlayed' },
+  { value: 'detonate', label: '引爆流血 detonate' },
+  { value: 'bloodScaling', label: '已损生命增益 bloodScaling' },
+  { value: 'gainMaxHp', label: '生命上限+ gainMaxHp' },
+  { value: 'loseMaxHp', label: '生命上限- loseMaxHp' },
+];
+
+const BONUS_TYPE_OPTS = [
+  { value: 'attack', label: '攻击攻击力' },
+  { value: 'defend', label: '真气护盾' },
+  { value: 'heal', label: '回血' },
 ];
 
 const SCHOOL_OPTS = [
@@ -50,6 +60,10 @@ function disabledByType(type: EffectType): { value: boolean; amount: boolean; re
   // 重演(replayPlayed)只读 school/times，value/target/amount 均无效
   if (type === 'replayPlayed') {
     return { value: true, amount: true, reasonValue: '重演只看「重演流派/重演次数」，数值 value 无效', reasonAmount: '重演不看次数 amount，此栏无效' };
+  }
+  // 引爆(detonate)的 value 不直接使用，伤害来自流血层数
+  if (type === 'detonate') {
+    return { value: true, amount: true, reasonValue: '引爆伤害取决于流血层数，不填 value', reasonAmount: '引爆不看次数 amount' };
   }
   return { value: false, amount: true, reasonValue: '', reasonAmount: `当前类型"${type}"只看数值(value)，此栏无效` };
 }
@@ -195,7 +209,8 @@ export function EffectsEditor({
             >
               <option value="">（无联动）</option>
               {EFFECT_TYPE_OPTS.filter(
-                (o) => o.value !== 'replayPlayed' && o.value !== 'selfDamage',
+                (o) => o.value !== 'replayPlayed' && o.value !== 'selfDamage'
+                  && o.value !== 'bloodScaling' && o.value !== 'gainMaxHp' && o.value !== 'loseMaxHp',
               ).map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -215,6 +230,102 @@ export function EffectsEditor({
               onChange={(ev) => setEffect(i, { comboValue: numOrUndef(ev.target.value) })}
             />
           </div>
+          {/* ——— 血道扩展字段 ——— */}
+          {e.type === 'attack' && (
+            <div className="cfg-fld cfg-fld-combo">
+              <label className="cfg-fld-label" title="吸血护盾比例 blockOnDamageRatio：本次伤害的 X% 转化为真气（1.0=100%，仅攻击有效）">
+                吸血护盾%
+              </label>
+              <input
+                className="cfg-input cfg-num"
+                type="number" step="0.1" min="0" max="2"
+                placeholder="如 1.0"
+                value={e.blockOnDamageRatio ?? ''}
+                onChange={(ev) => setEffect(i, { blockOnDamageRatio: numOrUndef(ev.target.value) })}
+              />
+            </div>
+          )}
+          {e.type === 'detonate' && (
+            <>
+              <div className="cfg-fld cfg-fld-combo">
+                <label className="cfg-fld-label" title="引爆额外伤害 bonusDamage：引爆流血伤口同时额外造成 X 点伤">
+                  引爆额外伤
+                </label>
+                <input className="cfg-input cfg-num" type="number" placeholder="如 6"
+                  value={e.bonusDamage ?? ''}
+                  onChange={(ev) => setEffect(i, { bonusDamage: numOrUndef(ev.target.value) })} />
+              </div>
+              <div className="cfg-fld cfg-fld-combo">
+                <label className="cfg-fld-label" title="引爆回血 healOnDetonate：引爆流血时额外回复 X 血">
+                  引爆回血
+                </label>
+                <input className="cfg-input cfg-num" type="number" placeholder="如 3"
+                  value={e.healOnDetonate ?? ''}
+                  onChange={(ev) => setEffect(i, { healOnDetonate: numOrUndef(ev.target.value) })} />
+              </div>
+            </>
+          )}
+          {e.type === 'bloodScaling' && (
+            <>
+              <div className="cfg-fld cfg-fld-combo">
+                <label className="cfg-fld-label" title="每N点已损生命 perMissingHp：已损失生命每达该值，增益递增一档">
+                  每N点已损
+                </label>
+                <input className="cfg-input cfg-num" type="number" placeholder="如 10"
+                  value={e.perMissingHp ?? ''}
+                  onChange={(ev) => setEffect(i, { perMissingHp: numOrUndef(ev.target.value) })} />
+              </div>
+              <div className="cfg-fld cfg-fld-combo">
+                <label className="cfg-fld-label" title="增益类型 bonusType：额外增益的作用类型（攻击/护盾/回血）">
+                  增益类型
+                </label>
+                <select className="cfg-input"
+                  value={e.bonusType ?? 'attack'}
+                  onChange={(ev) => setEffect(i, { bonusType: ev.target.value as 'attack' | 'defend' | 'heal' })}>
+                  {BONUS_TYPE_OPTS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="cfg-fld cfg-fld-combo">
+                <label className="cfg-fld-label" title="每档增益量 bonusValue：每N点已损生命额外增加的值">
+                  每档增益
+                </label>
+                <input className="cfg-input cfg-num" type="number" placeholder="如 1"
+                  value={e.bonusValue ?? ''}
+                  onChange={(ev) => setEffect(i, { bonusValue: numOrUndef(ev.target.value) })} />
+              </div>
+            </>
+          )}
+          {e.type === 'gainMaxHp' && (
+            <div className="cfg-fld cfg-fld-combo">
+              <label className="cfg-checkbox-label" title="同步回血 alsoHeal：提升上限时是否同时回复等量的当前生命">
+                <input type="checkbox" checked={!!e.alsoHeal}
+                  onChange={(ev) => setEffect(i, { alsoHeal: ev.target.checked })} />
+                同步回血
+              </label>
+            </div>
+          )}
+          {e.type === 'loseMaxHp' && (
+            <div className="cfg-fld cfg-fld-combo">
+              <label className="cfg-checkbox-label" title="钳制当前血 clampCurrent：降上限后若当前血溢出则削减至新上限">
+                <input type="checkbox" checked={!!e.clampCurrent}
+                  onChange={(ev) => setEffect(i, { clampCurrent: ev.target.checked })} />
+                钳制当前血
+              </label>
+            </div>
+          )}
+          {e.type === 'selfDamage' && (
+            <div className="cfg-fld cfg-fld-combo">
+              <label className="cfg-fld-label" title="比例自伤 selfDamageRatio：以当前生命比例自伤（如 0.5=半血），与 value 叠加">
+                比例自伤
+              </label>
+              <input className="cfg-input cfg-num" type="number" step="0.05" min="0" max="1"
+                placeholder="如 0.5"
+                value={e.selfDamageRatio ?? ''}
+                onChange={(ev) => setEffect(i, { selfDamageRatio: numOrUndef(ev.target.value) })} />
+            </div>
+          )}
           {e.type === 'replayPlayed' && (
             <>
               <div className="cfg-fld">
@@ -353,6 +464,18 @@ export function UpgradeEditor({
           placeholder="留空=不变"
           value={up.dudChance ?? ''}
           onChange={(ev) => setField('dudChance', numOrUndef(ev.target.value))}
+        />
+      </div>
+      <div className="cfg-subrow cfg-subrow-inline">
+        <label className="cfg-field-label" title="击杀生命上限 onKillGainMaxHp：以此蛊击杀敌人时永久最大生命 +value，留空=不变">
+          击杀生命上限
+        </label>
+        <input
+          className="cfg-input cfg-num cfg-num-upgrade"
+          type="number"
+          placeholder="留空=不变"
+          value={up.onKillGainMaxHp ?? ''}
+          onChange={(ev) => setField('onKillGainMaxHp', numOrUndef(ev.target.value))}
         />
       </div>
       <div className="cfg-subrow cfg-subrow-inline">

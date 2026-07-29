@@ -740,7 +740,9 @@ function finishCombat(
   const relicHeal = player.relics.reduce((s, r) => s + (r.healOnWin || 0), 0) + perkHealOnWin(player);
   // 通关章节 BOSS → 回满血（视作章节奖励/休整）；普通/精英仅按至宝/突破回血
   const heal = isBoss ? player.maxHp - player.hp : relicHeal;
-  const healedPlayer = { ...player, hp: Math.min(player.maxHp, player.hp + heal) };
+  // 击杀生命上限增益（血颅蛊等 onKillGainMaxHp）
+  const maxHpGain = combat.pendingMaxHpGain || 0;
+  const healedPlayer = { ...player, maxHp: player.maxHp + maxHpGain, hp: Math.min(player.maxHp + maxHpGain, player.hp + heal + maxHpGain) };
   set({ player: healedPlayer });
   // 突破经验：击败敌人获得经验，可能触发转数晋升（3 选 1 突破）
   const expGain = isBoss ? EXP_REWARD.boss : isElite ? EXP_REWARD.elite : EXP_REWARD.battle;

@@ -124,6 +124,16 @@ export function encodeEffects(effects?: CardEffect[]): string {
     if (e.comboValue != null) parts.push(`comboValue=${e.comboValue}`);
     if (e.school) parts.push(`school=${e.school}`);
     if (e.times != null) parts.push(`times=${e.times}`);
+    // 血道扩展字段
+    if (e.blockOnDamageRatio != null) parts.push(`blockOnDamageRatio=${e.blockOnDamageRatio}`);
+    if (e.perMissingHp != null) parts.push(`perMissingHp=${e.perMissingHp}`);
+    if (e.bonusType) parts.push(`bonusType=${e.bonusType}`);
+    if (e.bonusValue != null) parts.push(`bonusValue=${e.bonusValue}`);
+    if (e.bonusDamage != null) parts.push(`bonusDamage=${e.bonusDamage}`);
+    if (e.healOnDetonate != null) parts.push(`healOnDetonate=${e.healOnDetonate}`);
+    if (e.alsoHeal) parts.push(`alsoHeal=true`);
+    if (e.clampCurrent) parts.push(`clampCurrent=true`);
+    if (e.selfDamageRatio != null) parts.push(`selfDamageRatio=${e.selfDamageRatio}`);
     return parts.join('|');
     })
     .join(';');
@@ -140,8 +150,12 @@ export function decodeEffects(s: string): CardEffect[] {
       if (eq < 0) continue;
       const key = parts[k].slice(0, eq);
       const val = parts[k].slice(eq + 1);
-      if (key === 'value' || key === 'amount' || key === 'comboValue' || key === 'times' || key === 'increment') {
+      if (key === 'value' || key === 'amount' || key === 'comboValue' || key === 'times' || key === 'increment'
+        || key === 'blockOnDamageRatio' || key === 'perMissingHp' || key === 'bonusValue' || key === 'bonusDamage'
+        || key === 'healOnDetonate' || key === 'selfDamageRatio') {
         eff[key] = Number(val);
+      } else if (key === 'alsoHeal' || key === 'clampCurrent') {
+        eff[key] = val === 'true' || val === '1';
       } else {
         eff[key] = val;
       }
@@ -237,6 +251,7 @@ export const CARD_FIELDS: FieldDef[] = [
   { key: 'playCondition', label: '打出门槛', kind: 'text', help: '如 hpPercentBelow=0.2 表示血<20%才能用' },
   { key: 'dudChance', label: '哑火概率', kind: 'number', help: '0~1，按概率空放仍消耗' },
   { key: 'forbidDraw', label: '禁抽', kind: 'bool', help: '打出后本回合禁止再抽卡' },
+  { key: 'onKillGainMaxHp', label: '击杀生命上限', kind: 'number', help: '以此蛊击杀敌人时，永久最大生命 +value' },
   { key: 'art', label: '卡面图', kind: 'text', help: '图片文件名，留空用文字卡面' },
   { key: 'sfx', label: '音效', kind: 'text', help: '音效文件名，留空无音效' },
   { key: 'desc', label: '描述', kind: 'text' },

@@ -30,8 +30,12 @@ export type EffectType =
   | 'weaken'      // 给敌人上【虚弱】：其造成伤害降低
   | 'vulnerable'  // 给敌人上【易伤】：其受到的伤害提高
   | 'heal'        // 回血
-  | 'selfDamage'  // 自伤（反噬）：自身扣血，用于“以伤换力”类蛊虫
-  | 'replayPlayed'; // 重演（仙蛊特效）：再现本回合已打出蛊虫的效果，可指定 school 过滤与 times 次数
+  | 'selfDamage'  // 自伤（反噬）：自身扣血，用于"以伤换力"类蛊虫
+  | 'replayPlayed' // 重演（仙蛊特效）：再现本回合已打出蛊虫的效果，可指定 school 过滤与 times 次数
+  | 'detonate'    // 引爆流血：立即结算等于当前流血层数的伤害并减半层数
+  | 'bloodScaling' // 已损生命增益：基础值 + 已损生命每N点额外增益
+  | 'gainMaxHp'   // 永久生命上限 +value
+  | 'loseMaxHp';  // 永久生命上限 -value
 
 // 卡牌大类（用于 UI 标注与机制区分；后续可按类别实现差异化效果）
 export type CardType =
@@ -53,6 +57,22 @@ export interface CardEffect {
   // 重演（replayPlayed）：过滤重演的流派与次数
   school?: School;        // 重演时过滤的流派；缺省=不限流派
   times?: number;         // 重演次数（默认 1）
+  // === 血道引擎扩展字段 ===
+  // 吸血护盾：attack 效果结算后，将本次造成伤害的 X% 转化为真气（1.0=100%）
+  blockOnDamageRatio?: number;
+  // 已损生命增益（bloodScaling）：每 perMissingHp 点已损失生命，额外获得 bonusValue 的增益
+  perMissingHp?: number;
+  bonusType?: 'attack' | 'defend' | 'heal';
+  bonusValue?: number;
+  // 引爆流血附加效果（detonate）：引爆后额外造成 X 伤 / 回复 Y 血
+  bonusDamage?: number;
+  healOnDetonate?: number;
+  // gainMaxHp 专属：是否同时回血等量的当前生命
+  alsoHeal?: boolean;
+  // loseMaxHp 专属：新上限低于当前生命时是否钳制当前血
+  clampCurrent?: boolean;
+  // selfDamage 可选：以当前生命比例自伤（如 0.5=半血）
+  selfDamageRatio?: number;
 }
 
 export interface Card {
@@ -77,6 +97,7 @@ export interface Card {
   playCondition?: { hpPercentBelow: number }; // 打出门槛：生命百分比低于该值时才能打出（如 {hpPercentBelow:0.2} 表示血量<20%）
   dudChance?: number;        // 哑火概率（0~1）：打出后按此概率"空放"——效果不生效，但仍被消耗（呼应春秋蝉逆转时光有概率失败）
   forbidDraw?: boolean;      // 打出后本回合禁止再抽卡（惩罚型蛊虫，如通玄蛊）
+  onKillGainMaxHp?: number;  // 以此蛊击杀敌人时，永久最大生命 +value
 }
 
 export interface CardDef extends Omit<Card, 'id' | 'upgraded'> {

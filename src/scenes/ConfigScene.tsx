@@ -115,6 +115,7 @@ function CardPanel({
   const basicKeys = [
     'school', 'cardType', 'rarity', 'rank', 'cost',
     'isImmortal', 'exhaust', 'retain', 'forbidDraw',
+    'onKillGainMaxHp',
     'playCondition', 'dudChance', 'art', 'sfx',
   ];
 

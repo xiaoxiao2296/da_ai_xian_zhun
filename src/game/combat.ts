@@ -152,6 +152,7 @@ export interface CombatState {
   kmCharges: Record<string, number>; // 已获仙道杀招的战斗内剩余充能
   skipEnemyNext?: boolean;          // 逆流河/星澜巨柱：跳过敌人下一次行动
   enemyIntentMult?: number;         // 见面曾相识：敌人下次行动伤害倍率（<1 削弱）
+  pendingMaxHpGain: number;         // 本场战斗中因卡牌效果累计的最大生命增益（血颅蛊等）
 }
 
 // 从敌人定义创建敌人实例（chapter 用于难度缩放）
@@ -267,6 +268,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
     kmCharges,
     skipEnemyNext: false,
     enemyIntentMult: 1,
+    pendingMaxHpGain: 0,
   };
 
   // 战斗开始：记录第 1 回合开始
@@ -396,6 +398,27 @@ export function playCard(state: CombatState, handIndex: number): boolean {
     return true;
 }
 
+/** 引爆流血：立即结算等于当前流血层数的伤害（无视真气）并减半层数 */
+function resolveBleedDetonate(state: CombatState, target: Enemy, log: boolean, bonusDamage = 0, healOnDetonate = 0): void {
+  const bleed = target.debuffs?.bleed;
+  if (!bleed || bleed <= 0) {
+    if (log) state.log.push('引爆失败：目标未流血');
+    return;
+  }
+  target.hp -= bleed;
+  if (log) state.log.push(`引爆流血：${target.name} 掉血 ${bleed}（无视真气）`);
+  if (bonusDamage) {
+    target.hp -= bonusDamage;
+    if (log) state.log.push(`撕扯伤口额外 +${bonusDamage} 伤`);
+  }
+  target.debuffs!.bleed = bleed <= 1 ? 0 : Math.floor(bleed / 2);
+  if (healOnDetonate) {
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + healOnDetonate);
+    if (log) state.log.push(`吸食鲜血回复 ${healOnDetonate}`);
+  }
+  if (target.hp < 0) target.hp = 0;
+}
+
 function applyComboBonus(state: CombatState, type: string, value: number, card: Card): void {
   // 杀招联动附加奖励：除攻击类（comboType==='attack'，已在 attack 分支内联处理）外，
   // defend / guard / draw 等都会以外挂 comboType 形式挂在非攻击效果上
@@ -409,6 +432,18 @@ function applyComboBonus(state: CombatState, type: string, value: number, card: 
   } else if (type === 'draw') {
     drawCards(state, value);
     state.log.push(`杀招联动：抽 ${value} 张牌`);
+  } else if (type === 'bleed') {
+    // 血道联动挂流血层数（血战蛊/血手印蛊 combo）
+    state.enemy.debuffs = state.enemy.debuffs || {};
+    state.enemy.debuffs.bleed = (state.enemy.debuffs.bleed || 0) + value;
+    state.log.push(`杀招联动：施加流血 ${value} 层`);
+  } else if (type === 'detonate') {
+    // 血道联动引爆流血（噬血蛊 combo）
+    resolveBleedDetonate(state, state.enemy, false, 0, 0);
+  } else if (type === 'buff') {
+    // 血道联动额外 buff（血沸蛊 combo）
+    state.player.attackBuff += value;
+    state.log.push(`杀招联动：本回合伤害 +${value}`);
   }
 }
 
@@ -436,6 +471,12 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
         }
         const hit = dealToEnemy(state, dmg);
         state.log.push(`你 造成 ${hit.dealt} 点伤${hit.absorbed > 0 ? `（真气抵消 ${hit.absorbed}）` : ''}`);
+        // 吸血护盾：伤害转化为真气（血幕天华蛊等）
+        if (e.blockOnDamageRatio) {
+          const shield = Math.round(hit.dealt * e.blockOnDamageRatio);
+          gainBlock(state, shield);
+          state.log.push(`吸血护盾：真气 +${shield}`);
+        }
       }
       break;
     }
@@ -501,7 +542,11 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
       break;
     case 'selfDamage': {
       // 递增值：自伤量 = 基础值(value) + 递增值(increment) × 已打出次数
-      const dmg = (e.value || 0) + (e.increment || 0) * rampN;
+      let dmg = (e.value || 0) + (e.increment || 0) * rampN;
+      // 比例自伤（血河蛊：半血自伤）
+      if (e.selfDamageRatio) {
+        dmg += Math.floor(p.hp * e.selfDamageRatio);
+      }
       p.hp = Math.max(0, p.hp - dmg);
       state.log.push(`${card.name} 反噬，自伤 ${dmg}`);
       break;
@@ -528,6 +573,57 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
           for (const ef of pc.effects) applyEffect(state, ef, combo, pc, state.playCount[pc.defId] || 0);
         }
       }
+      break;
+    }
+    case 'detonate': {
+      // 引爆流血：立即结算流血伤害并减半，可选附加伤害/回血（噬血蛊/血怒蛊）
+      resolveBleedDetonate(state, state.enemy, true, e.bonusDamage, e.healOnDetonate);
+      break;
+    }
+    case 'bloodScaling': {
+      // 已损生命增益（血影蛊/血汗蛊/血神子）
+      const missing = state.player.maxHp - state.player.hp;
+      const steps = Math.floor(missing / (e.perMissingHp || 1));
+      const bonus = steps * (e.bonusValue || 0);
+      const total = (e.value || 0) + bonus;
+      if (e.bonusType === 'attack') {
+        const dmg = rollDamage(total + p.attackBuff + (p.power || 0));
+        const atkRelics = state.player.relics.filter((r) => r.school === card.school && r.schoolAttackBonus);
+        const atkBonus = atkRelics.reduce((s, r) => s + (r.schoolAttackBonus || 0), 0);
+        let finalDmg = dmg;
+        if (atkBonus) {
+          const before = finalDmg;
+          finalDmg = Math.round(finalDmg * (1 + atkBonus / 100));
+          state.log.push(`${atkRelics.map((r) => r.name).join('、')} 攻击 +${atkBonus}%：${before} → ${finalDmg}`);
+        }
+        const hit = dealToEnemy(state, finalDmg);
+        state.log.push(`血影噬敌造成 ${hit.dealt} 点伤（已损生命 ${missing}，额外+${bonus}）`);
+      } else if (e.bonusType === 'defend') {
+        gainBlock(state, total);
+        state.log.push(`血汗成痂获得 ${total} 真气（已损生命 ${missing}，额外+${bonus}）`);
+      } else if (e.bonusType === 'heal') {
+        p.hp = Math.min(p.maxHp, p.hp + total);
+        state.log.push(`回血 ${total}（已损生命 ${missing}，额外+${bonus}）`);
+      }
+      break;
+    }
+    case 'gainMaxHp': {
+      // 永久生命上限 +value（血河蛊）
+      state.player.maxHp += e.value || 0;
+      if (e.alsoHeal) {
+        state.player.hp = Math.min(state.player.maxHp, state.player.hp + (e.value || 0));
+      }
+      state.log.push(`血海扩张：永久生命上限 +${e.value || 0}`);
+      break;
+    }
+    case 'loseMaxHp': {
+      // 永久生命上限 -value（血誓蛊）
+      const loss = e.value || 0;
+      state.player.maxHp = Math.max(1, state.player.maxHp - loss);
+      if (e.clampCurrent && state.player.hp > state.player.maxHp) {
+        state.player.hp = state.player.maxHp;
+      }
+      state.log.push(`血誓削减：永久生命上限 -${loss}（当前上限 ${state.player.maxHp}）`);
       break;
     }
   }
@@ -737,12 +833,12 @@ export function endTurn(state: CombatState): void {
   // 清除敌人上回合的真气：保留到玩家下回合攻击时抵挡，于下次敌人行动前清零
   state.enemy.block = 0;
 
-  // 敌人流血结算（无法被真气抵挡，直接掉血；与中毒对称，逐回合 -1）
+  // 敌人流血结算（无法被真气抵挡，直接掉血；层数减半，贴合血道速成爆发）
   if (state.enemy.debuffs?.bleed) {
     const p = state.enemy.debuffs.bleed;
     state.enemy.hp -= p;
     state.log.push(`${state.enemy.name} 流血掉血 ${p}（无视真气）`);
-    state.enemy.debuffs.bleed = Math.max(0, p - 1);
+    state.enemy.debuffs.bleed = p <= 1 ? 0 : Math.floor(p / 2);
     if (state.enemy.hp <= 0) { checkDeath(state); return; }
   }
 
@@ -762,12 +858,12 @@ export function endTurn(state: CombatState): void {
     if (state.player.hp <= 0) { checkDeath(state); return; }
   }
 
-  // 玩家流血结算（对称，无视真气直接掉血；逐回合 -1）
+  // 玩家流血结算（对称，无视真气直接掉血；层数减半）
   if (state.player.debuffs?.bleed) {
     const p = state.player.debuffs.bleed;
     state.player.hp -= p;
     state.log.push(`你流血掉血 ${p}（无视真气）`);
-    state.player.debuffs.bleed = Math.max(0, p - 1);
+    state.player.debuffs.bleed = p <= 1 ? 0 : Math.floor(p / 2);
     if (state.player.hp <= 0) { checkDeath(state); return; }
   }
 
@@ -927,6 +1023,13 @@ function checkDeath(state: CombatState): void {
     state.over = true;
     state.result = 'win';
     state.log.push(`${state.enemy.name} 被击败！`);
+    // 击杀最大生命增益（血颅蛊等）
+    for (const c of state.playedThisTurn) {
+      if (c.onKillGainMaxHp) {
+        state.pendingMaxHpGain += c.onKillGainMaxHp;
+        state.log.push(`${c.name} 击杀吞噬：永久生命上限 +${c.onKillGainMaxHp}`);
+      }
+    }
   } else if (state.player.hp <= 0) {
     state.over = true;
     state.result = 'lose';
