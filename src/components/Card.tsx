@@ -27,6 +27,23 @@ const ART_MAP: Record<string, string> = {
   '骏马驰力蛊.png': assetUrl('cards/骏马驰力蛊.png'),
   '力量蛊.png': assetUrl('cards/力量蛊.png'),
   '白豕蛊.png': assetUrl('cards/白豕蛊.png'),
+  // 血道蛊虫
+  '血气蛊.jpeg': assetUrl('cards/血气蛊.jpeg'),
+  '血战蛊.jpeg': assetUrl('cards/血战蛊.jpeg'),
+  '血手印蛊.jpeg': assetUrl('cards/血手印蛊.jpeg'),
+  '血影蛊.jpeg': assetUrl('cards/血影蛊.jpeg'),
+  '血颅蛊.jpeg': assetUrl('cards/血颅蛊.jpeg'),
+  '经血蛊.jpeg': assetUrl('cards/经血蛊.jpeg'),
+  '血神子.jpeg': assetUrl('cards/血神子.jpeg'),
+  '血滴子.jpeg': assetUrl('cards/血滴子.jpeg'),
+  '噬血蛊.jpeg': assetUrl('cards/噬血蛊.jpeg'),
+  '浴血蛊.jpeg': assetUrl('cards/浴血蛊.jpeg'),
+  '血沸蛊.jpeg': assetUrl('cards/血沸蛊.jpeg'),
+  '血怒蛊.jpeg': assetUrl('cards/血怒蛊.jpeg'),
+  '血幕天华蛊.jpeg': assetUrl('cards/血幕天华蛊.jpeg'),
+  '血汗蛊.jpeg': assetUrl('cards/血汗蛊.jpeg'),
+  '血河蛊.jpeg': assetUrl('cards/血河蛊.jpeg'),
+  '血誓蛊.jpeg': assetUrl('cards/血誓蛊.jpeg'),
 };
 
 const RARITY_COLOR: Record<string, string> = {
@@ -54,7 +71,7 @@ const CARD_TYPE_LABEL: Record<string, string> = {
 function highlightDesc(desc: string): React.ReactNode {
   const parts: React.ReactNode[] = [];
   // 匹配顺序：本回合伤害+N > 回 X 血 > 真气/护盾/中毒/虚弱/易伤 + 数字 > 真元 > 数字+伤 > 生命阈值 > 扣血/掉血(可带数字) > 抽/摸 X 张牌
-  const regex = /(本回合伤害) ?([+] ?\d+)|(回) ?(\d+) ?(血)|(\d+) ?(真气|护盾)|(真气|护盾|中毒|虚弱|易伤) ?(\d+)|(真元) ?([+-] ?\d+)|([+]?\d+) ?(点伤|点|伤)|(生命) ?< ?(\d+)%|(扣血|掉血) ?(\d+)?|(抽|摸) ?(\d+) ?(张)?(牌)?/g;
+  const regex = /(本回合伤害) ?([+] ?\d+)|(回) ?(\d+) ?(血)|(\d+) ?(真气|护盾)|(真气|护盾|中毒|虚弱|易伤) ?(\d+)|(真元) ?([+-] ?\d+)|([+]?\d+) ?(点伤|点|伤)|(生命) ?< ?(\d+)%|(扣血|掉血) ?(\d+)?|(抽|摸) ?(\d+) ?(张)?(牌)?|(生命上限) ?([+-] ?\d+)|(力量) ?([+] ?\d+)|(护体 ?\+ ?\d+)|(\+ ?\d+ ?护体)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(desc)) !== null) {
@@ -94,6 +111,15 @@ function highlightDesc(desc: string): React.ReactNode {
     } else if (match[18]) {
       // "抽 1 张牌" / "摸 2 张" → 抽牌动作用 desc-draw（翠绿，对比明显），整段（含"牌"字）一起高亮
       parts.push(<span key={match.index} className="desc-draw">{match[0]}</span>);
+    } else if (match[22]) {
+      // "生命上限 +4" / "永久生命上限 -8" → 薄荷绿突出永久生命变动
+      parts.push(<span key={match.index} className="desc-maxhp">{match[22]} {match[23].replace(/\s/g, '')}</span>);
+    } else if (match[24]) {
+      // "力量 +1" → 琥珀色（与本回合伤害同色系）突出攻击增益
+      parts.push(<span key={match.index} className="desc-buff">{match[24]} {match[25].replace(/\s/g, '')}</span>);
+    } else if (match[26] || match[27]) {
+      // "护体+2" / "+1 护体" → 青蓝突出持久护甲
+      parts.push(<span key={match.index} className="desc-guard">{match[26] || match[27]}</span>);
     }
     last = match.index + match[0].length;
   }

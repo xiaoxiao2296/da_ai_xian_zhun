@@ -301,6 +301,8 @@ body {
 .desc-dmg    { color: #e04040; font-weight: 900; }
 .desc-heal   { color: #ff6b6b; font-weight: 900; }
 .desc-hp     { color: #ff4757; font-weight: 900; }
+.desc-maxhp  { color: #37c98a; font-weight: 900; } /* 生命上限：薄荷绿，代表永久生命变动 */
+.desc-guard  { color: #3fa9d6; font-weight: 900; } /* 护体：青蓝，持久护甲 */
 
 /* ===== Map ===== */
 /* 地图/奖励/商铺等场景头部：左=标题/玩家状态，右=操作（信息 + 查看蛊虫 + 设置按钮靠右对齐） */

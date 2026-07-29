@@ -24,9 +24,9 @@ export const CARD_DEFS: Record<string, CardDef> = {
   },
   long_xiang_ju_li: {
     defId: 'long_xiang_ju_li', name: '龙象巨力蛊', rank: 4, school: '力道', rarity: 'rare',
-    cost: 1, cardType: 'power', desc: '抽一牌，并力量 +1',
+    cost: 1, cardType: 'power', desc: '抽 1 牌，力量 +1',
     effects: [{ type: 'power', value: 1, target: 'self' }, { type: 'draw', amount: 1, target: 'self' }],
-    upgrade: { cost: 0, effects: [{ type: 'power', value: 1, target: 'self' }, { type: 'draw', amount: 1, target: 'self' }], desc: '抽一牌，并力量 +1' },
+    upgrade: { cost: 0, effects: [{ type: 'power', value: 1, target: 'self' }, { type: 'draw', amount: 1, target: 'self' }], desc: '抽 1 牌，力量 +1' },
     art: '龙象巨力蛊.png',
   },
   qing_niu_lao_li: {
@@ -67,124 +67,124 @@ export const CARD_DEFS: Record<string, CardDef> = {
   },
   lian_hua: {
     defId: 'lian_hua', name: '炼化蛊', rank: 3, school: '炼道', rarity: 'rare',
-    cost: 2, desc: '获得 14 真气，并回 4 血。',
+    cost: 2, desc: '获得 14 真气，回 4 血。',
     effects: [{ type: 'defend', value: 14, target: 'self' }, { type: 'heal', value: 4, target: 'self' }],
-    upgrade: { effects: [{ type: 'defend', value: 18, target: 'self' }, { type: 'heal', value: 6, target: 'self' }], desc: '获得 18 真气，并回 6 血。' },
+    upgrade: { effects: [{ type: 'defend', value: 18, target: 'self' }, { type: 'heal', value: 6, target: 'self' }], desc: '获得 18 真气，回 6 血。' },
   },
 
   // ===== 血道：以血换力（全新重做，16张设计，详见 docs/plans/血道生命机制卡牌_设计方案.md）=====
 
   // —— 方案1·血气蛊：自伤换抽牌+真元 ——
   xue_qi: {
-    defId: 'xue_qi', name: '血气蛊', rank: 2, school: '血道', rarity: 'rare',
+    defId: 'xue_qi', name: '血气蛊', rank: 2, school: '血道', rarity: 'rare', art: '血气蛊.jpeg',
     cost: 1, cardType: 'skill', desc: '自伤 2，抽 1 牌，真元 +1。',
     effects: [{ type: 'selfDamage', value: 2, target: 'self' }, { type: 'draw', amount: 1, target: 'self' }, { type: 'gainEnergy', value: 1, target: 'self' }],
     upgrade: { effects: [{ type: 'selfDamage', value: 2, target: 'self' }, { type: 'draw', amount: 2, target: 'self' }, { type: 'gainEnergy', value: 1, target: 'self' }], desc: '自伤 2，抽 2 牌，真元 +1。' },
   },
   // —— 方案2·血战蛊：自伤攻+流血combo ——
   xue_zhan: {
-    defId: 'xue_zhan', name: '血战蛊', rank: 2, school: '血道', rarity: 'rare',
-    cost: 1, cardType: 'attack', desc: '自伤 2，造成 5 伤。若联动，额外施加 2 层流血。',
+    defId: 'xue_zhan', name: '血战蛊', rank: 2, school: '血道', rarity: 'rare', art: '血战蛊.jpeg',
+    cost: 1, cardType: 'attack', desc: '自伤 2，造成 5 伤。若联动，额外施加 2 流血。',
     effects: [{ type: 'selfDamage', value: 2, target: 'self' }, { type: 'attack', value: 5, target: 'enemy', comboType: 'bleed', comboValue: 2 }],
-    upgrade: { effects: [{ type: 'selfDamage', value: 2, target: 'self' }, { type: 'attack', value: 8, target: 'enemy', comboType: 'bleed', comboValue: 4 }], desc: '自伤 2，造成 8 伤。若联动，额外施加 4 层流血。' },
+    upgrade: { effects: [{ type: 'selfDamage', value: 2, target: 'self' }, { type: 'attack', value: 8, target: 'enemy', comboType: 'bleed', comboValue: 4 }], desc: '自伤 2，造成 8 伤。若联动，额外施加 4 流血。' },
   },
   // —— 方案3·血手印蛊：自伤防+流血combo ——
   xue_shou_yin: {
-    defId: 'xue_shou_yin', name: '血手印蛊', rank: 2, school: '血道', rarity: 'rare',
-    cost: 1, cardType: 'skill', desc: '自伤 3，获得 8 真气。若联动，额外施加 2 层流血。',
+    defId: 'xue_shou_yin', name: '血手印蛊', rank: 2, school: '血道', rarity: 'rare', art: '血手印蛊.jpeg',
+    cost: 1, cardType: 'skill', desc: '自伤 3，获得 8 真气。若联动，额外施加 2 流血。',
     effects: [{ type: 'selfDamage', value: 3, target: 'self' }, { type: 'defend', value: 8, target: 'self', comboType: 'bleed', comboValue: 2 }],
-    upgrade: { effects: [{ type: 'selfDamage', value: 3, target: 'self' }, { type: 'defend', value: 11, target: 'self', comboType: 'bleed', comboValue: 4 }], desc: '自伤 3，获得 11 真气。若联动，额外施加 4 层流血。' },
+    upgrade: { effects: [{ type: 'selfDamage', value: 3, target: 'self' }, { type: 'defend', value: 11, target: 'self', comboType: 'bleed', comboValue: 4 }], desc: '自伤 3，获得 11 真气。若联动，额外施加 4 流血。' },
   },
   // —— 方案4·血影蛊：已损生命增益攻击 ——
   xue_ying: {
-    defId: 'xue_ying', name: '血影蛊', rank: 3, school: '血道', rarity: 'rare',
+    defId: 'xue_ying', name: '血影蛊', rank: 3, school: '血道', rarity: 'rare', art: '血影蛊.jpeg',
     cost: 1, cardType: 'attack', desc: '造成 4 伤。已损失生命每 10 点，额外 +1 伤。',
     effects: [{ type: 'bloodScaling', value: 4, target: 'enemy', perMissingHp: 10, bonusType: 'attack', bonusValue: 1 }],
     upgrade: { effects: [{ type: 'bloodScaling', value: 6, target: 'enemy', perMissingHp: 8, bonusType: 'attack', bonusValue: 1 }], desc: '造成 6 伤。已损失生命每 8 点，额外 +1 伤。' },
   },
   // —— 方案5·血颅蛊：高费攻+combo+击杀maxHp ——
   xue_lu: {
-    defId: 'xue_lu', name: '血颅蛊', rank: 4, school: '血道', rarity: 'epic', onKillGainMaxHp: 3,
+    defId: 'xue_lu', name: '血颅蛊', rank: 4, school: '血道', rarity: 'epic', onKillGainMaxHp: 3, art: '血颅蛊.jpeg',
     cost: 2, cardType: 'attack', desc: '造成 10 伤。若联动，额外 +5 伤。击杀敌人永久最大生命 +3。',
     effects: [{ type: 'attack', value: 10, target: 'enemy', comboType: 'attack', comboValue: 5 }],
     upgrade: { onKillGainMaxHp: 5, effects: [{ type: 'attack', value: 14, target: 'enemy', comboType: 'attack', comboValue: 5 }], desc: '造成 14 伤。若联动，额外 +5 伤。击杀敌人永久最大生命 +5。' },
   },
   // —— 方案6·经血蛊：自伤换敌人流血铺层 ——
   jing_xue: {
-    defId: 'jing_xue', name: '经血蛊', rank: 2, school: '血道', rarity: 'rare',
-    cost: 1, cardType: 'skill', desc: '自伤 3，使敌人流血 3 层。',
+    defId: 'jing_xue', name: '经血蛊', rank: 2, school: '血道', rarity: 'rare', art: '经血蛊.jpeg',
+    cost: 1, cardType: 'skill', desc: '自伤 3，使敌人流血 3。',
     effects: [{ type: 'selfDamage', value: 3, target: 'self' }, { type: 'bleed', value: 3, target: 'enemy' }],
-    upgrade: { effects: [{ type: 'selfDamage', value: 2, target: 'self' }, { type: 'bleed', value: 5, target: 'enemy' }], desc: '自伤 2，使敌人流血 5 层。' },
+    upgrade: { effects: [{ type: 'selfDamage', value: 2, target: 'self' }, { type: 'bleed', value: 5, target: 'enemy' }], desc: '自伤 2，使敌人流血 5。' },
   },
   // —— 方案7·血神子：仙蛊·已损生命爆发+回血 ——
   xue_shen_zi: {
-    defId: 'xue_shen_zi', name: '血神子', rank: 6, school: '血道', rarity: 'legendary', isImmortal: true,
-    cost: 2, cardType: 'attack', exhaust: true, desc: '消耗。造成 12 伤，追加已损失生命 ÷ 3 的额外伤害，回复 8 血。',
+    defId: 'xue_shen_zi', name: '血神子', rank: 6, school: '血道', rarity: 'legendary', isImmortal: true, art: '血神子.jpeg',
+    cost: 2, cardType: 'attack', exhaust: true, desc: '消耗。造成 12 伤，追加已损失生命 ÷ 3 的额外伤害，回 8 血。',
     effects: [{ type: 'bloodScaling', value: 12, target: 'enemy', perMissingHp: 3, bonusType: 'attack', bonusValue: 1 }, { type: 'heal', value: 8, target: 'self' }],
-    upgrade: { effects: [{ type: 'bloodScaling', value: 16, target: 'enemy', perMissingHp: 2, bonusType: 'attack', bonusValue: 1 }, { type: 'heal', value: 12, target: 'self' }], desc: '消耗。造成 16 伤，追加已损失生命 ÷ 2 的额外伤害，回复 12 血。' },
+    upgrade: { effects: [{ type: 'bloodScaling', value: 16, target: 'enemy', perMissingHp: 2, bonusType: 'attack', bonusValue: 1 }, { type: 'heal', value: 12, target: 'self' }], desc: '消耗。造成 16 伤，追加已损失生命 ÷ 2 的额外伤害，回 12 血。' },
   },
   // —— 方案8·血滴子：递增成长进攻+自伤 ——
   xue_di_zi: {
-    defId: 'xue_di_zi', name: '血滴子', rank: 3, school: '血道', rarity: 'rare',
+    defId: 'xue_di_zi', name: '血滴子', rank: 3, school: '血道', rarity: 'rare', art: '血滴子.jpeg',
     cost: 1, cardType: 'attack', desc: '造成 {{DMG}} 伤，每用一次递增 2。自伤 1。',
     effects: [{ type: 'attack', value: 3, target: 'enemy', increment: 2 }, { type: 'selfDamage', value: 1, target: 'self' }],
     upgrade: { effects: [{ type: 'attack', value: 5, target: 'enemy', increment: 3 }, { type: 'selfDamage', value: 1, target: 'self' }], desc: '造成 {{DMG}} 伤，每用一次递增 3。自伤 1。' },
   },
   // —— 方案9·噬血蛊：流血引爆+回血 ——
   shi_xue: {
-    defId: 'shi_xue', name: '噬血蛊', rank: 3, school: '血道', rarity: 'rare',
-    cost: 1, cardType: 'attack', desc: '造成 4 伤并引爆流血（减半结算），撕裂额外 +6 伤并回 3 血。',
+    defId: 'shi_xue', name: '噬血蛊', rank: 3, school: '血道', rarity: 'rare', art: '噬血蛊.jpeg',
+    cost: 1, cardType: 'attack', desc: '造成 4 伤，引爆流血（减半结算），撕裂 +6 伤，回 3 血。',
     effects: [{ type: 'attack', value: 4, target: 'enemy' }, { type: 'detonate', target: 'enemy', bonusDamage: 6, healOnDetonate: 3 }],
-    upgrade: { effects: [{ type: 'attack', value: 6, target: 'enemy' }, { type: 'detonate', target: 'enemy', bonusDamage: 8, healOnDetonate: 5 }], desc: '造成 6 伤并引爆流血（减半结算），撕裂额外 +8 伤并回 5 血。' },
+    upgrade: { effects: [{ type: 'attack', value: 6, target: 'enemy' }, { type: 'detonate', target: 'enemy', bonusDamage: 8, healOnDetonate: 5 }], desc: '造成 6 伤，引爆流血（减半结算），撕裂 +8 伤，回 5 血。' },
   },
   // —— 方案10·浴血蛊：护体+combo ——
   yu_xue: {
-    defId: 'yu_xue', name: '浴血蛊', rank: 2, school: '血道', rarity: 'rare',
+    defId: 'yu_xue', name: '浴血蛊', rank: 2, school: '血道', rarity: 'rare', art: '浴血蛊.jpeg',
     cost: 1, cardType: 'skill', desc: '获得 6 真气。若联动，额外 +1 护体。',
     effects: [{ type: 'defend', value: 6, target: 'self', comboType: 'guard', comboValue: 1 }],
     upgrade: { effects: [{ type: 'defend', value: 9, target: 'self', comboType: 'guard', comboValue: 2 }], desc: '获得 9 真气。若联动，额外 +2 护体。' },
   },
   // —— 方案11·血沸蛊：自伤buff+combo ——
   xue_fei: {
-    defId: 'xue_fei', name: '血沸蛊', rank: 2, school: '血道', rarity: 'rare',
+    defId: 'xue_fei', name: '血沸蛊', rank: 2, school: '血道', rarity: 'rare', art: '血沸蛊.jpeg',
     cost: 1, cardType: 'skill', desc: '自伤 2，本回合伤害 +2。若联动，额外 +2 伤。',
     effects: [{ type: 'selfDamage', value: 2, target: 'self' }, { type: 'buff', value: 2, target: 'self', comboType: 'buff', comboValue: 2 }],
     upgrade: { effects: [{ type: 'selfDamage', value: 2, target: 'self' }, { type: 'buff', value: 3, target: 'self', comboType: 'buff', comboValue: 2 }], desc: '自伤 2，本回合伤害 +3。若联动，额外 +2 伤。' },
   },
   // —— 方案12·血怒蛊：半血门槛高伤+主动引爆流血 ——
   xue_nu: {
-    defId: 'xue_nu', name: '血怒蛊', rank: 4, school: '血道', rarity: 'rare',
-    cost: 1, cardType: 'attack', playCondition: { hpPercentBelow: 0.5 }, desc: '生命 < 50% ({{HP}}) 才能催动：造成 14 伤并引爆流血。',
+    defId: 'xue_nu', name: '血怒蛊', rank: 4, school: '血道', rarity: 'rare', art: '血怒蛊.jpeg',
+    cost: 1, cardType: 'attack', playCondition: { hpPercentBelow: 0.5 }, desc: '生命 < 50% ({{HP}})：造成 14 伤，引爆流血。',
     effects: [{ type: 'attack', value: 14, target: 'enemy' }, { type: 'detonate', target: 'enemy' }],
-    upgrade: { playCondition: { hpPercentBelow: 0.6 }, effects: [{ type: 'attack', value: 18, target: 'enemy' }, { type: 'detonate', target: 'enemy' }], desc: '生命 < 60% ({{HP}}) 才能催动：造成 18 伤并引爆流血。' },
+    upgrade: { playCondition: { hpPercentBelow: 0.6 }, effects: [{ type: 'attack', value: 18, target: 'enemy' }, { type: 'detonate', target: 'enemy' }], desc: '生命 < 60% ({{HP}})：造成 18 伤，引爆流血。' },
   },
   // —— 方案13·血幕天华蛊：吸血护盾+消耗 ——
   xue_mu_tian_hua: {
-    defId: 'xue_mu_tian_hua', name: '血幕天华蛊', rank: 5, school: '血道', rarity: 'epic',
+    defId: 'xue_mu_tian_hua', name: '血幕天华蛊', rank: 5, school: '血道', rarity: 'epic', art: '血幕天华蛊.jpeg',
     cost: 2, cardType: 'skill', exhaust: true, desc: '消耗。造成 8 伤，获得等量真气。',
     effects: [{ type: 'attack', value: 8, target: 'enemy', blockOnDamageRatio: 1.0 }],
     upgrade: { effects: [{ type: 'attack', value: 12, target: 'enemy', blockOnDamageRatio: 1.2 }], desc: '消耗。造成 12 伤，获得 120% 伤害量真气。' },
   },
   // —— 方案14·血汗蛊：已损生命转防御+retain ——
   xue_han: {
-    defId: 'xue_han', name: '血汗蛊', rank: 3, school: '血道', rarity: 'rare',
+    defId: 'xue_han', name: '血汗蛊', rank: 3, school: '血道', rarity: 'rare', art: '血汗蛊.jpeg',
     cost: 1, cardType: 'skill', retain: true, desc: '保留。获得等同于已损失生命 ÷ 5 的真气（最低 3）。',
     effects: [{ type: 'bloodScaling', value: 3, target: 'self', perMissingHp: 5, bonusType: 'defend', bonusValue: 1 }],
     upgrade: { effects: [{ type: 'bloodScaling', value: 5, target: 'self', perMissingHp: 4, bonusType: 'defend', bonusValue: 1 }], desc: '保留。获得等同于已损失生命 ÷ 4 的真气（最低 5）。' },
   },
   // —— 方案15·血河蛊：半血自伤换永久上限 ——
   xue_he: {
-    defId: 'xue_he', name: '血河蛊', rank: 4, school: '血道', rarity: 'rare',
+    defId: 'xue_he', name: '血河蛊', rank: 4, school: '血道', rarity: 'rare', art: '血河蛊.jpeg',
     cost: 2, cardType: 'skill', desc: '失去当前一半生命，永久生命上限 +4。',
     effects: [{ type: 'selfDamage', value: 0, target: 'self', selfDamageRatio: 0.5 }, { type: 'gainMaxHp', value: 4, target: 'self' }],
     upgrade: { effects: [{ type: 'selfDamage', value: 0, target: 'self', selfDamageRatio: 0.5 }, { type: 'gainMaxHp', value: 8, target: 'self' }], desc: '失去当前一半生命，永久生命上限 +8。' },
   },
   // —— 方案16·血誓蛊：降上限换应急回血 ——
   xue_shi: {
-    defId: 'xue_shi', name: '血誓蛊', rank: 3, school: '血道', rarity: 'rare',
-    cost: 1, cardType: 'skill', desc: '永久生命上限 -8，并即刻回复 22 生命。',
+    defId: 'xue_shi', name: '血誓蛊', rank: 3, school: '血道', rarity: 'rare', art: '血誓蛊.jpeg',
+    cost: 1, cardType: 'skill', desc: '永久生命上限 -8，即刻回 22 血。',
     effects: [{ type: 'loseMaxHp', value: 8, target: 'self', clampCurrent: true }, { type: 'heal', value: 22, target: 'self' }],
-    upgrade: { effects: [{ type: 'loseMaxHp', value: 6, target: 'self', clampCurrent: true }, { type: 'heal', value: 30, target: 'self' }], desc: '永久生命上限 -6，并即刻回复 30 生命。' },
+    upgrade: { effects: [{ type: 'loseMaxHp', value: 6, target: 'self', clampCurrent: true }, { type: 'heal', value: 30, target: 'self' }], desc: '永久生命上限 -6，即刻回 30 血。' },
   },
 
   // —— 食道：资源/续航 ——
@@ -204,9 +204,9 @@ export const CARD_DEFS: Record<string, CardDef> = {
   // —— 变化道：形态/强化攻击 ——
   bian_hua: {
     defId: 'bian_hua', name: '变化蛊', rank: 2, school: '变化道', rarity: 'rare',
-    cost: 1, desc: '造成 4 伤并本回合伤害 +1。',
+    cost: 1, desc: '造成 4 伤，本回合伤害 +1。',
     effects: [{ type: 'attack', value: 4, target: 'enemy' }, { type: 'buff', value: 1, target: 'self' }],
-    upgrade: { effects: [{ type: 'attack', value: 7, target: 'enemy' }, { type: 'buff', value: 1, target: 'self' }], desc: '造成 7 伤并本回合伤害 +1。' },
+    upgrade: { effects: [{ type: 'attack', value: 7, target: 'enemy' }, { type: 'buff', value: 1, target: 'self' }], desc: '造成 7 伤，本回合伤害 +1。' },
   },
   hua_shen: {
     defId: 'hua_shen', name: '化神蛊', rank: 4, school: '变化道', rarity: 'epic',
@@ -254,15 +254,15 @@ export const CARD_DEFS: Record<string, CardDef> = {
   // —— 术蛊·软控牌（给敌人施加负面状态，多为消耗）——
   xu_ruo: {
     defId: 'xu_ruo', name: '虚弱蛊', rank: 2, school: '智道', rarity: 'rare',
-    cost: 1, cardType: 'skill', exhaust: true, desc: '使敌人陷入虚弱 3（其伤害 -25%，每回合 -1）。',
+    cost: 1, cardType: 'skill', exhaust: true, desc: '使敌人虚弱 3（伤害 -25%）。',
     effects: [{ type: 'weaken', value: 3, target: 'enemy' }],
-    upgrade: { effects: [{ type: 'weaken', value: 5, target: 'enemy' }], desc: '使敌人陷入虚弱 5（其伤害 -25%，每回合 -1）。' },
+    upgrade: { effects: [{ type: 'weaken', value: 5, target: 'enemy' }], desc: '使敌人虚弱 5（伤害 -25%）。' },
   },
   wu_mian: {
     defId: 'wu_mian', name: '五眠蛊', rank: 4, school: '变化道', rarity: 'epic',
-    cost: 2, cardType: 'skill', exhaust: true, desc: '使敌人陷入虚弱 3 且易伤 3。',
+    cost: 2, cardType: 'skill', exhaust: true, desc: '使敌人虚弱 3 且易伤 3。',
     effects: [{ type: 'weaken', value: 3, target: 'enemy' }, { type: 'vulnerable', value: 3, target: 'enemy' }],
-    upgrade: { effects: [{ type: 'weaken', value: 4, target: 'enemy' }, { type: 'vulnerable', value: 4, target: 'enemy' }], desc: '使敌人陷入虚弱 4 且易伤 4。' },
+    upgrade: { effects: [{ type: 'weaken', value: 4, target: 'enemy' }, { type: 'vulnerable', value: 4, target: 'enemy' }], desc: '使敌人虚弱 4 且易伤 4。' },
   },
 
   // —— 技能牌（纯功能：护盾/抽牌/续航）——
