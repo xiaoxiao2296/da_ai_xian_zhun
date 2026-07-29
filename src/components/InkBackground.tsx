@@ -3,13 +3,13 @@ import { assetUrl } from '../utils/assetUrl';
 
 // 七章地图场景背景图（对应 docs/UI/map，已落地 public/backgrounds/，pinyin 命名便于跨端加载）
 const CHAPTER_BG: Record<number, string> = {
-  1: 'backgrounds/qingmaoshan.png', // 青茅山
-  2: 'backgrounds/sanwangshan.png', // 三王山
-  3: 'backgrounds/yitianshan.png',  // 义天山
-  4: 'backgrounds/wangtingfudi.png', // 王庭福地
-  5: 'backgrounds/niluohe.png',     // 逆流河
-  6: 'backgrounds/tianting.png',    // 天庭
-  7: 'backgrounds/fengmoku.png',    // 疯魔窟
+  1: 'backgrounds/qingmaoshan.webp', // 青茅山
+  2: 'backgrounds/sanwangshan.webp', // 三王山
+  3: 'backgrounds/yitianshan.webp',  // 义天山
+  4: 'backgrounds/wangtingfudi.webp', // 王庭福地
+  5: 'backgrounds/niluohe.webp',     // 逆流河
+  6: 'backgrounds/tianting.webp',    // 天庭
+  7: 'backgrounds/fengmoku.webp',    // 疯魔窟
 };
 
 // 修仙水墨风背景装饰层：
@@ -26,7 +26,7 @@ export default function InkBackground() {
       <div
         className="ink-bg ink-bg-title"
         style={{
-          backgroundImage: `url(${assetUrl('backgrounds/duiyi.png')})`,
+          backgroundImage: `url(${assetUrl('backgrounds/duiyi.webp')})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',

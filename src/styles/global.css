@@ -179,6 +179,11 @@ body {
 /*卡牌顶部转数*/
 .card-rank { color: #6b5640; font-weight: bold;}
 .card-immortal-tag { color: var(--gold); font-weight: bold; }
+/* 转数压制：存在转压时，真元背景改为朱砂红突出 */
+.card-cost-penalty {
+  background: #b5332b; color: #fff;
+  box-shadow: 0 0 4px rgba(181,51,43,0.9);
+}
 /* 卡牌大类标签（攻/术/势/蚀） */
 .card-type-tag {
   font-size: 10px; font-weight: 700; background: var(--gold); color: #2c241a;

@@ -336,6 +336,7 @@ export default function BattleScene() {
               card={card}
               disabled={isUnplayable(card)}
               selected={selectedOrig === orig}
+              battleZone
               onClick={() => handleHandClick(orig)}
             />
           </div>
@@ -382,7 +383,7 @@ export default function BattleScene() {
               {modal.kind === 'pile' && (
                 modal.cards.length ? (
                   <div className="collection-cards">
-                    {modal.cards.map((c) => <CardView key={c.id} card={c} />)}
+                    {modal.cards.map((c) => <CardView key={c.id} card={c} battleZone />)}
                   </div>
                 ) : (
                   <div className="collection-empty">空空如也</div>

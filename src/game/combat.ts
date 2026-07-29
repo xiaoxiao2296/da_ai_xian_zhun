@@ -105,7 +105,8 @@ export function instantiateCard(defId: string, upgraded = false): Card {
     cardType: def.cardType,
     playCondition: def.playCondition,
     dudChance: def.dudChance,
-  forbidDraw: def.forbidDraw,
+    forbidDraw: def.forbidDraw,
+    onKillGainMaxHp: def.onKillGainMaxHp,
   };
   if (upgraded && def.upgrade) {
     return applyUpgrade(base, def.upgrade);
@@ -128,6 +129,25 @@ export function applyCostDiscount(card: Card, relics: Player['relics']): Card {
   const newCost = Math.max(0, original - discount);
   if (newCost === card.cost && card.baseCost == null) return card;
   return { ...card, cost: newCost, baseCost: original };
+}
+
+// 转数压制：主角转数每低于蛊虫转数 3 转，催动该蛊虫额外消耗 +1 真元。
+// 例：主角0转催动3转蛊虫 +1、6转 +2、9转 +3；主角转数≥蛊虫转数则无附加费。
+export function rankSurcharge(rank: number, level: number): number {
+  const lv = level ?? 0;
+  if (rank <= lv) return 0;
+  return Math.floor((rank - lv) / 3);
+}
+
+// 对单张蛊虫叠加「转数压制」附加真元。与 applyCostDiscount 思路一致：进入战斗前将附加费并入 cost，
+// 使 playCard / UI 无需额外处理。baseCost 仅在存在流派减费（已带 baseCost）时同步上抬，
+// 让划线（原价）也含转数附加费，保持显示一致。
+export function applyRankSurcharge(card: Card, level: number): Card {
+  const surcharge = rankSurcharge(card.rank, level);
+  if (surcharge <= 0) return card;
+  const result: Card = { ...card, cost: card.cost + surcharge };
+  if (card.baseCost != null) result.baseCost = card.baseCost + surcharge;
+  return result;
 }
 
 // ===== 战斗状态 =====
@@ -236,7 +256,10 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
   const finalSeed = seed ?? (Date.now() + Math.floor(Math.random() * 100000));
   const enemy = makeEnemy(enemyDefId, chapter, rng);
   // 流派专属至宝减费：进战斗时即作用于每张卡的 cost（影响显示与结算）
-  const drawPile = shuffle(player.deck.map((c) => applyCostDiscount({ ...c }, player.relics)), rng);
+  const drawPile = shuffle(
+    player.deck.map((c) => applyRankSurcharge(applyCostDiscount({ ...c }, player.relics), player.level)),
+    rng,
+  );
 
   // 仙元（蛊仙级专属资源）：每场战斗开始时恢复至上限（与真元同逻辑，每场重置为满）。
   const maxImmortalEssence = immortalEssenceCap(player.level);
@@ -335,7 +358,12 @@ export function playCard(state: CombatState, handIndex: number): boolean {
   }
 
   state.player.energy -= card.cost;
-  state.log.push(`催动 ${card.name}`);
+  const penalty = rankSurcharge(card.rank, state.player.level);
+  if (penalty > 0) {
+    state.log.push(`催动 ${card.name}：受转数压制（主角 ${state.player.level} 转 < 蛊虫 ${card.rank} 转），额外消耗 ${penalty} 真元（共 ${card.cost}）`);
+  } else {
+    state.log.push(`催动 ${card.name}`);
+  }
 
   // 哑火：按概率空放——效果不生效，但仍被消耗（如春秋蝉逆转时光有概率失败）
   // 用独立随机源 Math.random()，保证每次催动都是真实独立的「概率」，

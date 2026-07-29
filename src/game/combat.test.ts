@@ -276,5 +276,70 @@ function assert(cond: boolean, msg: string) {
   }
 }
 
+// Test 9: 转数压制 —— 主角转数每低于蛊虫转数 3 转，催动额外 +1 真元
+{
+  const mk = (rank: number): Player => {
+    const p = makePlayer();
+    p.deck = [ (() => { const c = instantiateCard('bai_shi'); c.rank = rank; return c; })() ];
+    return p;
+  };
+  const findRank = (s: any, rank: number) =>
+    s.hand.concat(s.drawPile, s.discardPile).find((c: any) => c.rank === rank);
+
+  // 主角0转：3转+1、6转+2、9转+3；2转无附加
+  {
+    const p = makePlayer();
+    p.level = 0;
+    p.deck = [3, 6, 9, 2].map((r) => { const c = instantiateCard('bai_shi'); c.rank = r; return c; });
+    const s = startCombat(p, 'gu_chong');
+    assert(findRank(s, 3).cost === 1 + 1, `0转催动3转蛊虫：基础1+转压1=2 (实际 ${findRank(s, 3).cost})`);
+    assert(findRank(s, 6).cost === 1 + 2, `0转催动6转蛊虫：基础1+转压2=3 (实际 ${findRank(s, 6).cost})`);
+    assert(findRank(s, 9).cost === 1 + 3, `0转催动9转蛊虫：基础1+转压3=4 (实际 ${findRank(s, 9).cost})`);
+    assert(findRank(s, 2).cost === 1, `0转催动2转蛊虫：差距不足3，无转压 (实际 ${findRank(s, 2).cost})`);
+  }
+  // 转数提升后转压递减：3转主角催动3转无附加、催动6转差距3→+1
+  {
+    const p = makePlayer();
+    p.level = 3;
+    p.deck = [3, 6].map((r) => { const c = instantiateCard('bai_shi'); c.rank = r; return c; });
+    const s = startCombat(p, 'gu_chong');
+    assert(findRank(s, 3).cost === 1, `3转催动3转蛊虫：无转压 (实际 ${findRank(s, 3).cost})`);
+    assert(findRank(s, 6).cost === 1 + 1, `3转催动6转蛊虫：差距3→转压1 (实际 ${findRank(s, 6).cost})`);
+  }
+  // 主角转数≥蛊虫转数：始终无附加费
+  {
+    const p = makePlayer();
+    p.level = 9;
+    p.deck = [ (() => { const c = instantiateCard('bai_shi'); c.rank = 3; return c; })() ];
+    const s = startCombat(p, 'gu_chong');
+    assert(findRank(s, 3).cost === 1, `9转催动3转蛊虫：无转压 (实际 ${findRank(s, 3).cost})`);
+  }
+}
+
+// Test 10: 血颅蛊击杀敌人应累计最大生命增益（onKillGainMaxHp 需经 instantiateCard 落到运行时 Card）
+{
+  const p = makePlayer();
+  p.level = 0;
+  p.deck = [ instantiateCard('xue_lu') ];
+  const s = startCombat(p, 'gu_chong');
+  const xl = s.hand.concat(s.drawPile, s.discardPile).find((c) => c.defId === 'xue_lu')!;
+  assert(!!xl && xl.onKillGainMaxHp === 3, `运行时卡牌应携带 onKillGainMaxHp=3 (实际 ${xl?.onKillGainMaxHp})`);
+  s.enemy.hp = 1;
+  s.hand = [ xl, ...s.hand.filter((c) => c !== xl) ];
+  s.drawPile = s.drawPile.filter((c) => c !== xl);
+  s.discardPile = s.discardPile.filter((c) => c !== xl);
+  s.player.energy = 9;
+  const ok = playCard(s, 0);
+  assert(ok, '血颅蛊应能成功催动');
+  assert(s.over, '血颅蛊击杀敌人后战斗应结束');
+  assert(s.pendingMaxHpGain === 3, `击杀应累计最大生命 +3 (实际 ${s.pendingMaxHpGain})`);
+  // 强化版应为 +5
+  const p2 = makePlayer();
+  p2.deck = [ instantiateCard('xue_lu', true) ];
+  const s2 = startCombat(p2, 'gu_chong');
+  const xl2 = s2.hand.concat(s2.drawPile, s2.discardPile).find((c) => c.defId === 'xue_lu')!;
+  assert(xl2.onKillGainMaxHp === 5, `强化血颅蛊应携带 onKillGainMaxHp=5 (实际 ${xl2.onKillGainMaxHp})`);
+}
+
 console.log(`\n战斗测试：${pass} 通过, ${fail} 失败`);
 if (fail > 0) process.exit(1);

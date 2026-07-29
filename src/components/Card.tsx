@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Card } from '../game/types';
+import { rankSurcharge } from '../game/combat';
 import { useGame } from '../store/gameStore';
 import { assetUrl } from '../utils/assetUrl';
 
@@ -7,43 +8,43 @@ import { assetUrl } from '../utils/assetUrl';
 const ART_MAP: Record<string, string> = {
   'aijiangcv.png': assetUrl('cards/aijiangcv.png'),
   'boyixi_2.png': assetUrl('cards/boyixi_2.png'),
-  '春秋蝉.png': assetUrl('cards/春秋蝉.png'),
-  '定仙游.png': assetUrl('cards/定仙游.png'),
+  '春秋蝉.webp': assetUrl('cards/春秋蝉.webp'),
+  '定仙游.webp': assetUrl('cards/定仙游.webp'),
   // 力道蛊虫
-  '大力真武蛊.png': assetUrl('cards/大力真武蛊.png'),
-  '惯力蛊.png': assetUrl('cards/惯力蛊.png'),
-  '横冲蛊.png': assetUrl('cards/横冲蛊.png'),
-  '金罡蛊.png': assetUrl('cards/金罡蛊.png'),
-  '苦力蛊.png': assetUrl('cards/苦力蛊.png'),
-  '力气蛊.png': assetUrl('cards/力气蛊.png'),
-  '全力以赴蛊.png': assetUrl('cards/全力以赴蛊.png'),
-  '铜皮蛊.png': assetUrl('cards/铜皮蛊.png'),
-  '硬气蛊.png': assetUrl('cards/硬气蛊.png'),
-  '自力更生蛊.png': assetUrl('cards/自力更生蛊.png'),
-  '棕熊本力蛊.png': assetUrl('cards/棕熊本力蛊.png'),
+  '大力真武蛊.webp': assetUrl('cards/大力真武蛊.webp'),
+  '惯力蛊.webp': assetUrl('cards/惯力蛊.webp'),
+  '横冲蛊.webp': assetUrl('cards/横冲蛊.webp'),
+  '金罡蛊.webp': assetUrl('cards/金罡蛊.webp'),
+  '苦力蛊.webp': assetUrl('cards/苦力蛊.webp'),
+  '力气蛊.webp': assetUrl('cards/力气蛊.webp'),
+  '全力以赴蛊.webp': assetUrl('cards/全力以赴蛊.webp'),
+  '铜皮蛊.webp': assetUrl('cards/铜皮蛊.webp'),
+  '硬气蛊.webp': assetUrl('cards/硬气蛊.webp'),
+  '自力更生蛊.webp': assetUrl('cards/自力更生蛊.webp'),
+  '棕熊本力蛊.webp': assetUrl('cards/棕熊本力蛊.webp'),
   // 新加入（从 docs/UI/bug/力道 立绘目录补图的力道蛊虫）
-  '龙象巨力蛊.png': assetUrl('cards/龙象巨力蛊.png'),
-  '青牛劳力蛊.png': assetUrl('cards/青牛劳力蛊.png'),
-  '骏马驰力蛊.png': assetUrl('cards/骏马驰力蛊.png'),
-  '力量蛊.png': assetUrl('cards/力量蛊.png'),
-  '白豕蛊.png': assetUrl('cards/白豕蛊.png'),
+  '龙象巨力蛊.webp': assetUrl('cards/龙象巨力蛊.webp'),
+  '青牛劳力蛊.webp': assetUrl('cards/青牛劳力蛊.webp'),
+  '骏马驰力蛊.webp': assetUrl('cards/骏马驰力蛊.webp'),
+  '力量蛊.webp': assetUrl('cards/力量蛊.webp'),
+  '白豕蛊.webp': assetUrl('cards/白豕蛊.webp'),
   // 血道蛊虫
-  '血气蛊.jpeg': assetUrl('cards/血气蛊.jpeg'),
-  '血战蛊.jpeg': assetUrl('cards/血战蛊.jpeg'),
-  '血手印蛊.jpeg': assetUrl('cards/血手印蛊.jpeg'),
-  '血影蛊.jpeg': assetUrl('cards/血影蛊.jpeg'),
-  '血颅蛊.jpeg': assetUrl('cards/血颅蛊.jpeg'),
-  '经血蛊.jpeg': assetUrl('cards/经血蛊.jpeg'),
-  '血神子.jpeg': assetUrl('cards/血神子.jpeg'),
-  '血滴子.jpeg': assetUrl('cards/血滴子.jpeg'),
-  '噬血蛊.jpeg': assetUrl('cards/噬血蛊.jpeg'),
-  '浴血蛊.jpeg': assetUrl('cards/浴血蛊.jpeg'),
-  '血沸蛊.jpeg': assetUrl('cards/血沸蛊.jpeg'),
-  '血怒蛊.jpeg': assetUrl('cards/血怒蛊.jpeg'),
-  '血幕天华蛊.jpeg': assetUrl('cards/血幕天华蛊.jpeg'),
-  '血汗蛊.jpeg': assetUrl('cards/血汗蛊.jpeg'),
-  '血河蛊.jpeg': assetUrl('cards/血河蛊.jpeg'),
-  '血誓蛊.jpeg': assetUrl('cards/血誓蛊.jpeg'),
+  '血气蛊.webp': assetUrl('cards/血气蛊.webp'),
+  '血战蛊.webp': assetUrl('cards/血战蛊.webp'),
+  '血手印蛊.webp': assetUrl('cards/血手印蛊.webp'),
+  '血影蛊.webp': assetUrl('cards/血影蛊.webp'),
+  '血颅蛊.webp': assetUrl('cards/血颅蛊.webp'),
+  '经血蛊.webp': assetUrl('cards/经血蛊.webp'),
+  '血神子.webp': assetUrl('cards/血神子.webp'),
+  '血滴子.webp': assetUrl('cards/血滴子.webp'),
+  '噬血蛊.webp': assetUrl('cards/噬血蛊.webp'),
+  '浴血蛊.webp': assetUrl('cards/浴血蛊.webp'),
+  '血沸蛊.webp': assetUrl('cards/血沸蛊.webp'),
+  '血怒蛊.webp': assetUrl('cards/血怒蛊.webp'),
+  '血幕天华蛊.webp': assetUrl('cards/血幕天华蛊.webp'),
+  '血汗蛊.webp': assetUrl('cards/血汗蛊.webp'),
+  '血河蛊.webp': assetUrl('cards/血河蛊.webp'),
+  '血誓蛊.webp': assetUrl('cards/血誓蛊.webp'),
 };
 
 const RARITY_COLOR: Record<string, string> = {
@@ -132,11 +133,13 @@ export default function CardView({
   onClick,
   disabled,
   selected,
+  battleZone = false,
 }: {
   card: Card;
   onClick?: () => void;
   disabled?: boolean;
   selected?: boolean;
+  battleZone?: boolean;
 }) {
   const color = RARITY_COLOR[card.rarity] || '#ccc';
   const immortal = card.isImmortal;
@@ -148,6 +151,9 @@ export default function CardView({
   // 计算绝境阈值的具体血量值（随最大生命变化）
   const player = useGame((s) => s.player);
   const combat = useGame((s) => s.combat);
+  // 转数压制：仅战斗中的手牌/抽蛊堆/弃蛊堆/消耗堆高亮（与 combat.ts 的 rankSurcharge 共用同一公式）。
+  // 其余场景（图鉴/商店/奖励/休整等）卡面基础真元显示，不突出附加费。
+  const rankPenalty = battleZone ? rankSurcharge(card.rank, player.level) : 0;
   let descText = card.desc;
   if (card.playCondition) {
     // 绝境阈值：随最大生命变化
@@ -197,7 +203,7 @@ export default function CardView({
       {/* 宣纸纹理与水墨晕染层 */}
       <div className="ink-wash" aria-hidden />
       <div className="card-top">
-        <span className="card-cost">真元 {card.cost}</span>
+        <span className={`card-cost${rankPenalty > 0 ? ' card-cost-penalty' : ''}`} title={rankPenalty > 0 ? `转数压制：主角转数低于蛊虫 ${card.rank} 转，催动额外 +${rankPenalty} 真元` : undefined}>真元 {card.cost}</span>
         <span className="card-type-tag">{typeLabel}</span>
         {immortal
           ? <span className="card-immortal-tag">仙蛊·{card.rank}转</span>
