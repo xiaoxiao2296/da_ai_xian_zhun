@@ -30,11 +30,11 @@ function assert(cond: boolean, msg: string) {
   else { fail++; console.log('  ❌', msg); }
 }
 
-// Test 1: 初始抽 5 张，真元充足
+// Test 1: 初始抽 4 张，真元充足
 {
   const p = makePlayer();
   const s = startCombat(p, 'gu_chong');
-  assert(s.hand.length === 5, `初始手牌为5张 (实际 ${s.hand.length})`);
+  assert(s.hand.length === 4, `初始手牌为4张 (实际 ${s.hand.length})`);
   assert(s.player.energy === 3, `初始真元为3 (实际 ${s.player.energy})`);
   assert(!s.over, '战斗未结束');
 }
@@ -74,7 +74,7 @@ function assert(cond: boolean, msg: string) {
   endTurn(s);
   assert(s.turn === 1, `回合推进到1 (实际 ${s.turn})`);
   assert(s.player.hp === hpBefore, '满护盾时不受伤');
-  assert(s.hand.length === 5, '新回合重新抽5张');
+  assert(s.hand.length === 4, '新回合重新抽4张');
 }
 
 // Test 5: 敌人死亡判定
@@ -205,6 +205,14 @@ function assert(cond: boolean, msg: string) {
     assert(hpBefore - s.enemy.hp === 10, `逆流河逆反 1.0×意图伤=10(无视真气) (实际 ${hpBefore - s.enemy.hp})`);
     assert(s.skipEnemyNext === true, '逆流河封印敌人下次行动');
     assert((s.enemy.debuffs?.vulnerable ?? 0) === 1, '逆流河令敌人易伤1');
+  }
+
+  // 逆流河：敌人意图为下毒（非攻击）→ 仍应封印其下次行动（此前因无伤害提前 break 而失效）
+  {
+    const s = setup('ni_liu_he', { type: 'poison', value: 5, desc: 'x' });
+    if (s.enemy.debuffs == null) s.enemy.debuffs = {};
+    useKillerMove(s, 'ni_liu_he');
+    assert(s.skipEnemyNext === true, '逆流河对下毒等非攻击意图仍能封印');
   }
 
   // 招灾：非攻击意图 → 固定12灾劫 + 自身+1真气

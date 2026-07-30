@@ -3,8 +3,8 @@ ren_zu_zhuan_1,人祖转_卷1,通用,,handEmpty,legendary,,1,,,,,,,,,,,出牌阶
 tai_xu,太虚佩,通用,,combatStart,epic,1,1,,,,,,,,,,,每场战斗首回合真元 +1，首回合多抽 1 张。
 qiang_gu,强骨玉,通用,,passive,rare,,,10,,,,,,,,,,生命上限 +10。
 xue_yu,血玉,通用,,passive,rare,,,,,5,,,,,,,,每场战斗胜利后回复 5 点生命。
-shi_qi,食气丹,通用,,passive,legendary,1,,,,,,,,,,,,每回合真元 +1（常驻）。
-ling_po,灵珀,通用,,passive,legendary,1,,,,,,,,,,,,真元 +1（常驻）。
+shi_qi,食气丹,通用,,passive,legendary,1,,,,,,,,,,,,真元上限 +1。
+tian_yuan_bao_lian,天元宝莲,通用,,passive,legendary,1,,,,,,,,,,,,真元上限 +1。
 ren_zu_zhuan_2,人祖转-卷2,通用,,combatStart,rare,1,,,,,,,,,,,,每场战斗首回合，真元 +1。
 ren_zu_zhuan_3,人祖转-卷3,通用,,turnStart,rare,,1,,,,,,,,,,,每回合开始时，多抽 1 张牌。
 guang_yin,光阴镜,通用,,combatStart,rare,,1,,,,,,,,,,,每场战斗首回合，多抽 1 张牌。

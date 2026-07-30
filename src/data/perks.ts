@@ -9,6 +9,7 @@ export const GENERIC_PERKS: Perk[] = [
   { id: 'perk_draw', name: '灵思突破', desc: '每回合额外抽 1 张蛊虫。', effect: { kind: 'draw', value: 1 } },
   { id: 'perk_heal', name: '生机突破', desc: '战斗后恢复2生命。', effect: { kind: 'healOnWin', value: 2 } },
   { id: 'perk_energy', name: '真元突破', desc: '真元上限 +1。', effect: { kind: 'energy', value: 1 } },
+  { id: 'perk_essence', name: '仙元突破', desc: '仙元上限 +1。', effect: { kind: 'essence', value: 1 } },
 ];
 
 // ===== 流派杀招（按主角主流流派动态给出，确保与牌组相关）=====
@@ -36,6 +37,8 @@ export function applyPerk(player: Player, perk: Perk): Player {
     next.hp = Math.min(next.maxHp, player.hp + e.value);
   } else if (e.kind === 'energy') {
     next.baseEnergy = player.baseEnergy + e.value;
+  } else if (e.kind === 'essence') {
+    next.essenceCap = (player.essenceCap || 0) + e.value;
   }
   return next;
 }

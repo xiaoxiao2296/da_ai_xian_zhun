@@ -372,6 +372,7 @@ export default function ConfigScene({ onClose }: Props) {
     { value: 'perk_block', label: '护身杀招 (perk_block)' },
     { value: 'perk_draw', label: '灵思突破 (perk_draw)' },
     { value: 'perk_heal', label: '生机突破 (perk_heal)' },
+    { value: 'perk_essence', label: '仙元突破 (perk_essence)' },
     { value: 'km_lidao', label: '力道·突破 (km_lidao)' },
     { value: 'km_zhidao', label: '智道·突破 (km_zhidao)' },
     { value: 'km_liandao', label: '炼道·突破 (km_liandao)' },

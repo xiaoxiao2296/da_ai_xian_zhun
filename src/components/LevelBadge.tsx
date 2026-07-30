@@ -7,7 +7,7 @@ function historyDisplay(entry: LevelUpHistoryEntry) {
   if (entry.option.kind === 'perk') {
     return { name: entry.option.perk.name, desc: entry.option.perk.desc, kindCls: 'history-perk', kindLabel: '突破' };
   }
-  return { name: entry.option.move.name, desc: entry.option.move.desc, kindCls: 'history-killer', kindLabel: '杀招' };
+  return { name: entry.option.move.name, desc: `${entry.option.move.desc}（仙元 ${entry.option.move.cost}）`, kindCls: 'history-killer', kindLabel: '杀招' };
 }
 
 export default function LevelBadge() {

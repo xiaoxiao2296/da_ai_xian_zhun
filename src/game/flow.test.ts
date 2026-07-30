@@ -55,6 +55,8 @@ while (guard < 100) {
     s.selectNode(current);
   } else if (scene === 'event') {
     get().resolveEvent(0);
+    // 奇遇奖励需经确认窗口收下（false=收下）后才结算经验并推进
+    if (get().eventReward) get().dismissEventReward(false);
     current = get().map!.rows.flat().find((n) => current!.next.includes(n.id)) || null;
     if (!current) break;
     s.selectNode(current);

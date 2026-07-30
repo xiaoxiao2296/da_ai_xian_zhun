@@ -67,9 +67,9 @@ export function rollDamage(base: number): number {
   return Math.max(1, Math.round(base));
 }
 
-// 仙元上限：蛊仙级专属资源，起始为 0；6 转前恒为 0，6 转起每升 1 转 +1（6转=1，上限 10转=5）
-export function immortalEssenceCap(level: number): number {
-  return level >= 6 ? level - 5 : 0;
+// 仙元上限：蛊仙级专属资源，固定基础上限 3；不再随转数提升，仅「仙元突破」突破可额外 +value（见 player.essenceCap）
+export function immortalEssenceCap(_level: number): number {
+  return 3;
 }
 
 // ===== 平衡：难度随章节缩放（借鉴杀戮尖塔层数递增）=====
@@ -261,8 +261,8 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
     rng,
   );
 
-  // 仙元（蛊仙级专属资源）：每场战斗开始时恢复至上限（与真元同逻辑，每场重置为满）。
-  const maxImmortalEssence = immortalEssenceCap(player.level);
+  // 仙元（蛊仙级专属资源）：不随每场战斗重置，跨战斗携带；每完成一个地图节点由 advanceAfterNode 恢复 +1（不超过上限），与真元独立。
+  const maxImmortalEssence = immortalEssenceCap(player.level) + (player.essenceCap || 0);
   // 仙道杀招每场剩余充能：基础充能 +（转数 ≥6 时的额外充能）
   const kmCharges: Record<string, number> = {};
   for (const id of player.killerMoves ?? []) {
@@ -271,7 +271,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
   }
 
   const state: CombatState = {
-    player: { ...player, block: 0, attackBuff: 0, power: 0, guard: 0, relics: [...player.relics, ...perkRelics(player)], immortalEssence: maxImmortalEssence },
+    player: { ...player, block: 0, attackBuff: 0, power: 0, guard: 0, relics: [...player.relics, ...perkRelics(player)], immortalEssence: Math.min(player.immortalEssence, maxImmortalEssence) },
     enemy,
     drawPile,
     hand: [],
@@ -716,26 +716,36 @@ function scaleEffect(base: KillerEffect, up: KillerUpgrade | undefined, level: n
  */
 export function describeKillerMove(move: KillerMove, level: number): string {
   const e = scaleEffect(move.effect, move.upgrade ?? {}, level);
+  let text = '';
   switch (e.kind) {
     case 'replaySchool':
-      return `奴力合流：重演本回合打出的全部【力道】蛊虫效果一次；额外造成 重演次数×${e.bonusPerReplay} 点伤害并获等量护盾。若本回合未出力道蛊，则力道虚影冲锋（伤害 ${e.fallbackDamage} + 力量×2，获等量护盾）。`;
+      text = `奴力合流：重演本回合打出的全部【力道】蛊虫效果一次；额外造成 重演次数×${e.bonusPerReplay} 点伤害并获等量护盾。若本回合未出力道蛊，则力道虚影冲锋（伤害 ${e.fallbackDamage} + 力量×2，获等量护盾）。`;
+      break;
     case 'reflectIntent':
       if (move.id === 'zhao_zai') {
-        return `运道绝技：将敌人攻势逆反为灾劫（无视真气）。若其意图为攻击，造成 ${e.mult}× 意图伤害；否则造成 ${e.fixedIfNonAttack} 点固定灾劫。自身获得 ${e.selfBlock ?? 0} 点真气。`;
+        text = `运道绝技：将敌人攻势逆反为灾劫（无视真气）。若其意图为攻击，造成 ${e.mult}× 意图伤害；否则造成 ${e.fixedIfNonAttack} 点固定灾劫。自身获得 ${e.selfBlock ?? 0} 点真气。`;
+      } else {
+        text = `封印敌人下一次行动，并将其攻势逆反为伤害（无视真气），造成 ${e.mult}× 当前意图伤害并令其易伤 ${e.vuln ?? 0}。`;
       }
-      return `封印敌人下一次行动，并将其攻势逆反为伤害（无视真气），造成 ${e.mult}× 当前意图伤害并令其易伤 ${e.vuln ?? 0}。`;
+      break;
     case 'multiAttack':
-      return `木道绝技：${e.hits} 段落英攻击，每段 ${e.value} 点伤害；削去敌人 ${e.powerDrain ?? 0} 点攻击增益并施加流血 ${e.bleed ?? 0}。`;
+      text = `木道绝技：${e.hits} 段落英攻击，每段 ${e.value} 点伤害；削去敌人 ${e.powerDrain ?? 0} 点攻击增益并施加流血 ${e.bleed ?? 0}。`;
+      break;
     case 'bigStrike':
       if (move.id === 'wu_shuang') {
-        return `星道绝技：青月斩造成 ${e.value} 点伤害，其中 ${Math.round((e.pierceShield ?? 0) * 100)}% 穿透真气；破甲（清空敌人真气）并令其易伤 ${e.vuln ?? 0}。`;
+        text = `星道绝技：青月斩造成 ${e.value} 点伤害，其中 ${Math.round((e.pierceShield ?? 0) * 100)}% 穿透真气；破甲（清空敌人真气）并令其易伤 ${e.vuln ?? 0}。`;
+      } else {
+        text = `星道绝技：直线星光巨柱，对敌人造成 ${e.value} 点伤害，并使其眩晕（跳过下一次行动）。`;
       }
-      return `星道绝技：直线星光巨柱，对敌人造成 ${e.value} 点伤害，并使其眩晕（跳过下一次行动）。`;
+      break;
     case 'summon':
-      return `凶雷分身：召雷造成 ${e.value} 点伤害，随后自爆追加 ${e.bonus} 点伤害；立即获得 ${e.block} 点真气护盾。`;
+      text = `凶雷分身：召雷造成 ${e.value} 点伤害，随后自爆追加 ${e.bonus} 点伤害；立即获得 ${e.block} 点真气护盾。`;
+      break;
     case 'amnesia':
-      return `态度·智道：令敌人「忘记」——削减其 ${e.shieldDrain ?? 0} 点真气，并使其下一次行动伤害 -${Math.round((1 - (e.nextIntentMult ?? 1)) * 100)}%。`;
+      text = `态度·智道：令敌人「忘记」——削减其 ${e.shieldDrain ?? 0} 点真气，并使其下一次行动伤害 -${Math.round((1 - (e.nextIntentMult ?? 1)) * 100)}%。`;
+      break;
   }
+  return `${text}（仙元 ${move.cost}）`;
 }
 
 function resolveKillerMove(state: CombatState, move: KillerMove): void {
@@ -770,11 +780,13 @@ function resolveKillerMove(state: CombatState, move: KillerMove): void {
       const intent = currentIntent(en);
       const atkDmg = (intent.type === 'attack' || intent.type === 'charge') ? (intent.value || 0) : 0;
       const dmg = atkDmg > 0 ? Math.round(atkDmg * eff.mult) : (eff.fixedIfNonAttack || 0);
-      if (dmg <= 0) break;
-      dealTrue(state, dmg);
-      state.log.push(`逆反/灾劫造成 ${dmg} 点伤（无视真气）`);
+      if (dmg > 0) {
+        dealTrue(state, dmg);
+        state.log.push(`逆反/灾劫造成 ${dmg} 点伤（无视真气）`);
+      }
       if (eff.vuln) { en.debuffs = en.debuffs || {}; en.debuffs.vulnerable = (en.debuffs.vulnerable || 0) + eff.vuln; }
       if (eff.selfBlock) gainBlock(state, eff.selfBlock);
+      // 封印不受伤害是否为 0 影响：敌人意图为下毒/防御等非攻击行动时，杀招仍能封印其下次行动
       if (eff.seal) state.skipEnemyNext = true;
       break;
     }

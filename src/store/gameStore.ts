@@ -44,6 +44,7 @@ interface GameStore {
   isFinalWin: boolean;     // 是否达成最终通关（击败最后一层大 boss）
   hiddenAvailable: boolean;// 是否可挑战隐藏秘境（第 3 层通关后随机触发）
   log: string;
+  eventReward: { card?: Card; relic?: Relic; msg: string } | null; // 奇遇获得的蛊虫/至宝（确认窗口展示，未正式入组）
   configReturn: Scene;     // 从「设置 → 配置工具」进入配置界面前的场景，关闭配置后据此返回
   cardShake: boolean;      // 选中卡牌是否播放抖动动态（设置可关）
   setCardShake: (v: boolean) => void;
@@ -75,6 +76,7 @@ interface GameStore {
   restartBattle: () => void; // 本场重开：重新进入当前战斗
   restartGame: () => void;   // 本局重开：放弃当前进度，回到标题
   openConfig: () => void;  // 从「设置 → 配置工具」进入配置界面（记录返回场景）
+  dismissEventReward: (skip: boolean) => void; // 奇遇奖励确认：收下(false)或跳过(true)奖励后结算经验并推进
   committedBattleNode: string | null; // 已选择但未完成的节点 ID（战斗/商店/休整/奇遇通用；存档恢复后，地图据此隐藏兄弟节点并允许重入）
   preCombatHp: number | null;        // 进战前玩家血量快照（「本场重开」时恢复，避免血量被战斗扣减后无法回到进战前状态）
   hasSave: boolean;         // 是否存在可读取的存档（标题界面据此显示读档按钮）
@@ -216,6 +218,7 @@ function makeInitialPlayer(): Player {
     perks: [],
     killerMoves: [],
     immortalEssence: 0,
+    essenceCap: 0,
     lastBattleSeed: undefined,
     levelUpHistory: [],
   };
@@ -273,6 +276,7 @@ export const useGame = create<GameStore>((set, get) => ({
   isFinalWin: false,
   hiddenAvailable: false,
   log: '',
+  eventReward: null,
   configReturn: 'title',
   cardShake: true,
   setCardShake: (v: boolean) => set({ cardShake: v }),
@@ -350,8 +354,8 @@ export const useGame = create<GameStore>((set, get) => ({
           seed = (seed + 1) >>> 0;
         }
         const combat = startCombat(player, enemyId, chapter, seed);
-        // 记录进战前血量快照，供「本场重开」恢复；仙元每场重置为满
-        set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed, immortalEssence: immortalEssenceCap(player.level) }, preCombatHp: player.hp, hasSave: true });
+        // 记录进战前血量快照，供「本场重开」恢复；仙元跨战斗携带（不重置为满，由 advanceAfterNode 每节点 +1 恢复）
+        set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed, immortalEssence: Math.min(player.immortalEssence, immortalEssenceCap(player.level) + (player.essenceCap || 0)) }, preCombatHp: player.hp, hasSave: true });
         break;
       }
       case 'event': {
@@ -382,7 +386,7 @@ export const useGame = create<GameStore>((set, get) => ({
       // 同步玩家血量到全局；空放（哑火）时弹「催动失败」瞬时提示
       set({
         combat: { ...combat },
-        player: { ...get().player, hp: combat.player.hp, block: combat.player.block },
+        player: { ...get().player, hp: combat.player.hp, block: combat.player.block, maxHp: combat.player.maxHp },
         toast: combat.lastDud ? '催动失败' : get().toast,
       });
       if (combat.over) finishCombat(set, get);
@@ -402,7 +406,7 @@ export const useGame = create<GameStore>((set, get) => ({
       if (enemyAttacks) playSfx('gong_ji.mp3');
       else if (enemyDefends) playSfx('fang_yu.mp3');
     }
-    set({ combat: { ...combat }, player: { ...get().player, hp: combat.player.hp, block: combat.player.block } });
+    set({ combat: { ...combat }, player: { ...get().player, hp: combat.player.hp, block: combat.player.block, maxHp: combat.player.maxHp } });
     if (combat.over) finishCombat(set, get);
   },
 
@@ -444,7 +448,7 @@ export const useGame = create<GameStore>((set, get) => ({
       if (!ok) return;
       set({
         combat: { ...combat },
-        player: { ...get().player, hp: combat.player.hp, block: combat.player.block, immortalEssence: combat.player.immortalEssence },
+        player: { ...get().player, hp: combat.player.hp, block: combat.player.block, maxHp: combat.player.maxHp, immortalEssence: combat.player.immortalEssence },
       });
       if (combat.over) finishCombat(set, get);
     },
@@ -502,20 +506,21 @@ export const useGame = create<GameStore>((set, get) => ({
     let newPlayer = { ...player };
     let addCard: Card | null = null;
     let newRelic: Relic | null = null;
-    let msg = res.text;
+    const msg = res.text;
 
+    // 非奖励类效果（元石/生命）立即生效
     if (res.yuanStone) newPlayer.yuanStone += res.yuanStone;
     if (res.hp) newPlayer.hp = Math.max(0, Math.min(newPlayer.maxHp, newPlayer.hp + res.hp));
     if (res.maxHp) {
       newPlayer.maxHp += res.maxHp;
       newPlayer.hp += res.maxHp;
     }
+    // 蛊虫/至宝先不直接入组，交由确认窗口展示（玩家可「跳过奖励」放弃）
     if (res.addCard) {
       const defId = res.addCard === 'random'
         ? getRewardPool()[Math.floor(Math.random() * getRewardPool().length)]
         : res.addCard;
       addCard = instantiateCard(defId);
-      newPlayer.deck = [...newPlayer.deck, addCard];
     }
     if (res.randomRelic || res.addRelic) {
       // 事件随机至宝：偏向玩家牌组中的流派
@@ -526,23 +531,55 @@ export const useGame = create<GameStore>((set, get) => ({
       const pick = res.addRelic
         ? RELIC_DEFS[res.addRelic]
         : effectivePool[Math.floor(Math.random() * effectivePool.length)];
-      if (pick) {
-        newRelic = pick;
-        newPlayer.relics = [...newPlayer.relics, pick];
+      if (pick) newRelic = pick;
+    }
+    if (addCard || newRelic) {
+      // 有待领取的奖励 → 弹出确认窗口，展示具体获得的蛊虫/至宝
+      set({
+        player: newPlayer,
+        eventReward: { card: addCard ?? undefined, relic: newRelic ?? undefined, msg },
+        log: msg,
+      });
+    } else {
+      // 无蛊虫/至宝奖励 → 直接结算经验并推进
+      set({ player: newPlayer, log: msg });
+      finalizeEvent(set, get);
+    }
+  },
+
+  dismissEventReward: (skip) => {
+    const { eventReward, player, relicsTaken, immortalTaken } = get();
+    // 无奖励时（理论上不会发生，保险）直接结算
+    if (!eventReward) { finalizeEvent(set, get); return; }
+    let updated = player;
+    let newRelicsTaken = relicsTaken;
+    let newImmortalTaken = immortalTaken;
+    if (!skip) {
+      // 收下：正式将蛊虫/至宝纳入牌组/至宝（更新唯一性约束）
+      if (eventReward.card) {
+        updated = { ...updated, deck: [...updated.deck, eventReward.card] };
+        if (eventReward.card.isImmortal && eventReward.card.defId) {
+          newImmortalTaken = [...newImmortalTaken, eventReward.card.defId];
+        }
+      }
+      if (eventReward.relic) {
+        updated = {
+          ...updated,
+          relics: [...updated.relics, eventReward.relic],
+          maxHp: updated.maxHp + (eventReward.relic.hpBonus || 0),
+          hp: updated.hp + (eventReward.relic.hpBonus || 0),
+        };
+        newRelicsTaken = [...newRelicsTaken, eventReward.relic.id];
       }
     }
     set({
-      player: newPlayer,
-      relicsTaken: newRelic ? [...get().relicsTaken, newRelic.id] : get().relicsTaken,
-      log: msg,
+      player: updated,
+      eventReward: null,
+      relicsTaken: newRelicsTaken,
+      immortalTaken: newImmortalTaken,
     });
-    // 奇遇也提供突破经验（可能触发转数晋升）
-    const eventLeveled = applyExp(set, get, EXP_REWARD.event, 'map', true);
-    if (eventLeveled) {
-      set({ scene: 'levelup' });
-    } else {
-      advanceAfterNode(set, get, get().currentNode);
-    }
+    // 收下/跳过奖励后统一结算突破经验并推进节点
+    finalizeEvent(set, get);
   },
 
   buyCard: (card) => {
@@ -723,11 +760,15 @@ function finishCombat(
   const isElite = currentNode?.type === 'elite';
   // 至宝 + 突破：战斗胜利回血
   const relicHeal = player.relics.reduce((s, r) => s + (r.healOnWin || 0), 0) + perkHealOnWin(player);
-  // 通关章节 BOSS → 回满血（视作章节奖励/休整）；普通/精英仅按至宝/突破回血
-  const heal = isBoss ? player.maxHp - player.hp : relicHeal;
-  // 击杀生命上限增益（血颅蛊等 onKillGainMaxHp）
-  const maxHpGain = combat.pendingMaxHpGain || 0;
-  const healedPlayer = { ...player, maxHp: player.maxHp + maxHpGain, hp: Math.min(player.maxHp + maxHpGain, player.hp + heal + maxHpGain) };
+  // 战斗内永久生命上限变动（血河蛊 gainMaxHp / 血誓蛊 loseMaxHp 等即时生效，已写入 combat.player.maxHp）
+  const battleMaxHpDelta = combat.player.maxHp - player.maxHp;
+  // 击杀生命上限增益（血颅蛊等 onKillGainMaxHp，暂存于 pendingMaxHpGain，尚未并入 combat.player.maxHp）
+  const killMaxHpGain = combat.pendingMaxHpGain || 0;
+  const totalMaxHpGain = battleMaxHpDelta + killMaxHpGain;
+  const finalMaxHp = player.maxHp + totalMaxHpGain;
+  // 通关章节 BOSS → 回满血（视作章节奖励/休整，按最终上限计算）；普通/精英仅按至宝/突破回血
+  const heal = isBoss ? finalMaxHp - player.hp : relicHeal;
+  const healedPlayer = { ...player, maxHp: finalMaxHp, hp: Math.min(finalMaxHp, player.hp + heal + totalMaxHpGain) };
   set({ player: healedPlayer });
   // 突破经验：击败敌人获得经验，可能触发转数晋升（2 选 1 突破）
   const expGain = isBoss ? EXP_REWARD.boss : isElite ? EXP_REWARD.elite : EXP_REWARD.battle;
@@ -827,8 +868,8 @@ function advanceAfterNode(
   node: MapNode | null
 ) {
   const { currentNode, player } = get();
-  // 仙元：每场战斗开始时已恢复至上限（见 startCombat），此处直接以满值进入下一节点，保持地图状态一致（6 转前为 0，6 转起每转 +1）
-  const recoveredEssence = immortalEssenceCap(player.level);
+  // 仙元：跨战斗携带，不在此重置；每完成一个节点恢复 +1（不超过上限 = 基础上限 3 + 「仙元突破」加成），与真元独立
+  const recoveredEssence = Math.min((player.immortalEssence || 0) + 1, immortalEssenceCap(player.level) + (player.essenceCap || 0));
   if (player.hp <= 0) {
     set({ scene: 'result', resultWin: false, player: { ...player, immortalEssence: recoveredEssence } });
     playSfx('end.mp3'); // 游戏失败音效
@@ -858,6 +899,19 @@ function advanceAfterNode(
   // 清除「已选未完成节点」标记并清除战斗/奖励临时态，回到地图继续向上爬
   set({ scene: 'map', combat: null, rewardCards: [], rewardRelic: null, hasSave: true, committedBattleNode: null, player: { ...player, immortalEssence: recoveredEssence } });
   saveGameState(get());
+}
+
+// 奇遇结算：发放突破经验并推进节点（收下/跳过奖励后统一调用）
+function finalizeEvent(
+  set: (partial: Partial<GameStore>) => void,
+  get: () => GameStore
+) {
+  const eventLeveled = applyExp(set, get, EXP_REWARD.event, 'map', true);
+  if (eventLeveled) {
+    set({ scene: 'levelup' });
+  } else {
+    advanceAfterNode(set, get, get().currentNode);
+  }
 }
 
 // 导出供 UI 使用价格等信息

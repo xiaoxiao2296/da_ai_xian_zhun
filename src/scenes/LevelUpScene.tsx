@@ -13,6 +13,7 @@ function perkKind(p: Perk): string {
     case 'block': return '护身';
     case 'draw': return '灵思';
     case 'healOnWin': return '生机';
+    case 'essence': return '仙元';
     case 'killmove': return `杀招·${p.effect.school}`;
   }
 }
@@ -66,7 +67,7 @@ export default function LevelUpScene() {
               <span className="perk-kind">仙道杀招</span>
               <span className="perk-name">{move.name}</span>
               <span className="perk-desc">{describeKillerMove(move, player.level)}</span>
-              <span className="perk-cost">仙元 {move.cost} ｜ 每场充能 {move.charges}{move.chg6 ? '(转数≥6 +1)' : ''}</span>
+              <span className="perk-cost">每场充能 {move.charges}{move.chg6 ? '(转数≥6 +1)' : ''}</span>
             </button>
           );
         })}

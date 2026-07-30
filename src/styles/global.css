@@ -308,6 +308,8 @@ body {
 .desc-hp     { color: #ff4757; font-weight: 900; }
 .desc-maxhp  { color: #37c98a; font-weight: 900; } /* 生命上限：薄荷绿，代表永久生命变动 */
 .desc-guard  { color: #3fa9d6; font-weight: 900; } /* 护体：青蓝，持久护甲 */
+.desc-selfdmg { color: #ff8a8a; font-weight: 900; } /* 自伤：自身失血，血红文字 */
+.desc-bleed   { color: #ff6b6b; font-weight: 900; } /* 流血：血色文字 */
 
 /* ===== Map ===== */
 /* 地图/奖励/商铺等场景头部：左=标题/玩家状态，右=操作（信息 + 查看蛊虫 + 设置按钮靠右对齐） */
@@ -946,6 +948,29 @@ body {
 .collection-body::-webkit-scrollbar { width: 0; display: none; }
 .collection-cards { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
 .collection-relics { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+/* ===== 奇遇奖励确认窗口 ===== */
+.reward-overlay {
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7);
+  display: flex; align-items: center; justify-content: center; z-index: 200;
+}
+.reward-modal {
+  background: var(--panel); border: 2px solid var(--gold); border-radius: 14px;
+  width: 92%; max-width: 460px; padding: 22px 22px 18px;
+  box-shadow: 0 0 30px rgba(212, 175, 55, 0.4); text-align: center;
+}
+.reward-modal-title { color: var(--gold); font-size: 18px; font-weight: bold; letter-spacing: 3px; margin: 0 0 6px; }
+.reward-modal-msg { color: var(--jade); font-size: 14px; margin: 0 0 16px; line-height: 1.5; }
+.reward-modal-items { display: flex; gap: 16px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin-bottom: 18px; }
+.reward-modal-actions { display: flex; gap: 14px; justify-content: center; }
+.btn-accept, .btn-skip {
+  padding: 9px 26px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: bold;
+  border: 1px solid transparent; transition: all .15s;
+}
+.btn-accept { background: var(--gold); color: #1a1426; border-color: var(--gold); }
+.btn-accept:hover { filter: brightness(1.12); }
+.btn-skip { background: var(--panel2); color: var(--muted); border-color: #555; }
+.btn-skip:hover { color: var(--blood); border-color: var(--blood); background: rgba(200, 60, 60, 0.15); box-shadow: 0 0 10px rgba(200, 60, 60, 0.4); }
 
 /* ===== 设置按钮 =====
    不再作为全局固定按钮；改为渲染在各场景头部 .player-mini 内，

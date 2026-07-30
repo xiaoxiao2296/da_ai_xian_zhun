@@ -24,7 +24,7 @@ const STATUS_TIPS: Record<string, string> = {
   power: '力量：攻击类效果额外 +N 点伤害，持续整场战斗，不会随回合递减。',
   damage: '伤害：本回合攻击类效果造成的伤害 +N（可叠加），回合结束清零。',
   guard: '护体：获取真气效果额外+N 点真气，回合结束不清零。',
-  immortalEssence: '仙元：用于施展仙道杀招，6 转前为 0，6 转起随转数逐层累积。',
+  immortalEssence: '仙元：用于施展仙道杀招，固定上限 3，仅「仙元突破」可额外提升。',
 };
 
 type Modal =
@@ -245,7 +245,7 @@ export default function BattleScene() {
             )}
               {combat.player.guard !== 0 && (
                 <span className="status-tip">
-                  <span className="buff buff-guard">护体 {(combat.player.guard ?? 0) > 0 ? '+' : ''}{combat.player.guard}</span>
+                  <span className="buff buff-guard">护体 {combat.player.guard}</span>
                   <span className="tip-pop">{STATUS_TIPS.guard}</span>
                 </span>
               )}

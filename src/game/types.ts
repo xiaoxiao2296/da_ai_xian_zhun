@@ -228,6 +228,7 @@ export type PerkEffect =
   | { kind: 'block'; value: number }        // 每回合开始 真气+value
   | { kind: 'draw'; value: number }         // 每回合额外抽 value 张蛊虫
   | { kind: 'healOnWin'; value: number }    // 每场战斗胜利回复 value 生命
+  | { kind: 'essence'; value: number }      // 仙元上限 +value（突破加成，独立于转数缩放）
   | { kind: 'killmove'; school: School; mode: 'damage' | 'heal' | 'draw' | 'block'; value: number };
 
 export interface Perk {
@@ -289,6 +290,7 @@ export interface Player {
   perks: string[];   // 已获突破 perk id 列表
   killerMoves?: string[];          // 已获仙道杀招 id 列表
   immortalEssence: number;         // 仙元（蛊仙级专属资源，与真元独立）
+  essenceCap?: number;              // 突破「仙元上限+1」累计加成（独立于转数缩放）
   levelUpHistory: LevelUpHistoryEntry[]; // 每次转数晋升记录（用于战斗界面查看转数提升详情）
 }
 

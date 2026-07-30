@@ -71,8 +71,8 @@ const CARD_TYPE_LABEL: Record<string, string> = {
 // 将描述中的关键词替换为带颜色的 span
 function highlightDesc(desc: string): React.ReactNode {
   const parts: React.ReactNode[] = [];
-  // 匹配顺序：本回合伤害+N > 回 X 血 > 真气/护盾/中毒/虚弱/易伤 + 数字 > 真元 > 数字+伤 > 生命阈值 > 扣血/掉血(可带数字) > 抽/摸 X 张牌
-  const regex = /(本回合伤害) ?([+] ?\d+)|(回) ?(\d+) ?(血)|(\d+) ?(真气|护盾)|(真气|护盾|中毒|虚弱|易伤) ?(\d+)|(真元) ?([+-] ?\d+)|([+]?\d+) ?(点伤|点|伤)|(生命) ?< ?(\d+)%|(扣血|掉血) ?(\d+)?|(抽|摸) ?(\d+) ?(张)?(牌)?|(生命上限) ?([+-] ?\d+)|(力量) ?([+] ?\d+)|(护体 ?\+ ?\d+)|(\+ ?\d+ ?护体)/g;
+  // 匹配顺序：本回合伤害+N > 回 X 血 > 真气/护盾/中毒/虚弱/易伤 + 数字 > 真元 > 数字+伤 > 生命阈值 > 扣血/掉血(可带数字) > 抽/摸 X 张牌 > 生命上限/力量/护体 > 自伤 N > 流血 N / N 流血
+  const regex = /(本回合伤害) ?([+] ?\d+)|(回) ?(\d+) ?(血)|(\d+) ?(真气|护盾)|(真气|护盾|中毒|虚弱|易伤) ?(\d+)|(真元) ?([+-] ?\d+)|([+]?\d+) ?(点伤|点|伤)|(生命) ?< ?(\d+)%|(扣血|掉血) ?(\d+)?|(抽|摸) ?(\d+) ?(张)?(牌)?|(生命上限) ?([+-] ?\d+)|(力量) ?([+] ?\d+)|(护体 ?\+ ?\d+)|(\+ ?\d+ ?护体)|(自伤) ?(\d+)|(流血) ?(\d+)|(\d+) ?(流血)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   while ((match = regex.exec(desc)) !== null) {
@@ -121,6 +121,12 @@ function highlightDesc(desc: string): React.ReactNode {
     } else if (match[26] || match[27]) {
       // "护体+2" / "+1 护体" → 青蓝突出持久护甲
       parts.push(<span key={match.index} className="desc-guard">{match[26] || match[27]}</span>);
+    } else if (match[28]) {
+      // "自伤 2" → 自身失血用 desc-selfdmg（血红药丸）突出
+      parts.push(<span key={match.index} className="desc-selfdmg">{match[0]}</span>);
+    } else if (match[30] || match[32]) {
+      // "流血 3" / "2 流血"（含"敌人流血 3""施加 2 流血"）→ 血色药丸突出
+      parts.push(<span key={match.index} className="desc-bleed">{match[0]}</span>);
     }
     last = match.index + match[0].length;
   }

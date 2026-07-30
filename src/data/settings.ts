@@ -20,16 +20,16 @@ export interface GameSettings {
 // 每一转突破奖励池（键为转数 1-10 字符串，值为可选项ID列表）
 // 1-3/5转：5个通用突破；4转：6个流派杀招突破；6-10转：8个仙道杀招
 const DEFAULT_BREAKTHROUGH: Record<string, string[]> = {
-  '1': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy'],
-  '2': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy'],
-  '3': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy'],
-  '4': ['km_lidao', 'km_zhidao', 'km_liandao', 'km_xuedao', 'km_shidao', 'km_bianhuadao'],
-  '5': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy'],
-  '6': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang'],
-  '7': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang'],
-  '8': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang'],
-  '9': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang'],
-  '10': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang'],
+  '1': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy', 'perk_essence'],
+  '2': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy', 'perk_essence'],
+  '3': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy', 'perk_essence'],
+  '4': ['km_lidao', 'km_zhidao', 'km_liandao', 'km_xuedao', 'km_shidao', 'km_bianhuadao', 'perk_essence'],
+  '5': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy', 'perk_essence'],
+  '6': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang', 'perk_essence'],
+  '7': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang', 'perk_essence'],
+  '8': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang', 'perk_essence'],
+  '9': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang', 'perk_essence'],
+  '10': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang', 'perk_essence'],
 };
 
 // 默认与现有游戏一致：4 打击 + 4 防御 + 1 过牌 + 仙蛊【春秋蝉】
