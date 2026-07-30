@@ -6,7 +6,7 @@ import type { EnemyDef } from '../game/types';
 export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // —— 普通蛊兽（第 1~2 章）——
   gu_chong: {
-    name: '噬灵蛊虫', maxHp: [29, 36],
+    name: '噬灵蛊虫', maxHp: [24, 31],
     intents: [
       { type: 'attack', value: 8, desc: '撕咬：造成 8 点伤' },
       { type: 'attack', value: 12, desc: '群涌：造成 12 点伤' },
@@ -14,7 +14,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   yi_ren: {
-    name: '低阶异人', maxHp: [34, 42],
+    name: '低阶异人', maxHp: [29, 35],
     intents: [
       { type: 'attack', value: 11, desc: '挥击：造成 11 点伤' },
       { type: 'attackDown', value: 2, desc: '诅咒：使你力量 -2' },
@@ -24,7 +24,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 普通蛊兽（第 3~4 章）：更凶的异人/蛊兽 ——
   xiong_yao: {
-    name: '凶蛊·血线蜈', maxHp: [44, 55],
+    name: '凶蛊·血线蜈', maxHp: [37, 46],
     intents: [
       { type: 'attack', value: 14, desc: '毒钳：造成 14 点伤' },
       { type: 'poison', value: 3, desc: '蛊毒：使你中毒 3' },
@@ -32,7 +32,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   mo_xiu: {
-    name: '魔道蛊师', maxHp: [49, 60],
+    name: '魔道蛊师', maxHp: [42, 51],
     intents: [
       { type: 'attack', value: 17, desc: '血刃：造成 17 点伤' },
       { type: 'charge', value: 24, desc: '蓄势：下回合造成 24 点伤' },
@@ -42,7 +42,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 普通蛊兽（第 5~7 章）：蛊仙战将 ——
   xian_jiang: {
-    name: '天庭战将', maxHp: [60, 73],
+    name: '天庭战将', maxHp: [51, 62],
     intents: [
       { type: 'attack', value: 20, desc: '仙戟：造成 20 点伤' },
       { type: 'defend', value: 12, desc: '守元：获得 12 真气' },
@@ -50,7 +50,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   kuang_xiu: {
-    name: '疯魔窟修士', maxHp: [65, 78],
+    name: '疯魔窟修士', maxHp: [55, 66],
     intents: [
       { type: 'attack', value: 22, desc: '魔煞：造成 22 点伤' },
       { type: 'poison', value: 5, desc: '蚀魂：使你中毒 5' },
@@ -60,7 +60,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 精英：荒兽（第 1~2 章）——
   huang_shou: {
-    name: '荒兽·赤睛虎', maxHp: [78, 94], isElite: true,
+    name: '荒兽·赤睛虎', maxHp: [66, 79], isElite: true,
     intents: [
       { type: 'attack', value: 17, desc: '猛扑：造成 17 点伤' },
       { type: 'charge', value: 24, desc: '蓄力：下回合造成 24 点伤' },
@@ -69,7 +69,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   huang_zhi: {
-    name: '荒植·噬魂藤', maxHp: [86, 101], isElite: true,
+    name: '荒植·噬魂藤', maxHp: [73, 86], isElite: true,
     intents: [
       { type: 'attack', value: 9, desc: '鞭笞：造成 9 点伤' },
       { type: 'poison', value: 4, desc: '缠缚：使你中毒 4' },
@@ -80,7 +80,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 精英：荒兽（第 3~4 章）——
   huang_shou_jin: {
-    name: '荒兽·金瞳狮', maxHp: [114, 133], isElite: true,
+    name: '荒兽·金瞳狮', maxHp: [97, 112], isElite: true,
     intents: [
       { type: 'attack', value: 22, desc: '狮吼：造成 22 点伤' },
       { type: 'charge', value: 33, desc: '蓄势：下回合造成 33 点伤' },
@@ -89,7 +89,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   huang_zhi_jin: {
-    name: '荒植·千丝柳', maxHp: [125, 143], isElite: true,
+    name: '荒植·千丝柳', maxHp: [106, 121], isElite: true,
     intents: [
       { type: 'attack', value: 14, desc: '柳鞭：造成 14 点伤' },
       { type: 'poison', value: 6, desc: '缠魂：使你中毒 6' },
@@ -100,7 +100,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 精英：蛊仙（第 5~7 章）——
   xian_yi: {
-    name: '异人王者', maxHp: [156, 179], isElite: true,
+    name: '异人王者', maxHp: [132, 152], isElite: true,
     intents: [
       { type: 'attack', value: 26, desc: '王罡：造成 26 点伤' },
       { type: 'poison', value: 7, desc: '蚀骨：使你中毒 7' },
@@ -112,7 +112,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
   // ===== 章节 BOSS（按设计文档 7 章对应小说人物）=====
   // —— 第一章·青茅山 ——
   tian_he: {
-    name: '天鹤上人', maxHp: [195, 195], isBoss: true,
+    name: '天鹤上人', maxHp: [165, 165], isBoss: true,
     intents: [
       { type: 'attack', value: 20, desc: '鹤唳：造成 20 点伤' },
       { type: 'defend', value: 14, desc: '御风：获得 14 真气' },
@@ -121,7 +121,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   gu_yue_yidai: {
-    name: '古月一代', maxHp: [215, 215], isBoss: true,
+    name: '古月一代', maxHp: [182, 182], isBoss: true,
     intents: [
       { type: 'attack', value: 18, desc: '月华斩：造成 18 点伤' },
       { type: 'attack', value: 24, desc: '古月连环：造成 24 点伤' },
@@ -132,7 +132,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 第二章·三王山 ——
   bai_ning_bing: {
-    name: '白凝冰', maxHp: [260, 260], isBoss: true,
+    name: '白凝冰', maxHp: [220, 220], isBoss: true,
     intents: [
       { type: 'attack', value: 22, desc: '冰封：造成 22 点伤' },
       { type: 'charge', value: 37, desc: '极寒蓄势：蓄力造成 37 点伤' },
@@ -141,7 +141,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   tie_ruo_nan: {
-    name: '铁若男', maxHp: [280, 280], isBoss: true,
+    name: '铁若男', maxHp: [237, 237], isBoss: true,
     intents: [
       { type: 'attack', value: 26, desc: '铁臂横扫：造成 26 点伤' },
       { type: 'attack', value: 18, desc: '刚拳：造成 18 点伤' },
@@ -152,7 +152,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 第三章·义天山 ——
   ying_wu_xie: {
-    name: '影无邪', maxHp: [332, 332], isBoss: true,
+    name: '影无邪', maxHp: [281, 281], isBoss: true,
     intents: [
       { type: 'attack', value: 29, desc: '影袭：造成 29 点伤' },
       { type: 'charge', value: 46, desc: '无邪魔影：蓄力造成 46 点伤' },
@@ -161,7 +161,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   jian_tian_ta_zhu: {
-    name: '监天塔主', maxHp: [351, 351], isBoss: true,
+    name: '监天塔主', maxHp: [297, 297], isBoss: true,
     intents: [
       { type: 'attack', value: 31, desc: '天罚：造成 31 点伤' },
       { type: 'attackDown', value: 8, desc: '监察：使你力量 -8' },
@@ -172,7 +172,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 第四章·王庭福地 ——
   ju_yang_yizhi: {
-    name: '巨阳仙尊·意志', maxHp: [416, 416], isBoss: true,
+    name: '巨阳仙尊·意志', maxHp: [352, 352], isBoss: true,
     intents: [
       { type: 'attack', value: 33, desc: '烈日：造成 33 点伤' },
       { type: 'charge', value: 55, desc: '阳煌霸体：蓄力造成 55 点伤' },
@@ -181,7 +181,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   mo_yao_yizhi: {
-    name: '墨瑶·意志', maxHp: [436, 436], isBoss: true,
+    name: '墨瑶·意志', maxHp: [369, 369], isBoss: true,
     intents: [
       { type: 'attack', value: 35, desc: '墨染山河：造成 35 点伤' },
       { type: 'attack', value: 26, desc: '瑶光：造成 26 点伤' },
@@ -192,7 +192,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 第五章·逆流河 ——
   xue_hu_laozu: {
-    name: '雪胡老祖', maxHp: [507, 507], isBoss: true,
+    name: '雪胡老祖', maxHp: [429, 429], isBoss: true,
     intents: [
       { type: 'attack', value: 37, desc: '雪暴：造成 37 点伤' },
       { type: 'charge', value: 62, desc: '胡须绞杀：蓄力造成 62 点伤' },
@@ -201,7 +201,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   yuan_lian_yizhi: {
-    name: '元莲仙尊·意志', maxHp: [533, 533], isBoss: true,
+    name: '元莲仙尊·意志', maxHp: [451, 451], isBoss: true,
     intents: [
       { type: 'attack', value: 40, desc: '莲华绽放：造成 40 点伤' },
       { type: 'attack', value: 29, desc: '生机汲取：造成 29 点伤并回血' },
@@ -212,7 +212,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 第六章·天庭 ——
   long_gong: {
-    name: '龙公', maxHp: [624, 624], isBoss: true,
+    name: '龙公', maxHp: [528, 528], isBoss: true,
     intents: [
       { type: 'attack', value: 44, desc: '龙威：造成 44 点伤' },
       { type: 'charge', value: 73, desc: '苍龙噬日：蓄力造成 73 点伤' },
@@ -224,7 +224,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 第七章·疯魔窟（最终三尊）——
   xing_xiu_xianzun: {
-    name: '星宿仙尊', maxHp: [728, 728], isBoss: true,
+    name: '星宿仙尊', maxHp: [616, 616], isBoss: true,
     intents: [
       { type: 'attack', value: 48, desc: '星河倒灌：造成 48 点伤' },
       { type: 'charge', value: 79, desc: '星宿大阵：蓄力造成 79 点伤' },
@@ -233,7 +233,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   ju_yang_xianzun: {
-    name: '巨阳仙尊', maxHp: [780, 780], isBoss: true,
+    name: '巨阳仙尊', maxHp: [660, 660], isBoss: true,
     intents: [
       { type: 'attack', value: 53, desc: '烈日焚天：造成 53 点伤' },
       { type: 'charge', value: 86, desc: '阳煌灭世：蓄力造成 86 点伤' },
@@ -242,7 +242,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
     ],
   },
   yue_tu_xianzun: {
-    name: '乐土仙尊', maxHp: [832, 832], isBoss: true,
+    name: '乐土仙尊', maxHp: [704, 704], isBoss: true,
     intents: [
       { type: 'attack', value: 55, desc: '天道之音：造成 55 点伤' },
       { type: 'attack', value: 37, desc: '仁慈镇压：造成 37 点伤' },
@@ -253,7 +253,7 @@ export const ENEMY_DEFS: Record<string, EnemyDef> = {
 
   // —— 隐藏秘境·最终试炼 BOSS（第 7 章通关后开启）——
   hun_dun_mu: {
-    name: '混沌蛊母·无极', maxHp: [1066, 1066], isBoss: true,
+    name: '混沌蛊母·无极', maxHp: [902, 902], isBoss: true,
     intents: [
       { type: 'charge', value: 99, desc: '混沌吞噬：蓄力造成 99 点伤' },
       { type: 'attack', value: 51, desc: '无极之爪：造成 51 点伤' },

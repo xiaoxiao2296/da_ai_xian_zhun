@@ -3,7 +3,7 @@
 // -------------------------------------------------------------
 //  · 初始牌组 startingDeck：卡牌 defId 列表（可重复，重复即多张）
 //  · 初始至宝 startingRelics：至宝 id 列表
-//  · 每回合抽牌数量 drawPerTurn：每回合（含战斗起手）抽几张，默认 5
+//  · 每回合抽牌数量 drawPerTurn：每回合（含战斗起手）抽几张，默认 4
 //  · 突破奖励池 breakthroughRewards：每转数（1-10）在突破时可抽选的选项ID列表
 //  · 经 settings.csv（key,value 形式）持久化，由 configLoader 加载/应用/导出。
 // =============================================================
@@ -18,40 +18,30 @@ export interface GameSettings {
 }
 
 // 每一转突破奖励池（键为转数 1-10 字符串，值为可选项ID列表）
-// 1-5转默认：6个通用突破；6-10转默认：全部通用+流派杀招+仙道杀招
+// 1-3/5转：5个通用突破；4转：6个流派杀招突破；6-10转：8个仙道杀招
 const DEFAULT_BREAKTHROUGH: Record<string, string[]> = {
-  '1': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal'],
-  '2': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal'],
-  '3': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal'],
-  '4': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal'],
-  '5': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal'],
-  '6': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal',
-    'km_lidao', 'km_zhidao', 'km_liandao', 'km_xuedao', 'km_shidao', 'km_bianhuadao',
-    'wan_wo', 'ni_liu_he', 'luo_ying', 'zhao_zai', 'lei_shen_zi', 'wu_shuang', 'jian_mian', 'xing_lan'],
-  '7': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal',
-    'km_lidao', 'km_zhidao', 'km_liandao', 'km_xuedao', 'km_shidao', 'km_bianhuadao',
-    'wan_wo', 'ni_liu_he', 'luo_ying', 'zhao_zai', 'lei_shen_zi', 'wu_shuang', 'jian_mian', 'xing_lan'],
-  '8': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal',
-    'km_lidao', 'km_zhidao', 'km_liandao', 'km_xuedao', 'km_shidao', 'km_bianhuadao',
-    'wan_wo', 'ni_liu_he', 'luo_ying', 'zhao_zai', 'lei_shen_zi', 'wu_shuang', 'jian_mian', 'xing_lan'],
-  '9': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal',
-    'km_lidao', 'km_zhidao', 'km_liandao', 'km_xuedao', 'km_shidao', 'km_bianhuadao',
-    'wan_wo', 'ni_liu_he', 'luo_ying', 'zhao_zai', 'lei_shen_zi', 'wu_shuang', 'jian_mian', 'xing_lan'],
-  '10': ['perk_hp', 'perk_energy', 'perk_power', 'perk_block', 'perk_draw', 'perk_heal',
-    'km_lidao', 'km_zhidao', 'km_liandao', 'km_xuedao', 'km_shidao', 'km_bianhuadao',
-    'wan_wo', 'ni_liu_he', 'luo_ying', 'zhao_zai', 'lei_shen_zi', 'wu_shuang', 'jian_mian', 'xing_lan'],
+  '1': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy'],
+  '2': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy'],
+  '3': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy'],
+  '4': ['km_lidao', 'km_zhidao', 'km_liandao', 'km_xuedao', 'km_shidao', 'km_bianhuadao'],
+  '5': ['perk_hp', 'perk_block', 'perk_draw', 'perk_heal', 'perk_energy'],
+  '6': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang'],
+  '7': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang'],
+  '8': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang'],
+  '9': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang'],
+  '10': ['ni_liu_he', 'luo_ying', 'zhao_zai', 'jian_mian', 'wan_wo', 'lei_shen_zi', 'xing_lan', 'wu_shuang'],
 };
 
-// 默认与现有游戏一致：4 打击 + 4 防御 + 2 过牌 + 仙蛊【春秋蝉】
+// 默认与现有游戏一致：4 打击 + 4 防御 + 1 过牌 + 仙蛊【春秋蝉】
 export const DEFAULT_SETTINGS: GameSettings = {
   startingDeck: [
     'bai_shi', 'bai_shi', 'bai_shi', 'bai_shi',
     'fan_tie', 'fan_tie', 'fan_tie', 'fan_tie',
-    'suan_ji', 'suan_ji',
+    'suan_ji',
     'chun_qiu_chan',
   ],
   startingRelics: [],
-  drawPerTurn: 5,
+  drawPerTurn: 4,
   breakthroughRewards: { ...DEFAULT_BREAKTHROUGH },
 };
 

@@ -166,6 +166,7 @@ export interface Relic {
   schoolHealOnPlay?: number;     // 该流派打出卡牌时回血
   schoolDamageOnPlay?: number;   // 该流派打出卡牌时额外造成伤害
   schoolBlockOnCombo?: number;   // 杀招联动时额外真气
+  firstTurnOnly?: boolean;       // 仅在本场战斗第 1 回合（turn===0）生效，超出首回合则失效
 }
 
 // ===== 奇遇事件 =====
@@ -220,11 +221,10 @@ export interface GameMap {
 
 // ===== 玩家 =====
 // ===== 突破（转数升级系统）=====
-// 每一转晋升时从 3 选 1 中获得一项突破；突破以加成或杀招形式提升战力。
+// 每一转晋升时从 2 选 1 中获得一项突破；突破以加成或杀招形式提升战力。
 export type PerkEffect =
   | { kind: 'maxHp'; value: number }        // 永久最大生命 +value（并立即回复 value）
   | { kind: 'energy'; value: number }       // 每回合真元 +value（永久）
-  | { kind: 'power'; value: number }        // 每场战斗开始获得 力量+value（本场常驻）
   | { kind: 'block'; value: number }        // 每回合开始 真气+value
   | { kind: 'draw'; value: number }         // 每回合额外抽 value 张蛊虫
   | { kind: 'healOnWin'; value: number }    // 每场战斗胜利回复 value 生命
@@ -264,7 +264,7 @@ export interface KillerMove {
   upgrade?: KillerUpgrade; // 每升 1 转的主数值成长（增量）
 }
 
-// 晋升 3 选 1 的选项：既可以是被动突破，也可以是主动仙道杀招
+// 晋升 2 选 1 的选项：既可以是被动突破，也可以是主动仙道杀招
 export type LevelUpOption =
   | { kind: 'perk'; perk: Perk }
   | { kind: 'killer'; move: KillerMove };

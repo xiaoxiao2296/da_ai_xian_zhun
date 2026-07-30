@@ -33,7 +33,7 @@ interface GameStore {
   rewardRelic: Relic | null;
   yuanGain: number;
   currentEvent: GameEvent | null;
-  levelUpChoices: LevelUpOption[]; // 突破 3 选 1 选项（被动突破或主动仙道杀招）
+  levelUpChoices: LevelUpOption[]; // 突破 2 选 1 选项（被动突破或主动仙道杀招）
   postLevelScene: Scene;         // 选择突破后返回的场景
   postLevelAdvance: boolean;     // 选择突破后是否走 advanceAfterNode
   chapter: number;
@@ -60,7 +60,6 @@ interface GameStore {
   endCombatTurn: () => void;
   chooseReward: (card: Card | null) => void;
   chooseLevelUp: (optionId: string) => void;
-  skipLevelUp: () => void; // 跳过突破选择
   useKillerMove: (kmId: string) => void;
   acceptRelic: () => void;
   resolveEvent: (optionIndex: number) => void;
@@ -438,20 +437,6 @@ export const useGame = create<GameStore>((set, get) => ({
       }
     },
 
-    skipLevelUp: () => {
-      const { postLevelAdvance, postLevelScene, currentNode } = get();
-      set({
-        levelUpChoices: [],
-        postLevelScene: 'map',
-        postLevelAdvance: false,
-      });
-      if (postLevelAdvance) {
-        advanceAfterNode(set, get, currentNode);
-      } else {
-        set({ scene: postLevelScene });
-      }
-    },
-
     useKillerMove: (kmId) => {
       const { combat } = get();
       if (!combat) return;
@@ -744,7 +729,7 @@ function finishCombat(
   const maxHpGain = combat.pendingMaxHpGain || 0;
   const healedPlayer = { ...player, maxHp: player.maxHp + maxHpGain, hp: Math.min(player.maxHp + maxHpGain, player.hp + heal + maxHpGain) };
   set({ player: healedPlayer });
-  // 突破经验：击败敌人获得经验，可能触发转数晋升（3 选 1 突破）
+  // 突破经验：击败敌人获得经验，可能触发转数晋升（2 选 1 突破）
   const expGain = isBoss ? EXP_REWARD.boss : isElite ? EXP_REWARD.elite : EXP_REWARD.battle;
   const leveled = applyExp(set, get, expGain, 'reward', false);
   const rewardCards = pickRewardCards(3, get().immortalTaken, isElite || isBoss);
@@ -788,11 +773,17 @@ function applyExp(
   const updated: Player = { ...player, level, exp };
   set({ player: updated });
   if (leveled) {
-    set({
-      levelUpChoices: rollLevelUpOptions(updated, get().killerTaken, level),
-      postLevelScene: postScene,
-      postLevelAdvance: postAdvance,
-    });
+    const choices = rollLevelUpOptions(updated, get().killerTaken, level);
+    if (choices.length > 0) {
+      set({
+        levelUpChoices: choices,
+        postLevelScene: postScene,
+        postLevelAdvance: postAdvance,
+      });
+    } else {
+      // 突破池已无可选项（历史已全部拿过），跳过突破界面，直接继续
+      leveled = false;
+    }
   }
   return leveled;
 }

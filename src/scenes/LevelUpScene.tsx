@@ -10,7 +10,6 @@ function perkKind(p: Perk): string {
   switch (p.effect.kind) {
     case 'maxHp': return '肉身';
     case 'energy': return '真元';
-    case 'power': return '力道';
     case 'block': return '护身';
     case 'draw': return '灵思';
     case 'healOnWin': return '生机';
@@ -19,7 +18,7 @@ function perkKind(p: Perk): string {
 }
 
 export default function LevelUpScene() {
-  const { player, levelUpChoices, chooseLevelUp, skipLevelUp, setShowSettings } = useGame();
+  const { player, levelUpChoices, chooseLevelUp, setShowSettings } = useGame();
   const [showCollection, setShowCollection] = useState(false);
   const { selected, pick, handleBackgroundClick } = useConfirmClick();
 
@@ -71,10 +70,6 @@ export default function LevelUpScene() {
             </button>
           );
         })}
-      </div>
-
-      <div className="levelup-footer">
-        <button className="btn-skip" onClick={() => skipLevelUp()}>跳过</button>
       </div>
 
       {showCollection && <CollectionPanel onClose={() => setShowCollection(false)} />}

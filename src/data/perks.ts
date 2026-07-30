@@ -4,22 +4,21 @@ import { SETTINGS } from './settings';
 
 // ===== 通用突破（不绑定流派）=====
 export const GENERIC_PERKS: Perk[] = [
-  { id: 'perk_hp', name: '肉身突破', desc: '最大生命 +14，并立即回复 14 点生命。', effect: { kind: 'maxHp', value: 14 } },
-  { id: 'perk_energy', name: '真元突破', desc: '每回合开始真元 +1（永久）。', effect: { kind: 'energy', value: 1 } },
-  { id: 'perk_power', name: '力之杀招', desc: '每场战斗开始获得 力量+2，本场所有攻击额外 +2 伤害。', effect: { kind: 'power', value: 2 } },
-  { id: 'perk_block', name: '护身杀招', desc: '每回合开始获得 真气+3。', effect: { kind: 'block', value: 3 } },
+  { id: 'perk_hp', name: '肉身突破', desc: '最大生命 +5。', effect: { kind: 'maxHp', value: 5 } },
+  { id: 'perk_block', name: '护身杀招', desc: '每回合获得 1 真气。', effect: { kind: 'block', value: 1 } },
   { id: 'perk_draw', name: '灵思突破', desc: '每回合额外抽 1 张蛊虫。', effect: { kind: 'draw', value: 1 } },
-  { id: 'perk_heal', name: '生机突破', desc: '每场战斗胜利回复 8 点生命。', effect: { kind: 'healOnWin', value: 8 } },
+  { id: 'perk_heal', name: '生机突破', desc: '战斗后恢复2生命。', effect: { kind: 'healOnWin', value: 2 } },
+  { id: 'perk_energy', name: '真元突破', desc: '真元上限 +1。', effect: { kind: 'energy', value: 1 } },
 ];
 
 // ===== 流派杀招（按主角主流流派动态给出，确保与牌组相关）=====
 export const KILLMOVE_PERKS: Record<School, Perk> = {
-  力道: { id: 'km_lidao', name: '力道·杀招', desc: '打出【力道】蛊虫时额外造成 3 点伤害。', effect: { kind: 'killmove', school: '力道', mode: 'damage', value: 3 } },
-  智道: { id: 'km_zhidao', name: '智道·杀招', desc: '打出【智道】蛊虫时额外抽 1 张蛊虫。', effect: { kind: 'killmove', school: '智道', mode: 'draw', value: 1 } },
-  炼道: { id: 'km_liandao', name: '炼道·杀招', desc: '打出【炼道】蛊虫时回复 4 点生命。', effect: { kind: 'killmove', school: '炼道', mode: 'heal', value: 4 } },
-  血道: { id: 'km_xuedao', name: '血道·杀招', desc: '打出【血道】蛊虫时额外造成 3 点伤害。', effect: { kind: 'killmove', school: '血道', mode: 'damage', value: 3 } },
-  食道: { id: 'km_shidao', name: '食道·杀招', desc: '打出【食道】蛊虫时获得 3 点真气（杀招联动时）。', effect: { kind: 'killmove', school: '食道', mode: 'block', value: 3 } },
-  变化道: { id: 'km_bianhuadao', name: '变化道·杀招', desc: '打出【变化道】蛊虫时额外抽 1 张蛊虫。', effect: { kind: 'killmove', school: '变化道', mode: 'draw', value: 1 } },
+  力道: { id: 'km_lidao', name: '力道·突破', desc: '每场战斗首回合打出【力道】蛊虫时额外造成 1 点伤害。', effect: { kind: 'killmove', school: '力道', mode: 'damage', value: 1 } },
+  智道: { id: 'km_zhidao', name: '智道·突破', desc: '每场战斗首回合打出【智道】蛊虫时额外抽 1 张蛊虫。', effect: { kind: 'killmove', school: '智道', mode: 'draw', value: 1 } },
+  炼道: { id: 'km_liandao', name: '炼道·突破', desc: '每场战斗首回合打出【炼道】蛊虫时回复 1 点真气。', effect: { kind: 'killmove', school: '炼道', mode: 'block', value: 1 } },
+  血道: { id: 'km_xuedao', name: '血道·突破', desc: '每场战斗首回合打出【血道】蛊虫时额外回复 1 点生命。', effect: { kind: 'killmove', school: '血道', mode: 'heal', value: 1 } },
+  食道: { id: 'km_shidao', name: '食道·突破', desc: '每场战斗首回合打出【食道】蛊虫时获得 1 点真气。', effect: { kind: 'killmove', school: '食道', mode: 'block', value: 1 } },
+  变化道: { id: 'km_bianhuadao', name: '变化道·突破', desc: '每场战斗首回合打出【变化道】蛊虫时额外抽 1 张蛊虫。', effect: { kind: 'killmove', school: '变化道', mode: 'draw', value: 1 } },
 };
 
 export const PERK_DEFS: Record<string, Perk> = (() => {
@@ -41,7 +40,7 @@ export function applyPerk(player: Player, perk: Perk): Player {
   return next;
 }
 
-// 生成本次突破的 3 选 1：从配置池中抽取该转数许可的选项。
+// 生成本次突破的 2 选 1：从配置池中抽取该转数许可的选项。
 // 池中 ID 可以是被动突破（PERK_DEFS 内）或仙道杀招（KILLER_MOVE_DEFS 内）。
 export function rollLevelUpOptions(player: Player, takenKillers: string[], level: number = player.level): LevelUpOption[] {
   const usedPerkIds = new Set(player.perks ?? []);
@@ -56,8 +55,8 @@ export function rollLevelUpOptions(player: Player, takenKillers: string[], level
     return false; // 未知ID跳过
   });
 
-  // 打乱后取前 3 个
-  const picked = shuffleArr(available).slice(0, 3);
+  // 打乱后取前 2 个
+  const picked = shuffleArr(available).slice(0, 2);
   const options: LevelUpOption[] = [];
   for (const id of picked) {
     const perk = PERK_DEFS[id];
@@ -107,21 +106,13 @@ export function perkRelics(player: Player): Relic[] {
   for (const school of Object.keys(schoolMap) as School[]) {
     out.push({
       id: `perk_km_${school}`, name: '突破·杀招', desc: '突破所得杀招', trigger: 'passive', rarity: 'rare', school,
+      firstTurnOnly: true,
       ...schoolMap[school],
     });
   }
   return out;
 }
 
-// 突破提供的本场力量（在 startCombat 中并入 power）
-export function perkPower(player: Player): number {
-  let pw = 0;
-  for (const id of player.perks ?? []) {
-    const perk = PERK_DEFS[id];
-    if (perk && perk.effect.kind === 'power') pw += perk.effect.value;
-  }
-  return pw;
-}
 
 // 突破提供的战斗胜利回血
 export function perkHealOnWin(player: Player): number {
