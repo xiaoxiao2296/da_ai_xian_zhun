@@ -2,7 +2,7 @@ import type { Card, CardDef, Enemy, EnemyDef, Player, KillerEffect, KillerUpgrad
 import { CARD_DEFS } from '../data/cards';
 import { ENEMY_DEFS } from '../data/enemies';
 import { SETTINGS } from '../data/settings';
-import { perkRelics, perkPower } from '../data/perks';
+import { perkRelics } from '../data/perks';
 import { KILLER_MOVE_DEFS } from '../data/killerMoves';
 
 // ===== 工具 =====
@@ -271,7 +271,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
   }
 
   const state: CombatState = {
-    player: { ...player, block: 0, attackBuff: 0, power: perkPower(player), guard: 0, relics: [...player.relics, ...perkRelics(player)], immortalEssence: maxImmortalEssence },
+    player: { ...player, block: 0, attackBuff: 0, power: 0, guard: 0, relics: [...player.relics, ...perkRelics(player)], immortalEssence: maxImmortalEssence },
     enemy,
     drawPile,
     hand: [],
@@ -395,7 +395,9 @@ export function playCard(state: CombatState, handIndex: number): boolean {
     state.comboSchool = card.school;
 
     // 流派专属至宝：打出该流派蛊虫时的额外效果
+    // firstTurnOnly 的流派突破至宝仅在每场战斗首回合（turn===0）生效，超出首回合则失效
     for (const r of state.player.relics.filter((rr) => rr.school === card.school)) {
+      if (r.firstTurnOnly && state.turn !== 0) continue;
       if (r.schoolDamageOnPlay) {
         const hit = dealToEnemy(state, rollDamage(r.schoolDamageOnPlay));
         state.log.push(`${r.name} 额外造成 ${hit.dealt} 点伤${hit.absorbed > 0 ? `（真气抵消 ${hit.absorbed}）` : ''}`);
@@ -435,6 +437,9 @@ function resolveBleedDetonate(state: CombatState, target: Enemy, log: boolean, b
   }
   target.hp -= bleed;
   if (log) state.log.push(`引爆流血：${target.name} 掉血 ${bleed}（无视真气）`);
+  // 流血伤害转化为玩家生命恢复
+  state.player.hp = Math.min(state.player.maxHp, state.player.hp + bleed);
+  if (log) state.log.push(`你吸食鲜血恢复 ${bleed} 生命`);
   if (bonusDamage) {
     target.hp -= bonusDamage;
     if (log) state.log.push(`撕扯伤口额外 +${bonusDamage} 伤`);
@@ -442,7 +447,7 @@ function resolveBleedDetonate(state: CombatState, target: Enemy, log: boolean, b
   target.debuffs!.bleed = bleed <= 1 ? 0 : Math.floor(bleed / 2);
   if (healOnDetonate) {
     state.player.hp = Math.min(state.player.maxHp, state.player.hp + healOnDetonate);
-    if (log) state.log.push(`吸食鲜血回复 ${healOnDetonate}`);
+    if (log) state.log.push(`吸食鲜血额外回复 ${healOnDetonate}`);
   }
   if (target.hp < 0) target.hp = 0;
 }
@@ -861,11 +866,12 @@ export function endTurn(state: CombatState): void {
   // 清除敌人上回合的真气：保留到玩家下回合攻击时抵挡，于下次敌人行动前清零
   state.enemy.block = 0;
 
-  // 敌人流血结算（无法被真气抵挡，直接掉血；层数减半，贴合血道速成爆发）
+  // 敌人流血结算（无法被真气抵挡，直接掉血；层数减半，贴合血道速成爆发；流逝的生命力被玩家吸收）
   if (state.enemy.debuffs?.bleed) {
     const p = state.enemy.debuffs.bleed;
     state.enemy.hp -= p;
-    state.log.push(`${state.enemy.name} 流血掉血 ${p}（无视真气）`);
+    state.log.push(`${state.enemy.name} 流血掉血 ${p}（无视真气），你吸收生命力恢复 ${p}`);
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + p);
     state.enemy.debuffs.bleed = p <= 1 ? 0 : Math.floor(p / 2);
     if (state.enemy.hp <= 0) { checkDeath(state); return; }
   }
@@ -886,11 +892,12 @@ export function endTurn(state: CombatState): void {
     if (state.player.hp <= 0) { checkDeath(state); return; }
   }
 
-  // 玩家流血结算（对称，无视真气直接掉血；层数减半）
+  // 玩家流血结算（对称，无视真气直接掉血；层数减半；流逝的生命力被敌人吸收）
   if (state.player.debuffs?.bleed) {
     const p = state.player.debuffs.bleed;
     state.player.hp -= p;
-    state.log.push(`你流血掉血 ${p}（无视真气）`);
+    state.log.push(`你流血掉血 ${p}（无视真气），${state.enemy.name} 吸收生命力恢复 ${p}`);
+    state.enemy.hp = Math.min(state.enemy.maxHp, state.enemy.hp + p);
     state.player.debuffs.bleed = p <= 1 ? 0 : Math.floor(p / 2);
     if (state.player.hp <= 0) { checkDeath(state); return; }
   }
