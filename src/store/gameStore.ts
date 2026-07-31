@@ -354,8 +354,8 @@ export const useGame = create<GameStore>((set, get) => ({
           seed = (seed + 1) >>> 0;
         }
         const combat = startCombat(player, enemyId, chapter, seed);
-        // 记录进战前血量快照，供「本场重开」恢复；仙元跨战斗携带（不重置为满，由 advanceAfterNode 每节点 +1 恢复）
-        set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed, immortalEssence: Math.min(player.immortalEssence, immortalEssenceCap(player.level) + (player.essenceCap || 0)) }, preCombatHp: player.hp, hasSave: true });
+        // 记录进战前血量快照，供「本场重开」恢复；仙元 6 转前恒为 0，6 转起跨战斗携带（由 advanceAfterNode 每节点 +1 恢复）
+        set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed, immortalEssence: player.level >= 6 ? Math.min(player.immortalEssence, immortalEssenceCap(player.level) + (player.essenceCap || 0)) : 0 }, preCombatHp: player.hp, hasSave: true });
         break;
       }
       case 'event': {
@@ -868,8 +868,9 @@ function advanceAfterNode(
   node: MapNode | null
 ) {
   const { currentNode, player } = get();
-  // 仙元：跨战斗携带，不在此重置；每完成一个节点恢复 +1（不超过上限 = 基础上限 3 + 「仙元突破」加成），与真元独立
-  const recoveredEssence = Math.min((player.immortalEssence || 0) + 1, immortalEssenceCap(player.level) + (player.essenceCap || 0));
+  // 仙元：6 转前恒为 0；仅 6 转起每完成一个节点恢复 +1（不超过上限 = 基础上限 3 + 「仙元突破」加成），跨战斗携带
+  const cap = immortalEssenceCap(player.level) + (player.essenceCap || 0);
+  const recoveredEssence = player.level >= 6 ? Math.min((player.immortalEssence || 0) + 1, cap) : 0;
   if (player.hp <= 0) {
     set({ scene: 'result', resultWin: false, player: { ...player, immortalEssence: recoveredEssence } });
     playSfx('end.mp3'); // 游戏失败音效

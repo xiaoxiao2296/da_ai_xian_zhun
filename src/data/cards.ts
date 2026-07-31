@@ -104,17 +104,17 @@ export const CARD_DEFS: Record<string, CardDef> = {
   },
   // —— 方案5·血颅蛊：高费攻+combo+击杀maxHp ——
   xue_lu: {
-    defId: 'xue_lu', name: '血颅蛊', rank: 4, school: '血道', rarity: 'epic', onKillGainMaxHp: 3, art: '血颅蛊.webp',
-    cost: 2, cardType: 'attack', desc: '造成 10 伤。若联动，额外 +5 伤。击杀敌人永久最大生命 +3。',
+    defId: 'xue_lu', name: '血颅蛊', rank: 4, school: '血道', rarity: 'epic', onKillGainMaxHp: 5, art: '血颅蛊.webp',
+    cost: 2, cardType: 'attack', desc: '造成 10 伤。若联动，额外 +5 伤。击杀敌人永久最大生命 +5。',
     effects: [{ type: 'attack', value: 10, target: 'enemy', comboType: 'attack', comboValue: 5 }],
-    upgrade: { onKillGainMaxHp: 5, effects: [{ type: 'attack', value: 14, target: 'enemy', comboType: 'attack', comboValue: 5 }], desc: '造成 14 伤。若联动，额外 +5 伤。击杀敌人永久最大生命 +5。' },
+    upgrade: { onKillGainMaxHp: 10, effects: [{ type: 'attack', value: 14, target: 'enemy', comboType: 'attack', comboValue: 5 }], desc: '造成 14 伤。若联动，额外 +5 伤。击杀敌人永久最大生命 +10。' },
   },
   // —— 方案6·经血蛊：自伤换敌人流血铺层 ——
   jing_xue: {
     defId: 'jing_xue', name: '经血蛊', rank: 2, school: '血道', rarity: 'rare', art: '经血蛊.webp',
-    cost: 1, cardType: 'skill', desc: '自伤 3，使敌人流血 3。',
-    effects: [{ type: 'selfDamage', value: 3, target: 'self' }, { type: 'bleed', value: 3, target: 'enemy' }],
-    upgrade: { effects: [{ type: 'selfDamage', value: 2, target: 'self' }, { type: 'bleed', value: 5, target: 'enemy' }], desc: '自伤 2，使敌人流血 5。' },
+    cost: 1, cardType: 'skill', desc: '自伤 3，使敌人流血 4。',
+    effects: [{ type: 'selfDamage', value: 3, target: 'self' }, { type: 'bleed', value: 4, target: 'enemy' }],
+    upgrade: { effects: [{ type: 'selfDamage', value: 2, target: 'self' }, { type: 'bleed', value: 8, target: 'enemy' }], desc: '自伤 2，使敌人流血 8。' },
   },
   // —— 方案7·血神子：仙蛊·已损生命爆发+回血 ——
   xue_shen_zi: {
@@ -140,9 +140,9 @@ export const CARD_DEFS: Record<string, CardDef> = {
   // —— 方案10·浴血蛊：护体+combo ——
   yu_xue: {
     defId: 'yu_xue', name: '浴血蛊', rank: 2, school: '血道', rarity: 'rare', art: '浴血蛊.webp',
-    cost: 1, cardType: 'skill', desc: '获得 6 真气。若联动，额外 +1 护体。',
-    effects: [{ type: 'defend', value: 6, target: 'self', comboType: 'guard', comboValue: 1 }],
-    upgrade: { effects: [{ type: 'defend', value: 9, target: 'self', comboType: 'guard', comboValue: 2 }], desc: '获得 9 真气。若联动，额外 +2 护体。' },
+    cost: 1, cardType: 'skill', desc: '获得 5 真气。若联动，恢复5生命。',
+    effects: [{ type: 'defend', value: 5, target: 'self', comboType: 'heal', comboValue: 5 }],
+    upgrade: { effects: [{ type: 'defend', value: 9, target: 'self', comboType: 'heal', comboValue: 10 }], desc: '获得 9真气。若联动，恢复10生命。' },
   },
   // —— 方案11·血沸蛊：自伤buff+combo ——
   xue_fei: {
@@ -161,9 +161,9 @@ export const CARD_DEFS: Record<string, CardDef> = {
   // —— 方案13·血幕天华蛊：吸血护盾+消耗 ——
   xue_mu_tian_hua: {
     defId: 'xue_mu_tian_hua', name: '血幕天华蛊', rank: 5, school: '血道', rarity: 'epic', art: '血幕天华蛊.webp',
-    cost: 2, cardType: 'skill', exhaust: true, desc: '消耗。造成 8 伤，获得等量真气。',
-    effects: [{ type: 'attack', value: 8, target: 'enemy', blockOnDamageRatio: 1.0 }],
-    upgrade: { effects: [{ type: 'attack', value: 12, target: 'enemy', blockOnDamageRatio: 1.2 }], desc: '消耗。造成 12 伤，获得 120% 伤害量真气。' },
+    cost: 2, cardType: 'attack', exhaust: true, desc: '造成 10 伤，获得等量真气。',
+    effects: [{ type: 'attack', value: 10, target: 'enemy', blockOnDamageRatio: 1.0 }],
+    upgrade: { effects: [{ type: 'attack', value: 12, target: 'enemy', blockOnDamageRatio: 1.2 }], desc: '造成 12 伤，获得 120% 伤害量真气。' },
   },
   // —— 方案14·血汗蛊：已损生命转防御+retain ——
   xue_han: {

@@ -1112,7 +1112,9 @@ body {
 .enemy-combatant { justify-content: flex-start; }
 .player-panel, .enemy-panel { flex: 1; min-width: 0; }
 .portrait {
-  width: 92px; height: 132px; flex-shrink: 0;
+  /* 立绘高度跟随所在 .combatant 区域，封顶自然尺寸，按比例自适应宽度，避免溢出 */
+  height: 100%; max-height: 132px; width: auto;
+  aspect-ratio: 92 / 132; flex-shrink: 0;
   display: flex; align-items: flex-end; justify-content: center;
   align-self: center;
   filter: drop-shadow(0 8px 18px rgba(0,0,0,0.55));
@@ -1143,9 +1145,9 @@ body {
   50% { transform: translateX(5px); }
   100% { transform: translateX(0); filter: brightness(1); }
 }
-/* BOSS/精英立绘放大强调 */
-.portrait-enemy.is-boss { width: 108px; height: 152px; }
-.portrait-enemy.is-elite { width: 100px; height: 142px; }
+/* BOSS/精英立绘放大强调（同样跟随区域高度、封顶，避免溢出） */
+.portrait-enemy.is-boss { height: 100%; max-height: 152px; width: auto; aspect-ratio: 108 / 152; }
+.portrait-enemy.is-elite { height: 100%; max-height: 142px; width: auto; aspect-ratio: 100 / 142; }
 
 
 /* 受击表现：panel 的 key 随 hp 变化重挂，重挂瞬间播放一次受击闪烁 */

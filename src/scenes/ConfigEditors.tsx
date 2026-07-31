@@ -104,7 +104,7 @@ export function EffectsEditor({
           <span><b>次数</b>：作用几次（如中毒持续回合、回血次数）</span>
           <span><b>目标</b>：打敌人还是作用自己</span>
           <span><b>递增值</b>：随蛊虫逐次打出累加（数值=基础值+递增值×次数，仅攻击/护盾/自伤生效）</span>
-          <span><b>杀招联动</b>：同一流派连续出牌时额外触发的效果（留空=不联动）</span>
+          <span><b>联动</b>：同一流派连续出牌时额外触发的效果（留空=不联动）</span>
         </div>
       )}
       {effects.length === 0 && (
@@ -197,8 +197,8 @@ export function EffectsEditor({
             />
           </div>
           <div className="cfg-fld cfg-fld-combo">
-            <label className="cfg-fld-label" title="杀招联动类型 comboType：同流派连出时额外触发的类型">
-              杀招联动类型
+            <label className="cfg-fld-label" title="联动类型 comboType：同流派连出时额外触发的类型">
+              联动类型
             </label>
             <select
               className="cfg-input"
@@ -219,7 +219,7 @@ export function EffectsEditor({
             </select>
           </div>
           <div className="cfg-fld cfg-fld-combo">
-            <label className="cfg-fld-label" title="杀招联动数值 comboValue：联动时触发的数值">
+            <label className="cfg-fld-label" title="联动数值 comboValue：联动时触发的数值">
               联动数值
             </label>
             <input

@@ -261,7 +261,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
     rng,
   );
 
-  // 仙元（蛊仙级专属资源）：不随每场战斗重置，跨战斗携带；每完成一个地图节点由 advanceAfterNode 恢复 +1（不超过上限），与真元独立。
+  // 仙元（蛊仙级专属资源）：6 转前恒为 0；仅 6 转起跨战斗携带，并由 advanceAfterNode 每完成一个节点恢复 +1（不超过上限），与真元独立。
   const maxImmortalEssence = immortalEssenceCap(player.level) + (player.essenceCap || 0);
   // 仙道杀招每场剩余充能：基础充能 +（转数 ≥6 时的额外充能）
   const kmCharges: Record<string, number> = {};
@@ -271,7 +271,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
   }
 
   const state: CombatState = {
-    player: { ...player, block: 0, attackBuff: 0, power: 0, guard: 0, relics: [...player.relics, ...perkRelics(player)], immortalEssence: Math.min(player.immortalEssence, maxImmortalEssence) },
+    player: { ...player, block: 0, attackBuff: 0, power: 0, guard: 0, relics: [...player.relics, ...perkRelics(player)], immortalEssence: player.level >= 6 ? Math.min(player.immortalEssence, maxImmortalEssence) : 0 },
     enemy,
     drawPile,
     hand: [],
