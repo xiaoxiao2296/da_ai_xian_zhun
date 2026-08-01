@@ -184,12 +184,13 @@ export function makeEnemy(defId: string, chapter = 1, rng?: () => number): Enemy
   // 不再叠加 chapterScale，避免双重放大；普通/精英则按章节缩放。
   if (def.isBoss) {
     const baseHp = lo + randInt(hi - lo + 1, rng);
+    const bossHp = Math.round(baseHp * 0.95); // Boss 血量也下调 5%
     return {
       id: uid('enemy'),
       defId,
       name: def.name,
-      maxHp: baseHp,
-      hp: baseHp,
+      maxHp: bossHp,
+      hp: bossHp,
       block: 0,
       intents: def.intents.map((it) => ({ ...it })),
       intentIndex: 0,
@@ -199,8 +200,9 @@ export function makeEnemy(defId: string, chapter = 1, rng?: () => number): Enemy
     };
   }
 
+  /*敌人血量*/
   const baseHp = lo + randInt(hi - lo + 1, rng);
-  const maxHp = Math.round(baseHp * chapterHpScale(chapter));
+  const maxHp = Math.round(baseHp * chapterHpScale(chapter) * 0.95); // 全局敌人血量增加下调 5%
 
   // 缩放意图数值（攻击/蓄力按伤害系数，防御适度，中毒层数不缩放）
   const scale = chapterScale(chapter);

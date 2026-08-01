@@ -51,7 +51,7 @@ export interface CardEffect {
   // 递增值（通用递增设置）：当本蛊虫被逐次打出时，该效果的数值 = 基础值(value) + 递增值(increment) × 已打出次数。
   // 适用效果：attack（伤害）、defend（护盾）、selfDamage（自伤）。其它类型忽略递增值。
   increment?: number;
-  // 杀招联动：当本回合已打出过同流派蛊虫时，额外效果
+  // 联动：当本回合已打出过同流派蛊虫时，额外效果
   comboType?: EffectType;
   comboValue?: number;
   // 重演（replayPlayed）：过滤重演的流派与次数

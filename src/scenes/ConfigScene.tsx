@@ -9,7 +9,7 @@ import {
   parsePlayCondition,
 } from '../data/csv';
 import type { CardEffect, Card, School } from '../game/types';
-import { EffectsEditor, UpgradeEditor, CardBodyEditor } from './ConfigEditors';
+import { EffectsEditor, UpgradeEditor, CardBodyEditor, EffectFieldLegend } from './ConfigEditors';
 import {
   applyCardsCsv,
   applyRelicsCsv,
@@ -668,6 +668,7 @@ export default function ConfigScene({ onClose }: Props) {
               </div>
             </aside>
             <div className="cfg-cards-wrap" ref={listRef}>
+              <div className="cfg-global-help"><EffectFieldLegend /></div>
               {cards.map((card, i) => (
                 <CardPanel
                   key={i}

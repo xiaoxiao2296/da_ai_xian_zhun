@@ -68,6 +68,26 @@ function disabledByType(type: EffectType): { value: boolean; amount: boolean; re
   return { value: false, amount: true, reasonValue: '', reasonAmount: `当前类型"${type}"只看数值(value)，此栏无效` };
 }
 
+// 效果字段图例（全局，只在蛊虫列表顶部展示一次，不在每张卡重复）
+export function EffectFieldLegend() {
+  return (
+    <>
+      <div className="cfg-hint">
+        每条「效果」代表蛊虫发动时的一项作用。填写后上方卡片会自动算出总描述，底部「编码结果」可直接复制导入。
+      </div>
+      <div className="cfg-field-legend">
+        <span><b>效果类型</b>：发动什么（攻击/护盾/抽牌/中毒…）</span>
+        <span><b>数值</b>：核心数字（伤害量、护盾量、抽牌数等）</span>
+        <span><b>次数</b>：作用几次（如中毒持续回合、回血次数）</span>
+        <span><b>目标</b>：打敌人还是作用自己</span>
+        <span><b>递增值</b>：随蛊虫逐次打出累加（数值=基础值+递增值×次数，仅攻击/护盾/自伤生效）</span>
+        <span><b>联动</b>：同一流派连续出牌时额外触发的效果（<b>橙底框</b>为杀招联动参数，留空=不联动）</span>
+        <span><b>类型专属参数</b>：随效果类型出现的额外字段（吸血护盾/引爆/增益等）以<b>绿底框</b>区分，与联动无关</span>
+      </div>
+    </>
+  );
+}
+
 // 效果列表的结构化编辑器（可被「效果」列与「强化」列复用）
 export function EffectsEditor({
   value,
@@ -92,21 +112,7 @@ export function EffectsEditor({
   return (
     <div className="cfg-subedit">
       {label && <div className="cfg-subedit-label">{label}</div>}
-      {!hideHelp && (
-        <div className="cfg-hint">
-          每条「效果」代表蛊虫发动时的一项作用。填写后上方卡片会自动算出总描述，底部「编码结果」可直接复制导入。
-        </div>
-      )}
-      {!hideHelp && (
-        <div className="cfg-field-legend">
-          <span><b>效果类型</b>：发动什么（攻击/护盾/抽牌/中毒…）</span>
-          <span><b>数值</b>：核心数字（伤害量、护盾量、抽牌数等）</span>
-          <span><b>次数</b>：作用几次（如中毒持续回合、回血次数）</span>
-          <span><b>目标</b>：打敌人还是作用自己</span>
-          <span><b>递增值</b>：随蛊虫逐次打出累加（数值=基础值+递增值×次数，仅攻击/护盾/自伤生效）</span>
-          <span><b>联动</b>：同一流派连续出牌时额外触发的效果（留空=不联动）</span>
-        </div>
-      )}
+      {!hideHelp && <EffectFieldLegend />}
       {effects.length === 0 && (
         <div className="cfg-subempty">（无效果，点下方按钮添加）</div>
       )}
@@ -232,7 +238,7 @@ export function EffectsEditor({
           </div>
           {/* ——— 血道扩展字段 ——— */}
           {e.type === 'attack' && (
-            <div className="cfg-fld cfg-fld-combo">
+            <div className="cfg-fld cfg-fld-extra">
               <label className="cfg-fld-label" title="吸血护盾比例 blockOnDamageRatio：本次伤害的 X% 转化为真气（1.0=100%，仅攻击有效）">
                 吸血护盾%
               </label>
@@ -247,7 +253,7 @@ export function EffectsEditor({
           )}
           {e.type === 'detonate' && (
             <>
-              <div className="cfg-fld cfg-fld-combo">
+              <div className="cfg-fld cfg-fld-extra">
                 <label className="cfg-fld-label" title="引爆额外伤害 bonusDamage：引爆流血伤口同时额外造成 X 点伤">
                   引爆额外伤
                 </label>
@@ -255,7 +261,7 @@ export function EffectsEditor({
                   value={e.bonusDamage ?? ''}
                   onChange={(ev) => setEffect(i, { bonusDamage: numOrUndef(ev.target.value) })} />
               </div>
-              <div className="cfg-fld cfg-fld-combo">
+              <div className="cfg-fld cfg-fld-extra">
                 <label className="cfg-fld-label" title="引爆回血 healOnDetonate：引爆流血时额外回复 X 血">
                   引爆回血
                 </label>
@@ -267,7 +273,7 @@ export function EffectsEditor({
           )}
           {e.type === 'bloodScaling' && (
             <>
-              <div className="cfg-fld cfg-fld-combo">
+              <div className="cfg-fld cfg-fld-extra">
                 <label className="cfg-fld-label" title="每N点已损生命 perMissingHp：已损失生命每达该值，增益递增一档">
                   每N点已损
                 </label>
@@ -275,7 +281,7 @@ export function EffectsEditor({
                   value={e.perMissingHp ?? ''}
                   onChange={(ev) => setEffect(i, { perMissingHp: numOrUndef(ev.target.value) })} />
               </div>
-              <div className="cfg-fld cfg-fld-combo">
+              <div className="cfg-fld cfg-fld-extra">
                 <label className="cfg-fld-label" title="增益类型 bonusType：额外增益的作用类型（攻击/护盾/回血）">
                   增益类型
                 </label>
@@ -287,7 +293,7 @@ export function EffectsEditor({
                   ))}
                 </select>
               </div>
-              <div className="cfg-fld cfg-fld-combo">
+              <div className="cfg-fld cfg-fld-extra">
                 <label className="cfg-fld-label" title="每档增益量 bonusValue：每N点已损生命额外增加的值">
                   每档增益
                 </label>
@@ -298,7 +304,7 @@ export function EffectsEditor({
             </>
           )}
           {e.type === 'gainMaxHp' && (
-            <div className="cfg-fld cfg-fld-combo">
+            <div className="cfg-fld cfg-fld-extra">
               <label className="cfg-checkbox-label" title="同步回血 alsoHeal：提升上限时是否同时回复等量的当前生命">
                 <input type="checkbox" checked={!!e.alsoHeal}
                   onChange={(ev) => setEffect(i, { alsoHeal: ev.target.checked })} />
@@ -307,7 +313,7 @@ export function EffectsEditor({
             </div>
           )}
           {e.type === 'loseMaxHp' && (
-            <div className="cfg-fld cfg-fld-combo">
+            <div className="cfg-fld cfg-fld-extra">
               <label className="cfg-checkbox-label" title="钳制当前血 clampCurrent：降上限后若当前血溢出则削减至新上限">
                 <input type="checkbox" checked={!!e.clampCurrent}
                   onChange={(ev) => setEffect(i, { clampCurrent: ev.target.checked })} />
@@ -316,7 +322,7 @@ export function EffectsEditor({
             </div>
           )}
           {e.type === 'selfDamage' && (
-            <div className="cfg-fld cfg-fld-combo">
+            <div className="cfg-fld cfg-fld-extra">
               <label className="cfg-fld-label" title="比例自伤 selfDamageRatio：以当前生命比例自伤（如 0.5=半血），与 value 叠加">
                 比例自伤
               </label>
@@ -405,7 +411,7 @@ export function CardBodyEditor({
           onChange={(ev) => onDescChange(ev.target.value === '' ? undefined : ev.target.value)}
         />
       </div>
-      <EffectsEditor label="效果" value={effects} onChange={onEffectsChange} />
+      <EffectsEditor label="效果" value={effects} onChange={onEffectsChange} hideHelp />
     </div>
   );
 }

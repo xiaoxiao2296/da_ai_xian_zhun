@@ -181,7 +181,7 @@ export default function BattleScene() {
     setSelectedOrig(null);
   };
 
-  // 手牌自动排序：同流派相邻（利于杀招联动），流派内按 费用→转数→名称 升序；
+  // 手牌自动排序：同流派相邻（利于联动），流派内按 费用→转数→名称 升序；
   // orig 保留在 combat.hand 中的原始索引，点击出牌时仍按原始索引打出，避免排错牌
   const SCHOOL_ORDER: Record<string, number> = { 力道: 0, 智道: 1, 炼道: 2, 血道: 3, 食道: 4, 变化道: 5 };
   const handView = combat.hand

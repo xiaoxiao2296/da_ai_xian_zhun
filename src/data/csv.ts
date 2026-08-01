@@ -181,6 +181,7 @@ export function encodeUpgrade(up?: Partial<Card>): string {
   for (const k of ['exhaust', 'retain'] as const) {
     if (up[k] != null) parts.push(`${k}:${up[k] ? 'true' : 'false'}`);
   }
+  if (up.onKillGainMaxHp != null) parts.push('onKillGainMaxHp:' + up.onKillGainMaxHp);
   return parts.join(' ## ');
 }
 
@@ -197,6 +198,7 @@ export function decodeUpgrade(s: string): Partial<Card> | undefined {
     else if (key === 'playCondition') up.playCondition = parsePlayCondition(val);
     else if (key === 'cost' || key === 'rank' || key === 'dudChance') up[key] = Number(val);
     else if (key === 'exhaust' || key === 'retain') up[key] = val === 'true' || val === '1' || val === 'yes';
+    else if (key === 'onKillGainMaxHp') up.onKillGainMaxHp = Number(val);
     else up[key] = val;
   }
   return up as Partial<Card>;

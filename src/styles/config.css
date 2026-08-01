@@ -266,6 +266,13 @@
 .cfg-field-legend b {
   color: #5a3d1e;
 }
+.cfg-global-help {
+  background: #f1e6ca;
+  border: 1px solid #cdb98e;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+}
 .cfg-effect-row {
   display: flex;
   flex-wrap: wrap;
@@ -293,6 +300,12 @@
 }
 .cfg-fld-combo {
   background: #f4ead0;
+  border-radius: 3px;
+  padding: 2px 3px;
+  flex: 1 1 120px;
+}
+.cfg-fld-extra {
+  background: #e7efe4;
   border-radius: 3px;
   padding: 2px 3px;
   flex: 1 1 120px;
