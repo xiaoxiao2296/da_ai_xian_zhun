@@ -339,6 +339,8 @@
   color: #46361f;
   white-space: nowrap;
 }
+/* 效果-描述部分内的属性行（与强化覆盖顶部排版一致）：label 与控件同行 */
+
 .cfg-btn-sm {
   align-self: flex-start;
   padding: 3px 8px;

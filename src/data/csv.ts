@@ -247,7 +247,7 @@ export const CARD_FIELDS: FieldDef[] = [
   { key: 'rarity', label: '稀有度', kind: 'select', options: RARITY_OPTS },
   { key: 'rank', label: '转数(1-9)', kind: 'number', help: '1-5 凡蛊可重复；6-9 仙蛊唯一' },
   { key: 'cost', label: '真元消耗', kind: 'number' },
-  { key: 'isImmortal', label: '是否仙蛊', kind: 'bool', help: '仙蛊全局唯一，仅作顶级奖励' },
+  { key: 'isImmortal', label: '是否仙蛊', kind: 'bool', help: '由转数自动判定（转数 ≥ 6 即为仙蛊），无需手填' },
   { key: 'exhaust', label: '消耗', kind: 'bool', help: '打出后移出本场' },
   { key: 'retain', label: '保留', kind: 'bool', help: '回合结束仍留手牌' },
   { key: 'playCondition', label: '打出门槛', kind: 'text', help: '如 hpPercentBelow=0.2 表示血<20%才能用' },
@@ -372,6 +372,8 @@ export function rowToCardDef(row: string[], idx: Map<string, number>): CardDef {
   // 稀有度归一化（兼容旧 CSV / 自定义数据）
   obj.rarity = normalizeRarity(obj.rarity);
   if (obj.rank != null) obj.rank = obj.rank as Rank;
+  // 仙蛊由转数推导：转数 ≥ 6 即为仙蛊，覆盖手填 isImmortal，保持单一事实来源
+  obj.isImmortal = typeof obj.rank === 'number' && (obj.rank as number) >= 6;
   return obj as unknown as CardDef;
 }
 

@@ -472,3 +472,9 @@ export function getImmortalPool(): string[] {
     .filter((c) => c.isImmortal)
     .map((c) => c.defId);
 }
+
+// 仙蛊由转数推导：转数 ≥ 6 即为仙蛊（唯一）。设为单一事实来源，
+// 避免手动 isImmortal 与转数不一致。覆盖内置定义（CSV 加载走 rowToCardDef 同样归一化）。
+for (const def of Object.values(CARD_DEFS)) {
+  def.isImmortal = typeof def.rank === 'number' && def.rank >= 6;
+}

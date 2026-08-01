@@ -111,12 +111,9 @@ function CardPanel({
     }
   };
 
-  // 基础字段（不含 名称/ID/描述/效果/强化，这些单独呈现）
+  // 其余基础字段（不含 名称/ID/描述/效果/强化/属性，这些单独呈现）
   const basicKeys = [
-    'school', 'cardType', 'rarity', 'rank', 'cost',
-    'isImmortal', 'exhaust', 'retain', 'forbidDraw',
-    'onKillGainMaxHp',
-    'playCondition', 'dudChance', 'art', 'sfx',
+    'school', 'cardType', 'rarity', 'art', 'sfx',
   ];
 
   return (
@@ -166,6 +163,99 @@ function CardPanel({
             effects={(row['effects'] as CardEffect[]) ?? []}
             onDescChange={(v) => set('desc', v)}
             onEffectsChange={(v) => set('effects', v.length ? v : undefined)}
+            attributes={
+              <>
+                <div className="cfg-subrow cfg-subrow-inline">
+                  <label className="cfg-field-label" title="真元消耗 cost">真元消耗</label>
+                  <input
+                    className="cfg-input cfg-num cfg-num-upgrade"
+                    type="number"
+                    value={row['cost'] == null ? '' : (row['cost'] as number)}
+                    onChange={(e) =>
+                      set('cost', e.target.value === '' ? undefined : Number(e.target.value))
+                    }
+                  />
+                  <label className="cfg-field-label" title="转数 rank（≥6 自动为仙蛊）">转数</label>
+                  <input
+                    className="cfg-input cfg-num cfg-num-upgrade"
+                    type="number"
+                    min="1"
+                    max="9"
+                    value={row['rank'] == null ? '' : (row['rank'] as number)}
+                    onChange={(e) =>
+                      set('rank', e.target.value === '' ? undefined : Number(e.target.value))
+                    }
+                  />
+                  <label className="cfg-field-label" title="哑火概率 dudChance">哑火概率</label>
+                  <input
+                    className="cfg-input cfg-num cfg-num-upgrade"
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="1"
+                    value={row['dudChance'] == null ? '' : (row['dudChance'] as number)}
+                    onChange={(e) =>
+                      set('dudChance', e.target.value === '' ? undefined : Number(e.target.value))
+                    }
+                  />
+                  <label className="cfg-checkbox-label" title="禁抽（打出后不会进入弃牌堆）">
+                    <input
+                      type="checkbox"
+                      checked={!!row['forbidDraw']}
+                      onChange={(e) => set('forbidDraw', e.target.checked)}
+                    />
+                    禁抽
+                  </label>
+                </div>
+                <div className="cfg-subrow cfg-subrow-inline">
+                  <label className="cfg-field-label" title="击杀生命上限 onKillGainMaxHp">
+                    击杀生命上限
+                  </label>
+                  <input
+                    className="cfg-input cfg-num cfg-num-upgrade"
+                    type="number"
+                    value={row['onKillGainMaxHp'] == null ? '' : (row['onKillGainMaxHp'] as number)}
+                    onChange={(e) =>
+                      set(
+                        'onKillGainMaxHp',
+                        e.target.value === '' ? undefined : Number(e.target.value),
+                      )
+                    }
+                  />
+                </div>
+                <div className="cfg-subrow cfg-subrow-inline">
+                  <label className="cfg-field-label" title="打出门槛 playCondition">打出门槛</label>
+                  <input
+                    className="cfg-input cfg-input-narrow"
+                    type="text"
+                    placeholder="如 hpPercentBelow=0.2"
+                    value={encodePlayCondition(row['playCondition'])}
+                    onChange={(e) =>
+                      set(
+                        'playCondition',
+                        e.target.value.trim() ? parsePlayCondition(e.target.value) : undefined,
+                      )
+                    }
+                  />
+                  <label className="cfg-checkbox-label" title="消耗（打出后从本场战斗移除）">
+                    <input
+                      type="checkbox"
+                      checked={!!row['exhaust']}
+                      onChange={(e) => set('exhaust', e.target.checked)}
+                    />
+                    消耗
+                  </label>
+                  <label className="cfg-checkbox-label" title="保留（打出后留在手牌）">
+                    <input
+                      type="checkbox"
+                      checked={!!row['retain']}
+                      onChange={(e) => set('retain', e.target.checked)}
+                    />
+                    保留
+                  </label>
+                </div>
+              </>
+            }
           />
         </div>
         <div className="cfg-card-sec">

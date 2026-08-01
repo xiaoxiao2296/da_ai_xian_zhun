@@ -385,17 +385,23 @@ export function EffectsEditor({
 }
 
 // 描述 + 效果 的组合编辑器（卡牌主体），参考强化覆盖：
-// 上方一个描述文本框，下方复用 EffectsEditor 编辑效果，并在底部展示编码串。
+// 上方一个描述文本框 + 蛊虫属性（attributes，与下方强化覆盖顶部排版一致），
+// 下方复用 EffectsEditor 编辑效果，并在底部展示编码串。
+// attributes 用于把「真元消耗/蛊虫属性」等字段纳入描述部分，与「强化覆盖」对应字段形成对照。
+import type { ReactNode } from 'react';
+
 export function CardBodyEditor({
   desc,
   effects,
   onDescChange,
   onEffectsChange,
+  attributes,
 }: {
   desc?: string;
   effects: CardEffect[];
   onDescChange: (v: string | undefined) => void;
   onEffectsChange: (v: CardEffect[]) => void;
+  attributes?: ReactNode;
 }) {
   return (
     <div className="cfg-subedit">
@@ -411,6 +417,7 @@ export function CardBodyEditor({
           onChange={(ev) => onDescChange(ev.target.value === '' ? undefined : ev.target.value)}
         />
       </div>
+      {attributes}
       <EffectsEditor label="效果" value={effects} onChange={onEffectsChange} hideHelp />
     </div>
   );
