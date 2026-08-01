@@ -20,6 +20,7 @@ import { EVENT_DEFS } from '../data/events';
 import { SETTINGS } from '../data/settings';
 import { MAX_LEVEL, expToNext, EXP_REWARD } from '../game/leveling';
 import { applyPerk, rollLevelUpOptions, perkHealOnWin } from '../data/perks';
+import { preloadImages } from '../utils/assetUrl';
 
 export type Scene = 'title' | 'map' | 'battle' | 'reward' | 'event' | 'shop' | 'rest' | 'result' | 'config' | 'levelup';
 
@@ -354,6 +355,8 @@ export const useGame = create<GameStore>((set, get) => ({
           seed = (seed + 1) >>> 0;
         }
         const combat = startCombat(player, enemyId, chapter, seed);
+        // 进战前预加载牌组涉及的卡面图，避免战斗里立绘逐个拉取显得加载慢
+        preloadImages(player.deck.map((c) => c.art));
         // 记录进战前血量快照，供「本场重开」恢复；仙元 6 转前恒为 0，6 转起跨战斗携带（由 advanceAfterNode 每节点 +1 恢复）
         set({ combat, scene: 'battle', player: { ...player, lastBattleSeed: seed, immortalEssence: player.level >= 6 ? Math.min(player.immortalEssence, immortalEssenceCap(player.level) + (player.essenceCap || 0)) : 0 }, preCombatHp: player.hp, hasSave: true });
         break;

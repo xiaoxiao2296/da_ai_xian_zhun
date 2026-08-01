@@ -7,3 +7,18 @@ export function assetUrl(path: string): string {
   const base = (import.meta as any).env?.BASE_URL ?? '/';
   return base + path.replace(/^\/+/, '');
 }
+
+// 卡面 webp 等图片较大，首次进入战斗逐个拉取会有肉眼可见的加载延迟。
+// 这里在进入战斗前用 new Image() 提前把牌组涉及的卡面图拉进浏览器缓存，
+// 战斗画面里的立绘即可秒开（只慢首次，之后命中缓存）。
+export function preloadImages(paths: Array<string | undefined | null>): void {
+  const seen = new Set<string>();
+  for (const p of paths) {
+    if (!p) continue;
+    const url = p.startsWith('/') || p.startsWith('./') || /^https?:/.test(p) ? p : assetUrl(p);
+    if (seen.has(url)) continue;
+    seen.add(url);
+    const img = new Image();
+    img.src = url;
+  }
+}

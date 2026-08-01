@@ -161,11 +161,41 @@ export default function BattleScene() {
   // 切换战斗 / 重抽手牌时清空选中态，避免悬空选中
   useEffect(() => { setSelectedOrig(null); }, [combat]);
 
+  // —— 出牌动画 ——
+  // 打出蛊虫时先播放「腾空飞向敌方 / 发光消散」动画，动画结束后才真正从手牌移除，避免瞬间消失的生硬感。
+  // 用 state 驱动渲染、ref 供 setTimeout 闭包内判断，保证两者一致。
+  const [playingOut, setPlayingOut] = useState<Set<string>>(new Set());
+  const playingOutRef = useRef<Set<string>>(new Set());
+  const markPlaying = (id: string, on: boolean) => {
+    setPlayingOut((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id); else next.delete(id);
+      return next;
+    });
+    if (on) playingOutRef.current.add(id); else playingOutRef.current.delete(id);
+  };
+  // 攻击类蛊虫：腾空后飞向敌人；其余（防御/增益/势蛊）原地发光消散
+  const isCastCard = (c: Card) => !c.effects.some((e) => e.type === 'attack');
+  const triggerPlay = (orig: number) => {
+    if (combat.over) return;
+    const card = combat.hand[orig];
+    if (!card || playingOutRef.current.has(card.id)) return;
+    // 先播动画，动画结束后（用最新 combat 重新定位该牌索引）再真正出牌移除
+    markPlaying(card.id, true);
+    window.setTimeout(() => {
+      markPlaying(card.id, false);
+      const latest = combatRef.current;
+      if (!latest || latest.over) return; // 战斗已结算（如该牌为击杀牌），不再出牌
+      const idx = latest.hand.findIndex((c) => c.id === card.id);
+      if (idx >= 0) playHandCard(idx);
+    }, 250);
+  };
+
   // 首次点击=选中放大预览；再次点击同一张=打出（不可打出的牌仅预览，二次点击取消）
   const handleHandClick = (orig: number) => {
     if (selectedOrig === orig) {
       // 再次点击同一张：可打出则打出，否则仅取消预览
-      if (!isUnplayable(combat.hand[orig])) playHandCard(orig);
+      if (!isUnplayable(combat.hand[orig])) triggerPlay(orig);
       setSelectedOrig(null);
     } else {
       // 点其它牌=直接选中预览（切换）；点空白取消由 handleBackgroundClick 处理
@@ -330,17 +360,24 @@ export default function BattleScene() {
         </div>
       </div>
       <div className="hand" ref={handRef}>
-        {handView.map(({ card, orig }, i) => (
-          <div className={`hand-slot${selectedOrig === orig ? ' selected-slot' : ''}`} key={card.id} style={{ animationDelay: `${i * 0.06}s`, marginLeft: i === 0 ? 0 : -handOverlap }}>
-            <CardView
-              card={card}
-              disabled={isUnplayable(card)}
-              selected={selectedOrig === orig}
-              battleZone
-              onClick={() => handleHandClick(orig)}
-            />
-          </div>
-        ))}
+        {handView.map(({ card, orig }, i) => {
+          const isPlaying = playingOutRef.current.has(card.id);
+          return (
+            <div
+              className={`hand-slot${selectedOrig === orig ? ' selected-slot' : ''}${isPlaying ? ' card-playing-out' : ''}${isPlaying && isCastCard(card) ? ' card-play-cast' : ''}`}
+              key={card.id}
+              style={{ animationDelay: `${i * 0.06}s`, marginLeft: i === 0 ? 0 : -handOverlap }}
+            >
+              <CardView
+                card={card}
+                disabled={isUnplayable(card)}
+                selected={selectedOrig === orig}
+                battleZone
+                onClick={() => handleHandClick(orig)}
+              />
+            </div>
+          );
+        })}
       </div>
 
       <div className="battle-bottom">

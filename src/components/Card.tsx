@@ -218,7 +218,7 @@ export default function CardView({
       {/* 卡面立绘区：统一 16:9 占位，有图出图、无图出章 */}
       <div className={`card-art${card.upgraded ? ' card-art-upg' : ''}`}>
         {artUrl ? (
-          <img src={artUrl} alt={card.name} draggable={false} />
+          <img src={artUrl} alt={card.name} draggable={false} decoding="async" loading="eager" />
         ) : (
           <div className="card-seal" style={{ background: seal }}>{SCHOOL_ICON[card.school] || '✿'}</div>
         )}

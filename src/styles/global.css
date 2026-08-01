@@ -241,7 +241,12 @@ body {
   background: linear-gradient(160deg, #efe6d2, #d8c7a4);
 }
 /* cover：立绘铺满整个框，避免留白/直角突兀；外层 overflow:hidden + border-radius 自然裁出圆角 */
-.card-art img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; image-rendering: auto; }
+.card-art img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; image-rendering: auto; animation: cardArtIn 0.35s ease-out both; }
+/* 卡面图淡入：避免图片从水墨底色上生硬"蹦出" */
+@keyframes cardArtIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
 /* 强化卡立绘：白色流光扫过做区分 */
 .card-art-upg { box-shadow: inset 0 0 12px rgba(0,0,0,0.25), 0 0 8px rgba(255,255,255,0.45); }
 .card-art-shine {
@@ -1182,6 +1187,32 @@ body {
 @keyframes cardIn {
   from { opacity: 0; transform: translateY(26px) scale(0.92); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 打出蛊虫动画：卡牌先腾空蓄力，再飞向敌方（攻击类）/ 原地发光消散（防御、增益等），
+   动画期间禁用交互并置顶，结束后 BattleScene 才真正从手牌移除 */
+.hand-slot.card-playing-out { z-index: 60; pointer-events: none; }
+.hand-slot.card-playing-out .card.ink-card {
+  animation: cardPlayOutAtk 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.hand-slot.card-playing-out.card-play-cast .card.ink-card {
+  animation-name: cardPlayOutCast;
+}
+/* 攻击类：腾空后向右上方飞向敌人并淡出 */
+@keyframes cardPlayOutAtk {
+  0%   { transform: translateY(-8px) scale(1.12); opacity: 1; }
+  35%  { transform: translateY(-30px) scale(1.2); opacity: 1; }
+  100% { transform: translateY(-120px) translateX(105px) scale(0.7) rotate(9deg); opacity: 0; }
+}
+/* 防御/增益/势蛊：原地腾空放大、泛起青芒后消散 */
+@keyframes cardPlayOutCast {
+  0%   { transform: translateY(-8px) scale(1.1); opacity: 1; }
+  45%  { transform: translateY(-24px) scale(1.16); opacity: 1; box-shadow: 0 0 30px rgba(120, 210, 170, 0.72); }
+  100% { transform: translateY(-80px) scale(1.3); opacity: 0; }
+}
+/* 系统开启「减弱动态效果」时，出牌动画也关闭（直接原样出牌） */
+@media (prefers-reduced-motion: reduce) {
+  .hand-slot.card-playing-out .card.ink-card { animation: none; }
 }
 
 /* 卡牌打出飞出（点击时）*/
