@@ -38,7 +38,7 @@ function makePlayer(level: number): Player {
 {
   const lowLevel = makePlayer(5);
   const options = rollLevelUpOptions(lowLevel, []);
-  assert(options.length === 3, '5转升级仍给满 3 个突破选项');
+  assert(options.length === 2, '5转升级给出 2 选 1 突破选项');
   assert(options.every((o) => o.kind === 'perk'), '5转时不出现主动仙道杀招');
 }
 

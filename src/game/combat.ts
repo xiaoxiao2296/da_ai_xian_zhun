@@ -85,6 +85,9 @@ export function chapterHpScale(chapter: number): number {
 // ===== 卡牌实例化 =====
 export function instantiateCard(defId: string, upgraded = false): Card {
   const def = CARD_DEFS[defId] as CardDef;
+  if (!def) {
+    throw new Error(`[combat] instantiateCard: 未知卡牌 defId "${defId}"，请检查配置（cards.csv / CARD_DEFS）`);
+  }
   const base: Card = {
     id: uid('card'),
     defId: def.defId,
@@ -763,11 +766,11 @@ export function describeKillerMove(move: KillerMove, level: number): string {
       }
       break;
     case 'multiAttack':
-      text = `木道绝技：${e.hits} 段落英攻击，每段 ${e.value} 点伤害；削去敌人 ${e.powerDrain ?? 0} 点攻击增益并施加流血 ${e.bleed ?? 0}。`;
+      text = `木道绝技：${Math.min(5, e.hits)} 段落英攻击，每段 ${e.value} 点伤害；削去敌人 ${e.powerDrain ?? 0} 点攻击增益并施加流血 ${e.bleed ?? 0}。`;
       break;
     case 'bigStrike':
       if (move.id === 'wu_shuang') {
-        text = `星道绝技：青月斩造成 ${e.value} 点伤害，其中 ${Math.round((e.pierceShield ?? 0) * 100)}% 穿透真气；破甲（清空敌人真气）并令其易伤 ${e.vuln ?? 0}。`;
+        text = `星道绝技：青月斩造成 ${e.value} 点伤害，其中 ${Math.round(Math.min(1, e.pierceShield ?? 0) * 100)}% 穿透真气；破甲（清空敌人真气）并令其易伤 ${e.vuln ?? 0}。`;
       } else {
         text = `星道绝技：直线星光巨柱，对敌人造成 ${e.value} 点伤害，并使其眩晕（跳过下一次行动）。`;
       }
@@ -825,7 +828,8 @@ function resolveKillerMove(state: CombatState, move: KillerMove): void {
       break;
     }
     case 'multiAttack': {
-      for (let i = 0; i < eff.hits; i++) {
+      const hits = Math.min(5, eff.hits); // 段数上限 5（见 killerMoves 落英注释）
+      for (let i = 0; i < hits; i++) {
         const dmg = rollDamage(eff.value + (p.power || 0) + p.attackBuff);
         const hit = dealToEnemy(state, dmg);
         state.log.push(`落英缤纷 第${i + 1}击造成 ${hit.dealt} 点伤`);
@@ -837,7 +841,7 @@ function resolveKillerMove(state: CombatState, move: KillerMove): void {
     case 'bigStrike': {
       let dmg = rollDamage(eff.value + (p.power || 0) + p.attackBuff);
       if (en.debuffs?.vulnerable) dmg = Math.round(dmg * 1.5);
-      const pierce = eff.pierceShield || 0;
+      const pierce = Math.min(1, eff.pierceShield || 0); // 穿透率上限 100%
       const pierceAmt = Math.round(dmg * pierce);
       const normalAmt = dmg - pierceAmt;
       if (pierceAmt > 0) dealTrue(state, pierceAmt);

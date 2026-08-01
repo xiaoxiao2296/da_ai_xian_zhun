@@ -517,10 +517,15 @@ export const useGame = create<GameStore>((set, get) => ({
     }
     // 蛊虫/至宝先不直接入组，交由确认窗口展示（玩家可「跳过奖励」放弃）
     if (res.addCard) {
-      const defId = res.addCard === 'random'
+      let defId = res.addCard === 'random'
         ? getRewardPool()[Math.floor(Math.random() * getRewardPool().length)]
         : res.addCard;
-      addCard = instantiateCard(defId);
+      // 指定 defId 需在 CARD_DEFS 中存在，否则安全跳过（避免 instantiateCard 抛错崩溃）
+      if (!CARD_DEFS[defId]) {
+        if (res.addCard !== 'random') console.warn(`[event] 奇遇引用了未知卡牌 defId: ${defId}，已忽略奖励`);
+        defId = '';
+      }
+      if (defId) addCard = instantiateCard(defId);
     }
     if (res.randomRelic || res.addRelic) {
       // 事件随机至宝：偏向玩家牌组中的流派
@@ -586,12 +591,13 @@ export const useGame = create<GameStore>((set, get) => ({
     const { player } = get();
     const price = cardRankPrice(card);
     if (player.yuanStone < price) return;
+    // 仙蛊唯一：已拥有的仙蛊不可再买（与 shop 的 can 判断保持一致）
+    if (card.isImmortal && get().immortalTaken.includes(card.defId)) return;
     set({
       player: {
         ...player,
         yuanStone: player.yuanStone - price,
-        deck: card.isImmortal ? player.deck : [...player.deck, card],
-        relics: card.isImmortal ? [...player.relics, ...[]] : player.relics,
+        deck: [...player.deck, card],
       },
       immortalTaken: card.isImmortal && card.defId ? [...get().immortalTaken, card.defId] : get().immortalTaken,
     });
@@ -907,6 +913,12 @@ function finalizeEvent(
   set: (partial: Partial<GameStore>) => void,
   get: () => GameStore
 ) {
+  // 若玩家已在事件中陨落（hp<=0），直接结算失败，不再进入突破/推进，避免「死后还能选突破」
+  if (get().player.hp <= 0) {
+    set({ scene: 'result', resultWin: false });
+    playSfx('end.mp3'); // 游戏失败音效
+    return;
+  }
   const eventLeveled = applyExp(set, get, EXP_REWARD.event, 'map', true);
   if (eventLeveled) {
     set({ scene: 'levelup' });

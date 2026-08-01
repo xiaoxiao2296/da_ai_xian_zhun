@@ -12,7 +12,7 @@ import type { Card, Relic } from '../game/types';
 import { useConfirmClick } from './useConfirmClick';
 
 export default function ShopScene() {
-  const { player, buyCard, buyRelic, relicsTaken, leaveNode, sellCard, setShowSettings } = useGame();
+  const { player, buyCard, buyRelic, relicsTaken, immortalTaken, leaveNode, sellCard, setShowSettings } = useGame();
   const [sold, setSold] = useState(false); // 每个商铺仅可售卖一次
   const [showCollection, setShowCollection] = useState(false);
   const [tab, setTab] = useState<'cards' | 'relics' | 'sell'>('cards');
@@ -68,7 +68,8 @@ export default function ShopScene() {
         <div className="shop-cards">
           {stock.cards.map((c) => {
             const price = cardRankPrice(c);
-            const can = player.yuanStone >= price && !(c.isImmortal && player.deck.some((d) => d.isImmortal && d.defId === c.defId));
+            // 仙蛊唯一：已拥有（在牌组或 immortalTaken 中记录）则不可再买
+            const can = player.yuanStone >= price && !(c.isImmortal && (player.deck.some((d) => d.isImmortal && d.defId === c.defId) || immortalTaken.includes(c.defId)));
             return (
               <div key={c.id} className="shop-item">
                 <CardView

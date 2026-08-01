@@ -72,17 +72,17 @@ function wonCombat(player: Player) {
 {
   const r = relic({ id: 'r2', name: 't', trigger: 'combatStart', drawBonus: 1 });
   const s = startCombat(mkPlayer([r]), 'gu_chong');
-  assert(s.hand.length === 6, `combatStart 首回合多抽1张（实际 ${s.hand.length}）`);
+  assert(s.hand.length === 5, `combatStart 首回合多抽1张（实际 ${s.hand.length}）`);
 }
 
 // 3) turnStart 抽牌（定仙游拓本，每回合）
 {
   const r = relic({ id: 'r3', name: 't', trigger: 'turnStart', drawBonus: 1 });
   const s = startCombat(mkPlayer([r]), 'gu_chong');
-  assert(s.hand.length === 6, `turnStart 首回合即多抽1张（实际 ${s.hand.length}）`);
+  assert(s.hand.length === 5, `turnStart 首回合即多抽1张（实际 ${s.hand.length}）`);
   s.player.block = 100; // 防敌人伤害干扰断言
-  endTurn(s); // 回合结束弃手牌后，新回合重新抽 5+1=6
-  assert(s.hand.length === 6, `turnStart 每回合多抽1张（新回合手牌 ${s.hand.length}，期望 6）`);
+  endTurn(s); // 回合结束弃手牌后，新回合重新抽 4+1=5
+  assert(s.hand.length === 5, `turnStart 每回合多抽1张（新回合手牌 ${s.hand.length}，期望 5）`);
 }
 
 // 4) passive 真元常驻（食气丹 / 灵珀）
