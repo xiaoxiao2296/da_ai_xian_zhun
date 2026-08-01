@@ -104,10 +104,10 @@ export const CARD_DEFS: Record<string, CardDef> = {
   },
   // —— 方案5·血颅蛊：高费攻+combo+击杀maxHp ——
   xue_lu: {
-    defId: 'xue_lu', name: '血颅蛊', rank: 4, school: '血道', rarity: 'epic', onKillGainMaxHp: 5, art: '血颅蛊.webp',
-    cost: 2, cardType: 'attack', desc: '造成 10 伤。若联动，额外 +5 伤。击杀敌人永久最大生命 +5。',
+    defId: 'xue_lu', name: '血颅蛊', rank: 4, school: '血道', rarity: 'epic', onKillGainMaxHp: 3, art: '血颅蛊.webp',
+    cost: 2, cardType: 'attack', desc: '造成 10 伤。若联动，额外 +5 伤。击杀敌人永久最大生命 +3。',
     effects: [{ type: 'attack', value: 10, target: 'enemy', comboType: 'attack', comboValue: 5 }],
-    upgrade: { onKillGainMaxHp: 10, effects: [{ type: 'attack', value: 14, target: 'enemy', comboType: 'attack', comboValue: 5 }], desc: '造成 14 伤。若联动，额外 +5 伤。击杀敌人永久最大生命 +10。' },
+    upgrade: { onKillGainMaxHp: 5, effects: [{ type: 'attack', value: 14, target: 'enemy', comboType: 'attack', comboValue: 5 }], desc: '造成 14 伤。若联动，额外 +5 伤。击杀敌人永久最大生命 +5。' },
   },
   // —— 方案6·经血蛊：自伤换敌人流血铺层 ——
   jing_xue: {

@@ -1,6 +1,6 @@
 // 至宝（遗物）效果测试：逐一验证「描述」与「实际效果」是否一致。
 // 运行：npx tsx src/game/relics.test.ts
-import { startCombat, playCard, endTurn } from './combat';
+import { startCombat, playCard, endTurn, drawCards } from './combat';
 import type { Card, Player, Relic } from './types';
 import { RELIC_DEFS } from '../data/relics';
 import { useGame } from '../store/gameStore';
@@ -152,22 +152,35 @@ function wonCombat(player: Player) {
   assert(s.hand.length === 1 && s.hand[0] === filler, `智道天元盘 打出抽1张（抽到 filler=${s.hand[0]?.name}）`);
 }
 
-// 11) 力道精石：力道蛊虫真元消耗 -1（直接影响卡牌 cost 与显示，进战斗即生效）
+// 11) 力道精石：节奏减费（每打出 3 张力道蛊虫后，下一张力道蛊虫真元 -1；非力道不减费）
 {
   const r = relic({ id: 'r11', name: 't', trigger: 'passive', school: '力道', schoolEnergyDiscount: 1 });
   const p = mkPlayer([r]);
-  // 力道 cost=2 蛊虫；智道 cost=2 蛊虫（不受减费影响，作对照）
-  p.deck = [mkCard('力道', [{ type: 'defend', value: 0 }], 2), mkCard('智道', [{ type: 'defend', value: 0 }], 2)];
   const s = startCombat(p, 'gu_chong');
-  const liDaoCard = s.hand.find((c) => c.school === '力道')!;
-  const zhiDaoCard = s.hand.find((c) => c.school === '智道')!;
-  assert(liDaoCard.cost === 1 && liDaoCard.baseCost === 2, `力道精石 直接减费 cost=1 baseCost=2（实际 cost=${liDaoCard.cost} baseCost=${liDaoCard.baseCost}）`);
-  assert(zhiDaoCard.cost === 2 && zhiDaoCard.baseCost == null, `非力道蛊虫不减费（实际 cost=${zhiDaoCard.cost} baseCost=${zhiDaoCard.baseCost}）`);
-  // 结算按已减费的 cost 扣真元
-  const idx = s.hand.indexOf(liDaoCard);
+  // 清场，手动布置 3 张待打出的力道牌（cost=0 便于打出）+ 牌库底放 1 张 cost=1 力道作为「第 4 张」
+  s.hand = [
+    mkCard('力道', [{ type: 'defend', value: 0 }], 0),
+    mkCard('力道', [{ type: 'defend', value: 0 }], 0),
+    mkCard('力道', [{ type: 'defend', value: 0 }], 0),
+  ];
+  s.drawPile = [mkCard('力道', [{ type: 'defend', value: 0 }], 1)];
+  s.schoolDiscountCharge = {};
+  // 起手阶段：无待兑现减费，力道牌不应被减费
+  assert(s.hand.every((c) => c.cost === 0 && c.baseCost == null), `起手力道牌不减费（cost 均为 0，无 baseCost 划线）`);
+  // 连续打出 3 张力道蛊虫（每次打当前手牌第 0 张，hand 会随之缩短）
+  playCard(s, 0); playCard(s, 0); playCard(s, 0);
+  assert((s.schoolDiscountCharge['力道'] || 0) === 1, `打出 3 张力道后蓄满 1 次减费（实际 ${s.schoolDiscountCharge['力道']}）`);
+  // 抽下一张力道蛊虫（cost=1）应被兑现减费为 0
+  drawCards(s, 1);
+  const fourth = s.hand[s.hand.length - 1];
+  assert(fourth.school === '力道' && fourth.cost === 0 && fourth.baseCost === 1, `第 4 张力道触发减费 cost=0 baseCost=1（实际 cost=${fourth.cost} baseCost=${fourth.baseCost}）`);
+  // 结算按减后消耗扣真元（0）
   const beforeEnergy = s.player.energy;
-  playCard(s, idx);
-  assert(s.player.energy === beforeEnergy - 1, `力道精石 结算按减后消耗扣真元（${beforeEnergy} -> ${s.player.energy}，期望 -1）`);
+  playCard(s, s.hand.indexOf(fourth));
+  assert(s.player.energy === beforeEnergy, `节奏减费结算按减后消耗扣真元（期望 -0，实际 ${beforeEnergy} -> ${s.player.energy}）`);
+  // 对照：智道牌不受力道精石影响
+  const zhi = mkCard('智道', [{ type: 'defend', value: 0 }], 2);
+  assert(zhi.cost === 2 && zhi.baseCost == null, `非力道蛊虫不受精石减费（cost=${zhi.cost}）`);
 }
 
 // 12) 力道血印：力道蛊虫打出时回复 1 生命

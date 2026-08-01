@@ -30,11 +30,11 @@ function assert(cond: boolean, msg: string) {
   else { fail++; console.log('  ❌', msg); }
 }
 
-// Test 1: 初始抽 4 张，真元充足
+// Test 1: 初始抽 5 张，真元充足
 {
   const p = makePlayer();
   const s = startCombat(p, 'gu_chong');
-  assert(s.hand.length === 4, `初始手牌为4张 (实际 ${s.hand.length})`);
+  assert(s.hand.length === 5, `初始手牌为5张 (实际 ${s.hand.length})`);
   assert(s.player.energy === 3, `初始真元为3 (实际 ${s.player.energy})`);
   assert(!s.over, '战斗未结束');
 }
@@ -74,7 +74,7 @@ function assert(cond: boolean, msg: string) {
   endTurn(s);
   assert(s.turn === 1, `回合推进到1 (实际 ${s.turn})`);
   assert(s.player.hp === hpBefore, '满护盾时不受伤');
-  assert(s.hand.length === 4, '新回合重新抽4张');
+  assert(s.hand.length === 5, '新回合重新抽5张');
 }
 
 // Test 5: 敌人死亡判定

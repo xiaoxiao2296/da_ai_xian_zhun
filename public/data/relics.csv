@@ -13,31 +13,31 @@ wu_xing,五行旗,通用,,turnStart,rare,,,,2,,,,,,,,,每回合开始时，获�
 hun_jing,魂精石,通用,,passive,rare,,,,,,,,,,,,,战斗胜利额外获得 8 元石。
 li_dao_quan_tao,拳套,流派专属,力道,passive,rare,,,,,,,,,,,2,,力道蛊虫打出时，额外造成 2 点伤害。
 li_dao_zhan_gu,战鼓,流派专属,力道,passive,rare,,,,,,,,,,,,2,力道蛊虫杀招联动时，额外获得 2 真气。
-li_dao_jing_shi,精石,流派专属,力道,passive,legendary,,,,,,,,,1,,,,力道蛊虫真元消耗 -1。
+li_dao_jing_shi,精石,流派专属,力道,passive,legendary,,,,,,,,,1,,,,每打出 3 张力道蛊虫后，下一张力道蛊虫真元 -1。
 li_dao_xue_yin,血印,流派专属,力道,passive,rare,,,,,,,,,,1,,,力道蛊虫打出时，回复 1 点生命。
 li_dao_po_jia,破甲锥,流派专属,力道,passive,epic,,,,,,30,,,,,,,力道蛊虫伤害 +30%。
 zhi_dao_tian_yuan,天元盘,流派专属,智道,passive,epic,,,,,,,,1,,,,,智道蛊虫打出时，额外抽 1 张牌。
-zhi_dao_xing_pan,星盘,流派专属,智道,passive,legendary,,,,,,,,,1,,,,智道蛊虫真元消耗 -1。
+zhi_dao_xing_pan,星盘,流派专属,智道,passive,legendary,,,,,,,,,1,,,,每打出 3 张智道蛊虫后，下一张智道蛊虫真元 -1。
 zhi_dao_tui_yan,推演符,流派专属,智道,passive,rare,,,,,,,,,,,2,,智道蛊虫打出时，额外造成 2 点伤害。
 zhi_dao_xian_ji,先机镜,流派专属,智道,passive,rare,,,,,,,,,,,,2,智道蛊虫杀招联动时，额外获得 2 真气。
 zhi_dao_dong_cha,智道洞察眼,流派专属,智道,passive,rare,,,,,,,,,,1,,,智道蛊虫打出时，回复 1 点生命。
 lian_dao_ding_lu,鼎炉,流派专属,炼道,passive,epic,,,,,,,,,,,,3,炼道蛊虫杀招联动时，额外获得 3 真气。
 lian_dao_jing_tie,精铁,流派专属,炼道,passive,epic,,,,,,,50,,,,,,炼道蛊虫真气护盾 +50%。
 lian_dao_hui_chun,回春炉,流派专属,炼道,passive,rare,,,,,,,,,,2,,,炼道蛊虫打出时，回复 2 点生命。
-lian_dao_sheng_qi,省气符,流派专属,炼道,passive,legendary,,,,,,,,,1,,,,炼道蛊虫真元消耗 -1。
+lian_dao_sheng_qi,省气符,流派专属,炼道,passive,legendary,,,,,,,,,1,,,,每打出 3 张炼道蛊虫后，下一张炼道蛊虫真元 -1。
 lian_dao_bu_huo,补火石,流派专属,炼道,passive,rare,,,,,,,,,,,2,,炼道蛊虫打出时，额外造成 2 点伤害。
 xue_dao_xue_chi,血池,流派专属,血道,passive,rare,,,,,,,,,,2,,,血道蛊虫打出时，回复 2 点生命。
 xue_dao_du_nang,毒囊,流派专属,血道,passive,epic,,,,,,30,,,,,,,血道蛊虫伤害 +30%。
 xue_dao_xue_qi,血气幡,流派专属,血道,passive,rare,,,,,,,,,,,3,,血道蛊虫杀招联动时，额外造成 3 点伤害。
-xue_dao_xi_jing,吸精蛊器,流派专属,血道,passive,legendary,,,,,,,,,1,,,,血道蛊虫真元消耗 -1。
+xue_dao_xi_jing,吸精蛊器,流派专属,血道,passive,legendary,,,,,,,,,1,,,,每打出 3 张血道蛊虫后，下一张血道蛊虫真元 -1。
 xue_dao_gu_zhu,骨珠,流派专属,血道,passive,rare,,,,,,,,,,,,2,血道蛊虫杀招联动时，额外获得 2 真气。
 shi_dao_shi_ding,食鼎,流派专属,食道,passive,rare,,,,,,,,,,2,,,食道蛊虫打出时，回复 2 点生命。
 shi_dao_ling_suan,灵蒜,流派专属,食道,passive,epic,,,,,,,50,,,,,,食道蛊虫真气护盾 +50%。
 shi_dao_xian_ji,仙肌玉,流派专属,食道,passive,rare,,,,,,,,,,,,2,食道蛊虫杀招联动时，额外获得 2 真气。
-shi_dao_bao_shi,饱食符,流派专属,食道,passive,legendary,,,,,,,,,1,,,,食道蛊虫真元消耗 -1。
+shi_dao_bao_shi,饱食符,流派专属,食道,passive,legendary,,,,,,,,,1,,,,每打出 3 张食道蛊虫后，下一张食道蛊虫真元 -1。
 shi_dao_mei_wei,美味盒,流派专属,食道,passive,epic,,,,,,,,1,,,,,食道蛊虫打出时，额外抽 1 张牌。
 bian_hua_bian_huan,变幻珠,流派专属,变化道,passive,epic,,,,,,,,1,,,,,变化道蛊虫打出时，额外抽 1 张牌。
 bian_hua_wu_se,五色石,流派专属,变化道,passive,epic,,,,,,30,,,,,,,变化道蛊虫伤害 +30%。
-bian_hua_xu_mo,虚墨,流派专属,变化道,passive,legendary,,,,,,,,,1,,,,变化道蛊虫真元消耗 -1。
+bian_hua_xu_mo,虚墨,流派专属,变化道,passive,legendary,,,,,,,,,1,,,,每打出 3 张变化道蛊虫后，下一张变化道蛊虫真元 -1。
 bian_hua_ling_fu,灵符,流派专属,变化道,passive,rare,,,,,,,,,,,,2,变化道蛊虫杀招联动时，额外获得 2 真气。
 bian_hua_wu_hen,无痕衣,流派专属,变化道,passive,rare,,,,,,,,,,1,,,变化道蛊虫打出时，回复 1 点生命。

@@ -162,7 +162,7 @@ export const RELIC_DEFS: Record<string, Relic> = {
   li_dao_jing_shi: {
     id: 'li_dao_jing_shi',
     name: '精石',
-    desc: '力道蛊虫真元消耗 -1。',
+    desc: '每打出 3 张力道蛊虫后，下一张力道蛊虫真元 -1。',
     trigger: 'passive',
     schoolEnergyDiscount: 1,
     rarity: 'legendary',
@@ -210,7 +210,7 @@ export const RELIC_DEFS: Record<string, Relic> = {
   zhi_dao_xing_pan: {
     id: 'zhi_dao_xing_pan',
     name: '星盘',
-    desc: '智道蛊虫真元消耗 -1。',
+    desc: '每打出 3 张智道蛊虫后，下一张智道蛊虫真元 -1。',
     trigger: 'passive',
     schoolEnergyDiscount: 1,
     rarity: 'legendary',
@@ -291,7 +291,7 @@ export const RELIC_DEFS: Record<string, Relic> = {
   lian_dao_sheng_qi: {
     id: 'lian_dao_sheng_qi',
     name: '省气符',
-    desc: '炼道蛊虫真元消耗 -1。',
+    desc: '每打出 3 张炼道蛊虫后，下一张炼道蛊虫真元 -1。',
     trigger: 'passive',
     schoolEnergyDiscount: 1,
     rarity: 'legendary',
@@ -350,7 +350,7 @@ export const RELIC_DEFS: Record<string, Relic> = {
   xue_dao_xi_jing: {
     id: 'xue_dao_xi_jing',
     name: '吸精蛊器',
-    desc: '血道蛊虫真元消耗 -1。',
+    desc: '每打出 3 张血道蛊虫后，下一张血道蛊虫真元 -1。',
     trigger: 'passive',
     schoolEnergyDiscount: 1,
     rarity: 'legendary',
@@ -409,7 +409,7 @@ export const RELIC_DEFS: Record<string, Relic> = {
   shi_dao_bao_shi: {
     id: 'shi_dao_bao_shi',
     name: '饱食符',
-    desc: '食道蛊虫真元消耗 -1。',
+    desc: '每打出 3 张食道蛊虫后，下一张食道蛊虫真元 -1。',
     trigger: 'passive',
     schoolEnergyDiscount: 1,
     rarity: 'legendary',
@@ -457,7 +457,7 @@ export const RELIC_DEFS: Record<string, Relic> = {
   bian_hua_xu_mo: {
     id: 'bian_hua_xu_mo',
     name: '虚墨',
-    desc: '变化道蛊虫真元消耗 -1。',
+    desc: '每打出 3 张变化道蛊虫后，下一张变化道蛊虫真元 -1。',
     trigger: 'passive',
     schoolEnergyDiscount: 1,
     rarity: 'legendary',

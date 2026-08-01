@@ -306,6 +306,17 @@ export default function ConfigScene({ onClose }: Props) {
   const relicTocRef = useRef<HTMLDivElement>(null);
   const relicTableWrapRef = useRef<HTMLDivElement>(null);
   const relicRowRefs = useRef<(HTMLTableRowElement | null)[]>([]);
+  // 至宝目录每组最多直接显示的条数，超出折叠为「＋N 更多」（至宝变多时避免目录过长）
+  const MAX_RELIC_TOC = 8;
+  const [expandedRelicGroups, setExpandedRelicGroups] = useState<Set<string>>(new Set());
+  const toggleRelicGroup = (label: string) => {
+    setExpandedRelicGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      return next;
+    });
+  };
   useDragScroll(listRef);
   useDragScroll(tocRef);
   useDragScroll(tableRef);
@@ -798,7 +809,10 @@ export default function ConfigScene({ onClose }: Props) {
                       <span className="cfg-toc-count">{g.items.length}</span>
                     </div>
                     <ul className="cfg-toc-list">
-                      {g.items.map((it) => (
+                      {(expandedRelicGroups.has(g.label)
+                        ? g.items
+                        : g.items.slice(0, MAX_RELIC_TOC)
+                      ).map((it) => (
                         <li
                           key={it.index}
                           className={'cfg-toc-item' + (relicActiveIndex === it.index ? ' active' : '')}
@@ -809,6 +823,16 @@ export default function ConfigScene({ onClose }: Props) {
                           <span className="cfg-toc-id">{it.relicId}</span>
                         </li>
                       ))}
+                      {g.items.length > MAX_RELIC_TOC &&
+                        (expandedRelicGroups.has(g.label) ? (
+                          <li className="cfg-toc-more" onClick={() => toggleRelicGroup(g.label)}>
+                            收起
+                          </li>
+                        ) : (
+                          <li className="cfg-toc-more" onClick={() => toggleRelicGroup(g.label)}>
+                            ＋{g.items.length - MAX_RELIC_TOC} 更多
+                          </li>
+                        ))}
                     </ul>
                   </div>
                 ))}

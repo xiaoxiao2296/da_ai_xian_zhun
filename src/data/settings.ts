@@ -3,7 +3,7 @@
 // -------------------------------------------------------------
 //  · 初始牌组 startingDeck：卡牌 defId 列表（可重复，重复即多张）
 //  · 初始至宝 startingRelics：至宝 id 列表
-//  · 每回合抽牌数量 drawPerTurn：每回合（含战斗起手）抽几张，默认 4
+//  · 每回合抽牌数量 drawPerTurn：每回合（含战斗起手）抽几张，默认 5（见设计文档「起手抽 5」）
 //  · 突破奖励池 breakthroughRewards：每转数（1-10）在突破时可抽选的选项ID列表
 //  · 经 settings.csv（key,value 形式）持久化，由 configLoader 加载/应用/导出。
 // =============================================================
@@ -41,7 +41,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
     'chun_qiu_chan',
   ],
   startingRelics: [],
-  drawPerTurn: 4,
+  drawPerTurn: 5,
   breakthroughRewards: { ...DEFAULT_BREAKTHROUGH },
 };
 

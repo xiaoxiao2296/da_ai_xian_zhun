@@ -118,17 +118,33 @@ export function applyUpgrade(card: Card, up: Partial<Card>): Card {
   return { ...card, ...up, upgraded: true };
 }
 
-// 流派专属至宝减费：直接作用于卡牌 cost（用于结算与显示），而非打出时才结算。
-// 返回一张新的卡牌副本；若发生减费则记录 baseCost 供 UI 划线显示。
-export function applyCostDiscount(card: Card, relics: Player['relics']): Card {
-  const discount = relics
-    .filter((r) => r.school === card.school && r.schoolEnergyDiscount)
-    .reduce((s, r) => s + (r.schoolEnergyDiscount || 0), 0);
-  if (discount <= 0) return card;
+// 流派专属至宝节奏减费：拥有 schoolEnergyDiscount 的至宝不再无条件永久减费，
+// 而是改为「每打出 3 张本流派蛊虫后，下一张该流派真元消耗减 1」的节奏奖励。
+// 减费次数以战斗内状态 schoolDiscountCharge[school] 累积，抽到对应流派蛊虫时兑现并消耗一次。
+// 该函数用于抽牌/起手时：若某流派有待兑现的减费次数，则对该张卡减 1 真元并记录 baseCost 供 UI 划线。
+export function applyDrawnDiscount(card: Card, state: CombatState): Card {
+  const charge = state.schoolDiscountCharge[card.school] || 0;
+  if (charge <= 0) return card;
   const original = card.baseCost ?? card.cost;
-  const newCost = Math.max(0, original - discount);
-  if (newCost === card.cost && card.baseCost == null) return card;
+  const newCost = Math.max(0, original - 1);
+  if (newCost === card.cost) return card;
+  state.schoolDiscountCharge[card.school] = charge - 1;
   return { ...card, cost: newCost, baseCost: original };
+}
+
+// 打出一张本流派蛊虫后推进节奏计数：每累计打出 3 张，为该流派追加 1 次「下一张减费」charge。
+// 返回是否新增了一次减费机会（用于日志）。
+export function advanceSchoolDiscount(state: CombatState, card: Card): boolean {
+  const relics = state.player.relics.filter((r) => r.school === card.school && r.schoolEnergyDiscount);
+  if (relics.length === 0) return false;
+  const countKey = `__schoolPlay_${card.school}`;
+  const n = (state.playCount[countKey] || 0) + 1;
+  state.playCount[countKey] = n;
+  if (n % 3 === 0) {
+    state.schoolDiscountCharge[card.school] = (state.schoolDiscountCharge[card.school] || 0) + 1;
+    return true;
+  }
+  return false;
 }
 
 // 转数压制：主角转数每低于蛊虫转数 3 转，催动该蛊虫额外消耗 +1 真元。
@@ -161,6 +177,7 @@ export interface CombatState {
   turn: number;
   comboSchool: string | null; // 本回合已打出的流派（杀招联动）
   playedThisTurn: Card[];       // 本回合已打出的蛊虫实例（用于「重演」仙蛊特效），endTurn 清零
+  schoolDiscountCharge: Record<string, number>; // 流派节奏减费：各流派待兑现的「下一张减1真元」次数（由 schoolEnergyDiscount 至宝驱动）
   playCount: Record<string, number>; // 按 defId 累计已打出次数（用于递增值 increment 逐次递增，如天机蛊窥天机折寿）
   over: boolean;
   result: 'win' | 'lose' | null;
@@ -257,9 +274,10 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
   const rng = seed != null ? createRng(seed) : undefined;
   const finalSeed = seed ?? (Date.now() + Math.floor(Math.random() * 100000));
   const enemy = makeEnemy(enemyDefId, chapter, rng);
-  // 流派专属至宝减费：进战斗时即作用于每张卡的 cost（影响显示与结算）
+  // 流派专属至宝「节奏减费」：不再进战斗时永久减费，改为运行时按打出节奏兑现（见 applyDrawnDiscount）。
+  // 这里仅对每张卡叠加「转数压制」附加费；减费在抽牌/起手时动态应用。
   const drawPile = shuffle(
-    player.deck.map((c) => applyRankSurcharge(applyCostDiscount({ ...c }, player.relics), player.level)),
+    player.deck.map((c) => applyRankSurcharge({ ...c }, player.level)),
     rng,
   );
 
@@ -283,6 +301,7 @@ export function startCombat(player: Player, enemyDefId: string, chapter = 1, see
     comboSchool: null,
     playedThisTurn: [],
     playCount: {},
+    schoolDiscountCharge: {},
     over: false,
     result: null,
     log: [`遭遇 ${enemy.name}！`],
@@ -334,12 +353,16 @@ export function drawCards(state: CombatState, n: number): void {
     }
     const card = state.drawPile.pop();
     if (!card) continue;
+    const discounted = applyDrawnDiscount(card, state);
+    if (discounted !== card && discounted.baseCost != null) {
+      state.log.push(`${discounted.name} 触发流派减费：真元 -1（${discounted.baseCost} → ${discounted.cost}）`);
+    }
     if (state.hand.length >= MAX_HAND) {
       // 手牌已满，超出部分直接弃掉
-      state.discardPile.push(card);
-      state.log.push(`手牌已满，${card.name} 弃入弃牌堆`);
+      state.discardPile.push(discounted);
+      state.log.push(`手牌已满，${discounted.name} 弃入弃牌堆`);
     } else {
-      state.hand.push(card);
+      state.hand.push(discounted);
     }
   }
 }
@@ -395,6 +418,11 @@ export function playCard(state: CombatState, handIndex: number): boolean {
     // 记录流派用于后续联动：始终以「上一张打出的牌」的流派为准，
     // 这样相邻同流派蛊虫连续打出才会触发杀招联动（而非锁定本回合首张流派）
     state.comboSchool = card.school;
+
+    // 流派专属至宝「节奏减费」：每累计打出 3 张本流派蛊虫，为该流派追加 1 次「下一张减费」机会
+    if (advanceSchoolDiscount(state, card)) {
+      state.log.push(`${card.school} 节奏减费蓄满：下一张${card.school}蛊虫真元 -1`);
+    }
 
     // 流派专属至宝：打出该流派蛊虫时的额外效果
     // firstTurnOnly 的流派突破至宝仅在每场战斗首回合（turn===0）生效，超出首回合则失效
@@ -479,6 +507,10 @@ function applyComboBonus(state: CombatState, type: string, value: number, card: 
     // 血道联动额外 buff（血沸蛊 combo）
     state.player.attackBuff += value;
     state.log.push(`杀招联动：本回合伤害 +${value}`);
+  } else if (type === 'heal') {
+    // 血道联动回血（浴血蛊 combo）
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + value);
+    state.log.push(`杀招联动：恢复 ${value} 生命`);
   }
 }
 
