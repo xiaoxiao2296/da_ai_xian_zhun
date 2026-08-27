@@ -12,6 +12,8 @@ export function assetUrl(path: string): string {
 // 这里在进入战斗前用 new Image() 提前把牌组涉及的卡面图拉进浏览器缓存，
 // 战斗画面里的立绘即可秒开（只慢首次，之后命中缓存）。
 export function preloadImages(paths: Array<string | undefined | null>): void {
+  // 预加载属于 UI 优化；Node 测试或 SSR 环境没有 Image 时直接跳过。
+  if (typeof Image === 'undefined') return;
   const seen = new Set<string>();
   for (const p of paths) {
     if (!p) continue;

@@ -1,125 +1,34 @@
-import type { Card, CardDef, Enemy, EnemyDef, Player, KillerEffect, KillerUpgrade, KillerMove } from './types';
-import { CARD_DEFS } from '../data/cards';
-import { ENEMY_DEFS } from '../data/enemies';
+import type { Card, Enemy, Player, KillerEffect, KillerUpgrade, KillerMove } from './types';
 import { SETTINGS } from '../data/settings';
 import { perkRelics } from '../data/perks';
 import { KILLER_MOVE_DEFS } from '../data/killerMoves';
+import type { CombatState } from './combatState';
+import { makeEnemy, currentIntent } from './combatEnemy';
+import { gainBlock, dealToEnemy, dealTrue, dealToPlayer, checkDeath, previewEnemyDamage } from './combatDamage';
+import {
+  createRng,
+  shuffle,
+  rollDamage,
+  immortalEssenceCap,
+  rankSurcharge,
+  applyRankSurcharge,
+} from './combatUtils';
 
-// ===== 工具 =====
-let _uid = 0;
-export function uid(prefix = 'c'): string {
-  _uid += 1;
-  return `${prefix}_${Date.now().toString(36)}_${_uid}`;
-}
+// 保持旧入口的公共 API 兼容，具体实现按职责位于 combatUtils。
+export {
+  uid,
+  createRng,
+  hashId,
+  shuffle,
+  rollDamage,
+  immortalEssenceCap,
+  chapterScale,
+  chapterHpScale,
+  rankSurcharge,
+  applyRankSurcharge,
+} from './combatUtils';
 
-// 种子随机数生成器 (mulberry32) —— 同种子 → 同序列，战斗可复现
-export function createRng(seed: number): () => number {
-  return function mulberry32() {
-    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
-    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-    return ((t ^ t >>> 14) >>> 0) / 4294967296;
-  };
-}
-
-// 字符串 → 正整数哈希（节点 ID → 种子）
-export function hashId(str: string): number {
-  let h = 0;
-  for (let i = 0; i < str.length; i++) {
-    h = ((h << 5) - h + str.charCodeAt(i)) | 0;
-  }
-  return h >>> 0;
-}
-
-// 随机整数 [0, max)：有 rng 则用 rng，否则 crypto，再降级 Math.random
-function randInt(max: number, rng?: () => number): number {
-  if (rng) return Math.floor(rng() * max);
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    const buf = new Uint32Array(1);
-    crypto.getRandomValues(buf);
-    return buf[0] % max;
-  }
-  return Math.floor(Math.random() * max);
-}
-
-export function shuffle<T>(arr: T[], rng?: () => number): T[] {
-  const a = [...arr];
-  if (rng) {
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-  } else {
-    const randoms = new Uint32Array(a.length);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-      crypto.getRandomValues(randoms);
-    }
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = randoms[i] ? randoms[i] % (i + 1) : Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-  }
-  return a;
-}
-
-// 伤害：固定值（取消 ±15% 浮动），保留至少 1 点下限避免 0 伤
-export function rollDamage(base: number): number {
-  return Math.max(1, Math.round(base));
-}
-
-// 仙元上限：蛊仙级专属资源，固定基础上限 3；不再随转数提升，仅「仙元突破」突破可额外 +value（见 player.essenceCap）
-export function immortalEssenceCap(_level: number): number {
-  return 3;
-}
-
-// ===== 平衡：难度随章节缩放（借鉴杀戮尖塔层数递增）=====
-// 第 1 章为基准，之后敌人伤害/血量逐步提升，保持"每章更吃力"的曲线
-export function chapterScale(chapter: number): number {
-  return 1 + Math.max(0, chapter - 1) * 0.18; // 章1=1.0, 章2=1.18, 章3=1.36 ...
-}
-// 敌人血量额外缩放（比伤害更克制，避免拖回合）
-export function chapterHpScale(chapter: number): number {
-  return 1 + Math.max(0, chapter - 1) * 0.12;
-}
-
-// ===== 卡牌实例化 =====
-export function instantiateCard(defId: string, upgraded = false): Card {
-  const def = CARD_DEFS[defId] as CardDef;
-  if (!def) {
-    throw new Error(`[combat] instantiateCard: 未知卡牌 defId "${defId}"，请检查配置（cards.csv / CARD_DEFS）`);
-  }
-  const base: Card = {
-    id: uid('card'),
-    defId: def.defId,
-    name: def.name,
-    rank: def.rank,
-    school: def.school,
-    rarity: def.rarity,
-    cost: def.cost,
-    desc: def.desc,
-    effects: def.effects,
-    upgraded: false,
-    isImmortal: def.isImmortal,
-    upgrade: def.upgrade,
-    art: def.art,
-    sfx: def.sfx,
-    exhaust: def.exhaust,
-    retain: def.retain,
-    cardType: def.cardType,
-    playCondition: def.playCondition,
-    dudChance: def.dudChance,
-    forbidDraw: def.forbidDraw,
-    onKillGainMaxHp: def.onKillGainMaxHp,
-  };
-  if (upgraded && def.upgrade) {
-    return applyUpgrade(base, def.upgrade);
-  }
-  return base;
-}
-
-export function applyUpgrade(card: Card, up: Partial<Card>): Card {
-  return { ...card, ...up, upgraded: true };
-}
+export { instantiateCard, applyUpgrade } from './combatCards';
 
 // 流派专属至宝节奏减费：拥有 schoolEnergyDiscount 的至宝不再无条件永久减费，
 // 而是改为「每打出 3 张本流派蛊虫后，下一张该流派真元消耗减 1」的节奏奖励。
@@ -150,127 +59,8 @@ export function advanceSchoolDiscount(state: CombatState, card: Card): boolean {
   return false;
 }
 
-// 转数压制：主角转数每低于蛊虫转数 3 转，催动该蛊虫额外消耗 +1 真元。
-// 例：主角0转催动3转蛊虫 +1、6转 +2、9转 +3；主角转数≥蛊虫转数则无附加费。
-export function rankSurcharge(rank: number, level: number): number {
-  const lv = level ?? 0;
-  if (rank <= lv) return 0;
-  return Math.floor((rank - lv) / 3);
-}
-
-// 对单张蛊虫叠加「转数压制」附加真元。与 applyCostDiscount 思路一致：进入战斗前将附加费并入 cost，
-// 使 playCard / UI 无需额外处理。baseCost 仅在存在流派减费（已带 baseCost）时同步上抬，
-// 让划线（原价）也含转数附加费，保持显示一致。
-export function applyRankSurcharge(card: Card, level: number): Card {
-  const surcharge = rankSurcharge(card.rank, level);
-  if (surcharge <= 0) return card;
-  const result: Card = { ...card, cost: card.cost + surcharge };
-  if (card.baseCost != null) result.baseCost = card.baseCost + surcharge;
-  return result;
-}
-
-// ===== 战斗状态 =====
-export interface CombatState {
-  player: Player;
-  enemy: Enemy;
-  drawPile: Card[];
-  hand: Card[];
-  discardPile: Card[];
-  exhaustPile: Card[];      // 消耗堆：打出后移出本场，不再重新加入抽牌堆
-  turn: number;
-  comboSchool: string | null; // 本回合已打出的流派（杀招联动）
-  playedThisTurn: Card[];       // 本回合已打出的蛊虫实例（用于「重演」仙蛊特效），endTurn 清零
-  schoolDiscountCharge: Record<string, number>; // 流派节奏减费：各流派待兑现的「下一张减1真元」次数（由 schoolEnergyDiscount 至宝驱动）
-  playCount: Record<string, number>; // 按 defId 累计已打出次数（用于递增值 increment 逐次递增，如天机蛊窥天机折寿）
-  over: boolean;
-  result: 'win' | 'lose' | null;
-  log: string[];
-  noDraw: boolean;        // 本回合是否已禁止抽卡（通玄蛊等发动后）
-  lastDud: boolean;       // 上一张打出的牌是否空放（哑火）——供 UI 弹「催动失败」提示
-  seed: number;            // 战斗种子（重开战斗复用）
-  _rng?: () => number;    // 种子随机数生成器（内部使用，从头到尾同序列）
-  kmCharges: Record<string, number>; // 已获仙道杀招的战斗内剩余充能
-  skipEnemyNext?: boolean;          // 逆流河/星澜巨柱：跳过敌人下一次行动
-  enemyIntentMult?: number;         // 见面曾相识：敌人下次行动伤害倍率（<1 削弱）
-  pendingMaxHpGain: number;         // 本场战斗中因卡牌效果累计的最大生命增益（血颅蛊等）
-}
-
-// 从敌人定义创建敌人实例（chapter 用于难度缩放）
-export function makeEnemy(defId: string, chapter = 1, rng?: () => number): Enemy {
-  const def = ENEMY_DEFS[defId] as EnemyDef;
-  const [lo, hi] = def.maxHp;
-
-  // Boss 的数值（血量/意图）已在 enemies.ts 中按章节硬编码递增，
-  // 不再叠加 chapterScale，避免双重放大；普通/精英则按章节缩放。
-  if (def.isBoss) {
-    const baseHp = lo + randInt(hi - lo + 1, rng);
-    const bossHp = Math.round(baseHp * 0.95); // Boss 血量也下调 5%
-    return {
-      id: uid('enemy'),
-      defId,
-      name: def.name,
-      maxHp: bossHp,
-      hp: bossHp,
-      block: 0,
-      intents: def.intents.map((it) => ({ ...it })),
-      intentIndex: 0,
-      debuffs: {},
-      isBoss: true,
-      isElite: def.isElite,
-    };
-  }
-
-  /*敌人血量*/
-  const baseHp = lo + randInt(hi - lo + 1, rng);
-  const maxHp = Math.round(baseHp * chapterHpScale(chapter) * 0.95); // 全局敌人血量增加下调 5%
-
-  // 缩放意图数值（攻击/蓄力按伤害系数，防御适度，中毒层数不缩放）
-  const scale = chapterScale(chapter);
-  const intents = def.intents.map((it) => {
-    if (it.type === 'attack' || it.type === 'charge') {
-      const scaled = Math.round((it.value || 0) * scale);
-      const desc = it.desc && it.value != null ? it.desc.replace(String(it.value), String(scaled)) : it.desc;
-      return { ...it, value: scaled, desc };
-    }
-    if (it.type === 'defend') {
-      const scaled = Math.round((it.value || 0) * (1 + (scale - 1) * 0.5));
-      const desc = it.desc && it.value != null ? it.desc.replace(String(it.value), String(scaled)) : it.desc;
-      return { ...it, value: scaled, desc };
-    }
-    return it;
-  });
-
-  return {
-    id: uid('enemy'),
-    defId,
-    name: def.name,
-    maxHp,
-    hp: maxHp,
-    block: 0,
-    intents,
-    intentIndex: 0,
-    debuffs: {},
-    isBoss: false,
-    isElite: def.isElite,
-  };
-}
-
-export function currentIntent(enemy: Enemy) {
-  const raw = enemy.intents[enemy.intentIndex % enemy.intents.length];
-  if (enemy.charged) {
-    // 蓄力已充能，本回合立即释放（desc 用冒号分隔，与图标徽章分开，避免重复 💥）
-    return { ...raw, type: 'charge' as const, value: enemy.charged.damage, desc: `释放蓄力：造成 ${enemy.charged.damage} 点伤` };
-  }
-  return raw;
-}
-
-// 获得真气（护盾）：本场护体（guard）联动，额外获得 guard 点真气
-function gainBlock(state: CombatState, amount: number) {
-  if (amount <= 0) { state.player.block += amount; return; }
-  const extra = state.player.guard || 0;
-  state.player.block += amount + extra;
-  if (extra) state.log.push(`护体生效：额外真气 +${extra}`);
-}
+export type { CombatState } from './combatState';
+export { makeEnemy, currentIntent } from './combatEnemy';
 
 // 创建战斗（附带至宝效果）。seed 决定洗牌和敌人血量的随机结果
 export function startCombat(player: Player, enemyDefId: string, chapter = 1, seed?: number): CombatState {
@@ -706,34 +496,6 @@ function applyEffect(state: CombatState, e: Card['effects'][number], combo: bool
   }
 }
 
-function dealToEnemy(state: CombatState, dmg: number): { dealt: number; absorbed: number } {
-  const en = state.enemy;
-  let final = dmg;
-  // 易伤：受到的伤害提高 50%
-  if (en.debuffs?.vulnerable) final = Math.round(final * 1.5);
-  let remain = final;
-  let absorbed = 0;
-  if (en.block > 0) {
-    absorbed = Math.min(en.block, remain);
-    en.block -= absorbed;
-    remain -= absorbed;
-  }
-  en.hp -= remain;
-  if (en.hp < 0) en.hp = 0;
-  return { dealt: final, absorbed };
-}
-
-// 无视真气、必中地造成固定伤害（仙道杀招·反噬/灾劫/穿透用）
-function dealTrue(state: CombatState, dmg: number): void {
-  if (dmg <= 0) return;
-  const en = state.enemy;
-  let final = dmg;
-  if (en.debuffs?.vulnerable) final = Math.round(final * 1.5);
-  en.hp -= final;
-  if (en.hp < 0) en.hp = 0;
-  state.log.push(`无视真气造成 ${final} 点伤`);
-}
-
 // 按转数缩放仙道杀招主数值：base + upgrade * (转数-1)。level ≤1（0转/1转）时不缩放
 function scaleEffect(base: KillerEffect, up: KillerUpgrade | undefined, level: number): KillerEffect {
   if (!up || level <= 1) return base;
@@ -1011,18 +773,7 @@ export function endTurn(state: CombatState): void {
   }
 }
 
-/**
- * 敌人实际伤害（含虚弱 -25% / 减攻 atkDown / 削弱意图 ×mult）。
- * 减伤统一用 Math.floor，保证“至少减宣称比例”——避免奇数基数下 Math.round 四舍五入少减
- * （如 9 点伤 -50% 应为 4 而非 5）。UI 与引擎共用，确保意图显示值 == 结算值。
- */
-export function previewEnemyDamage(enemy: Enemy, raw: number, intentMult = 1): number {
-  let dmg = raw;
-  if (enemy.debuffs?.weak) dmg = Math.floor(dmg * 0.75);
-  if (enemy.atkDown) dmg = Math.max(0, dmg - enemy.atkDown);
-  if (intentMult && intentMult !== 1) dmg = Math.floor(dmg * intentMult);
-  return Math.max(1, dmg);
-}
+export { previewEnemyDamage };
 
 function enemyAct(state: CombatState): void {
   const en = state.enemy;
@@ -1087,37 +838,4 @@ function enemyAct(state: CombatState): void {
       break;
   }
   en.intentIndex += 1;
-}
-
-function dealToPlayer(state: CombatState, dmg: number): { dealt: number; absorbed: number } {
-  const p = state.player;
-  let remain = dmg;
-  let absorbed = 0;
-  if (p.block > 0) {
-    absorbed = Math.min(p.block, remain);
-    p.block -= absorbed;
-    remain -= absorbed;
-  }
-  p.hp -= remain;
-  if (p.hp < 0) p.hp = 0;
-  return { dealt: dmg, absorbed };
-}
-
-function checkDeath(state: CombatState): void {
-  if (state.enemy.hp <= 0) {
-    state.over = true;
-    state.result = 'win';
-    state.log.push(`${state.enemy.name} 被击败！`);
-    // 击杀最大生命增益（血颅蛊等）
-    for (const c of state.playedThisTurn) {
-      if (c.onKillGainMaxHp) {
-        state.pendingMaxHpGain += c.onKillGainMaxHp;
-        state.log.push(`${c.name} 击杀吞噬：永久生命上限 +${c.onKillGainMaxHp}`);
-      }
-    }
-  } else if (state.player.hp <= 0) {
-    state.over = true;
-    state.result = 'lose';
-    state.log.push('你陨落于蛊界…');
-  }
 }

@@ -1,7 +1,6 @@
 import { create } from 'zustand';
-import type { Card, Enemy, GameEvent, GameMap, MapNode, Player, Rarity, Relic, Perk, LevelUpOption, LevelUpHistoryEntry } from '../game/types';
+import type { Card, GameEvent, GameMap, MapNode, Player, Relic, LevelUpOption } from '../game/types';
 import {
-  CombatState,
   startCombat,
   playCard as combatPlayCard,
   endTurn as combatEndTurn,
@@ -12,17 +11,23 @@ import {
   useKillerMove as combatUseKillerMove,
   immortalEssenceCap,
 } from '../game/combat';
+import type { CombatState } from '../game/combat';
 import { generateMap } from '../game/map';
 import { playCardSfx, playSfx } from '../audio/sfx';
-import { getRewardPool, getImmortalPool, CARD_DEFS } from '../data/cards';
+import { getRewardPool, CARD_DEFS } from '../data/cards';
 import { RELIC_DEFS } from '../data/relics';
 import { EVENT_DEFS } from '../data/events';
-import { SETTINGS } from '../data/settings';
 import { MAX_LEVEL, expToNext, EXP_REWARD } from '../game/leveling';
 import { applyPerk, rollLevelUpOptions, perkHealOnWin } from '../data/perks';
 import { preloadImages } from '../utils/assetUrl';
+import { saveGameState, loadSavedState, clearSavedState } from './save';
+import { makeInitialPlayer } from '../game/playerFactory';
+import { MAX_CHAPTER, HIDDEN_CHAPTER, HIDDEN_TRIGGER_RATE, randomEnemyFor } from '../game/enemyPool';
+import { pickRewardCards, cardRankPrice, cardSellPrice } from '../game/rewards';
+import type { Scene } from './storeTypes';
 
-export type Scene = 'title' | 'map' | 'battle' | 'reward' | 'event' | 'shop' | 'rest' | 'result' | 'config' | 'levelup';
+export type { Scene } from './storeTypes';
+export { MAX_CHAPTER, HIDDEN_CHAPTER } from '../game/enemyPool';
 
 interface GameStore {
   scene: Scene;
@@ -83,174 +88,6 @@ interface GameStore {
   hasSave: boolean;         // 是否存在可读取的存档（标题界面据此显示读档按钮）
   loadGame: () => void;     // 从存档恢复进度
   clearSave: () => void;    // 清除存档
-}
-
-// ===== 存档 / 读档（localStorage）=====
-// 存档时机：每进入下一层（回到地图决策点 / 开启新章）后自动写入；
-// 战斗中的临时态（combat）不持久化，读档始终回到地图决策点，保证状态一致、可恢复。
-const SAVE_KEY = 'daaixianzun.save.v1';
-
-interface SaveSnapshot {
-  version: number;
-  scene: Scene;
-  map: GameMap | null;
-  player: Player;
-  currentNode: MapNode | null;
-  committedBattleNode: string | null;
-  rewardCards: Card[];
-  rewardRelic: Relic | null;
-  yuanGain: number;
-  currentEvent: GameEvent | null;
-  chapter: number;
-  immortalTaken: string[];
-  killerTaken: string[];
-  relicsTaken: string[];
-  resultWin: boolean;
-  isFinalWin: boolean;
-  hiddenAvailable: boolean;
-  log: string;
-  levelUpHistory: LevelUpHistoryEntry[];
-}
-
-function buildSnapshot(s: GameStore): SaveSnapshot {
-  return {
-    version: 1,
-    scene: s.scene,
-    map: s.map,
-    player: s.player,
-    currentNode: s.currentNode,
-    committedBattleNode: s.committedBattleNode,
-    rewardCards: s.rewardCards,
-    rewardRelic: s.rewardRelic,
-    yuanGain: s.yuanGain,
-    currentEvent: s.currentEvent,
-    chapter: s.chapter,
-    immortalTaken: s.immortalTaken,
-    killerTaken: s.killerTaken,
-    relicsTaken: s.relicsTaken,
-    resultWin: s.resultWin,
-    isFinalWin: s.isFinalWin,
-    hiddenAvailable: s.hiddenAvailable,
-    log: s.log,
-    levelUpHistory: s.player.levelUpHistory ?? [],
-  };
-}
-
-function saveGameState(s: GameStore) {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(buildSnapshot(s)));
-  } catch (e) {
-    console.warn('[存档] 写入失败', e);
-  }
-}
-
-function loadSavedState(): SaveSnapshot | null {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const data = JSON.parse(raw) as SaveSnapshot;
-    if (!data || data.version !== 1) return null;
-    return data;
-  } catch {
-    return null;
-  }
-}
-
-function clearSavedState() {
-  try {
-    localStorage.removeItem(SAVE_KEY);
-  } catch {
-    /* 忽略：隐私模式或配额已满时不阻断游戏 */
-  }
-}
-
-// ===== 塔层数配置 =====
-export const MAX_CHAPTER = 7;   // 常规层数上限（7 大关卡）
-export const HIDDEN_CHAPTER = 8; // 隐藏秘境所在层（第 7 章通关后开启）
-const HIDDEN_TRIGGER_RATE = 0.5; // 通关第 7 章后触发隐藏层的概率
-
-// 章节 → Boss 列表（按设计文档 7 章对应小说人物，轮流出现）
-const CHAPTER_BOSSES: Record<number, string[]> = {
-  1: ['tian_he', 'gu_yue_yidai'],
-  2: ['bai_ning_bing', 'tie_ruo_nan'],
-  3: ['ying_wu_xie', 'jian_tian_ta_zhu'],
-  4: ['ju_yang_yizhi', 'mo_yao_yizhi'],
-  5: ['xue_hu_laozu', 'yuan_lian_yizhi'],
-  6: ['long_gong'],
-  7: ['xing_xiu_xianzun', 'ju_yang_xianzun', 'yue_tu_xianzun'],
-};
-
-function makeInitialPlayer(): Player {
-  const cardIds = new Set(Object.keys(CARD_DEFS));
-  const deck = SETTINGS.startingDeck
-    .filter((id) => {
-      if (!cardIds.has(id)) {
-        console.warn(`[settings] 初始牌组含未知卡牌 defId: ${id}，已忽略`);
-        return false;
-      }
-      return true;
-    })
-    .map((id) => instantiateCard(id));
-
-  const relics = SETTINGS.startingRelics
-    .filter((id) => {
-      if (!RELIC_DEFS[id]) {
-        console.warn(`[settings] 初始至宝含未知 id: ${id}，已忽略`);
-        return false;
-      }
-      return true;
-    })
-    .map((id) => RELIC_DEFS[id]);
-
-  // 初始牌组里的仙蛊直接计入唯一性约束，避免后续奖励重复发放
-  return {
-    runSeed: Date.now() + Math.floor(Math.random() * 1000000),
-    maxHp: 75,
-    hp: 75,
-    energy: 3,
-    block: 0,
-    baseEnergy: 3,
-    yuanStone: 30,
-    deck,
-    relics,
-    attackBuff: 0,
-    level: 0,
-    exp: 0,
-    perks: [],
-    killerMoves: [],
-    immortalEssence: 0,
-    essenceCap: 0,
-    lastBattleSeed: undefined,
-    levelUpHistory: [],
-  };
-}
-
-// 普通敌人池（按章节分层，越往后越凶）
-function normalPoolFor(chapter: number): string[] {
-  if (chapter <= 2) return ['gu_chong', 'yi_ren'];
-  if (chapter <= 4) return ['xiong_yao', 'mo_xiu', 'gu_chong'];
-  return ['xian_jiang', 'kuang_xiu', 'mo_xiu'];
-}
-// 精英敌人池（按章节分层）
-function elitePoolFor(chapter: number): string[] {
-  if (chapter <= 2) return ['huang_shou', 'huang_zhi'];
-  if (chapter <= 4) return ['huang_shou_jin', 'huang_zhi_jin'];
-  return ['xian_yi', 'huang_shou_jin'];
-}
-
-// 随机战斗敌人池（按章节难度）
-function randomEnemyFor(chapter: number, isElite: boolean, isBoss: boolean): string {
-  if (isBoss) {
-    if (chapter >= HIDDEN_CHAPTER) return 'hun_dun_mu';   // 隐藏秘境·最终试炼
-    const list = CHAPTER_BOSSES[chapter] || ['tian_he'];
-    return list[Math.floor(Math.random() * list.length)];
-  }
-  if (isElite) {
-    const pool = elitePoolFor(chapter);
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-  const pool = normalPoolFor(chapter);
-  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 export const useGame = create<GameStore>((set, get) => ({
@@ -836,38 +673,6 @@ function applyExp(
     }
   }
   return leveled;
-}
-
-function pickRewardCards(n: number, immortalTaken: string[], allowImmortal: boolean): Card[] {
-  const cards: Card[] = [];
-  const used = new Set<string>();
-  // 小概率给仙蛊（精英/BOSS）
-  if (allowImmortal && Math.random() < 0.4) {
-    const avail = getImmortalPool().filter((id) => !immortalTaken.includes(id));
-    if (avail.length) {
-      const id = avail[Math.floor(Math.random() * avail.length)];
-      cards.push(instantiateCard(id));
-      used.add(id);
-    }
-  }
-  while (cards.length < n) {
-    const id = getRewardPool()[Math.floor(Math.random() * getRewardPool().length)];
-    if (used.has(id)) continue;
-    used.add(id);
-    cards.push(instantiateCard(id));
-  }
-  return cards;
-}
-
-function cardRankPrice(card: Card): number {
-  const map: Record<string, number> = { rare: 40, epic: 70, legendary: 120 };
-  return map[card.rarity] || 40;
-}
-
-// 卖蛊虫回收价（低于买入价）
-function cardSellPrice(card: Card): number {
-  const base: Record<string, number> = { rare: 20, epic: 35, legendary: 60 };
-  return Math.max(5, (base[card.rarity] || 20) + (card.rank - 1) * 2);
 }
 
 // 节点处理完毕后：回到地图，或章节通关（boss 后），或死亡
