@@ -178,11 +178,11 @@ body {
 /*卡牌顶部*/
 .card-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(22px, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   min-height: 17px;
-  font-size: clamp(7px, 2.2cqw, 10.5px);
+  font-size: clamp(8px, 2.35cqw, 10.5px);
   position: relative;
   z-index: 1;
 }
@@ -191,8 +191,9 @@ body {
 .card-top > :last-child { justify-self: end; }
 .card-cost, .card-rank, .card-immortal-tag, .card-type-tag {
   min-width: 0; max-width: 100%;
-  white-space: normal; overflow-wrap: anywhere; word-break: break-all;
+  white-space: nowrap; overflow: hidden; text-overflow: clip;
   text-align: center; line-height: 1.05;
+  transform-origin: center;
 }
 .card-cost {
   color: var(--jade); font-weight: bold; background: rgba(80,200,140,0.2);
@@ -202,7 +203,7 @@ body {
 .card-immortal-tag { color: var(--gold); font-weight: bold; }
 .card-type-tag {
   display: inline-flex; align-items: center; justify-content: center;
-  height: auto; min-height: 15px; padding: 1px 4px;
+  height: 15px; min-height: 15px; padding: 1px 4px;
 }
 /* 转数压制：存在转压时，真元背景改为朱砂红突出 */
 .card-cost-penalty {
@@ -223,25 +224,25 @@ body {
 /* 名称行：只居中卡名，不拉长；保留/消耗角标在流派行 .card-school-row 内 */
 .card-name-row {
   display: flex; align-items: center; justify-content: center; gap: 4px;
-  position: relative; z-index: 1; min-height: 18px; max-height: 34px;
+  position: relative; z-index: 1; min-height: 20px; max-height: 28px;
   padding: 0 3px; overflow: hidden;
 }
 .card-school-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   padding: 0 2px;
-  min-height: 16px; max-height: 32px; overflow: hidden;
+  min-height: 18px; max-height: 18px; overflow: hidden;
 }
 .card-school-left  { justify-self: start; }
 .card-school-right { justify-self: end; }
 .card-name-tag:empty { display: none; }
 .card-name-tag {
   display: inline-block; max-width: 100%;
-  font-size: clamp(7px, 2.4cqw, 11.5px); font-weight: 700; color: #fff; line-height: 1.05;
-  overflow-wrap: anywhere; word-break: break-all; text-align: center;
-  border-radius: 3px; padding: 1px 3px;
+  font-size: clamp(8px, 2.5cqw, 10.5px); font-weight: 700; color: #fff; line-height: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: clip; text-align: center;
+  border-radius: 3px; padding: 2px 3px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.35);
   white-space: nowrap;
   flex-shrink: 0;
@@ -291,15 +292,16 @@ body {
 }
 /* —— 文字层：统一清晰渲染（深色描边保证实心可读） —— */
 .card-name {
-  display: block; max-width: 100%; overflow-wrap: anywhere; word-break: break-all;
-  font-size: clamp(11px, 4cqw, 18px); font-weight: 800; text-align: center;
-  letter-spacing: clamp(0px, 0.45cqw, 2px); line-height: 1.05;
+  display: block; max-width: 100%; overflow: hidden; white-space: nowrap;
+  text-overflow: clip; font-size: clamp(13px, 4.3cqw, 18px); font-weight: 800; text-align: center;
+  letter-spacing: clamp(0.5px, 0.45cqw, 2px); line-height: 1.05;
+  transform-origin: center;
   -webkit-font-smoothing: antialiased; font-smooth: always;
   text-shadow: 0 1px 3px rgba(0,0,0,0.3);
   -webkit-text-stroke: 0.6px rgba(0,0,0,0.5);
 }
-.card-school { font-size: clamp(8px, 2.5cqw, 11.5px); text-align: center; color: #5c4428; position: relative; z-index: 1;
-  font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; word-break: break-all;
+.card-school { font-size: clamp(8px, 2.5cqw, 10.5px); text-align: center; color: #5c4428; position: relative; z-index: 1;
+  font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: clip;
   text-shadow: 0 0 3px rgba(255,255,255,0.8), 0 1px 1px rgba(255,255,255,0.9); }
 .card-desc {
   flex: 1 1 auto; min-height: 0; width: 100%;
