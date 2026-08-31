@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">大爱仙尊</string>
+    <string name="title_activity_main">大爱仙尊</string>
+    <string name="package_name">com.daai.xianzun</string>
+    <string name="custom_url_scheme">com.daai.xianzun</string>
+</resources>

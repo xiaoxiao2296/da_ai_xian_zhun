@@ -21,6 +21,8 @@
    界面文本不可选中/复制 */
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-user-select: none; user-select: none; }
 
+html, body, #root { width: 100%; height: 100%; }
+
 :root {
   /* —— 主题色板（深色仙侠底） —— */
   --bg: #0e0b16;        /* 设备最底层背景：深夜紫黑 */
@@ -43,7 +45,10 @@
 body {
   background:
     radial-gradient(120% 90% at 50% -10%, #2a2336 0%, #15101f 55%, #0c0913 100%);
-  color: var(--text); min-height: 100vh; overflow-x: hidden;
+  color: var(--text); min-height: 100vh; overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
 
 /* 应用根容器：纵向 flex 列布局，铺满设备高度；
