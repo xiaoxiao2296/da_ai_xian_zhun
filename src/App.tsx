@@ -24,21 +24,30 @@ export default function App() {
   const setShowSettings = useGame((s) => s.setShowSettings);
   const phoneRef = useRef<HTMLDivElement>(null);
 
-  // 将固定 874x402 的手机屏整体缩放以适配任意真实窗口
+  // 以设计稿尺寸为基准，根据可视区域自动计算缩放比例；同时处理横竖屏和安全区，
+  // 避免移动端地址栏、刘海/圆角屏把内容裁掉。CSS 通过 --ui-scale 也可按比例微调字号。
   useEffect(() => {
     const fit = () => {
       const el = phoneRef.current;
-      if (!el || !el.offsetWidth) return;
-      const scale = Math.min(
-        window.innerWidth / el.offsetWidth,
-        window.innerHeight / el.offsetHeight,
-        1.6,
-      );
+      if (!el) return;
+      const viewportW = window.visualViewport?.width ?? window.innerWidth;
+      const viewportH = window.visualViewport?.height ?? window.innerHeight;
+      const border = 20;
+      const availableW = Math.max(0, viewportW - border);
+      const availableH = Math.max(0, viewportH - border);
+      const scale = Math.min(availableW / 874, availableH / 402, 1.6);
+      el.style.setProperty('--ui-scale', String(scale));
       el.style.transform = `scale(${scale})`;
     };
     fit();
     window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    window.visualViewport?.addEventListener('resize', fit);
+    window.visualViewport?.addEventListener('scroll', fit);
+    return () => {
+      window.removeEventListener('resize', fit);
+      window.visualViewport?.removeEventListener('resize', fit);
+      window.visualViewport?.removeEventListener('scroll', fit);
+    };
   }, []);
 
   // 仙乐（BGM）在首次用户交互后自动启动，规避浏览器自动播放限制。

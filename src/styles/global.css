@@ -323,6 +323,9 @@ body {
 
 /* ===== Map ===== */
 /* 地图/奖励/商铺等场景头部：左=标题/玩家状态，右=操作（信息 + 查看蛊虫 + 设置按钮靠右对齐） */
+.scene, .map-header, .battle-top, .battle-hand-row, .reward-body { min-width: 0; }
+button, input, select, textarea { font: inherit; }
+
 .map-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .player-mini { color: var(--jade); font-size: 12px; display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .btn-collection {
@@ -1531,10 +1534,20 @@ body {
 }
 
 /* ============================================================
-   手机适配：固定 874×402 设备（横向）
-   所有 fixed 定位元素（水墨背景/BGM/弹窗/跳过）因 .phone-screen
-   的 transform 而成为相对本设备定位，被限制在设备内。
+   手机适配：874×402 设计稿 + 视口自适应缩放
+   运行时由 App 根据 visualViewport 自动设置 transform scale。
+   这里同时使用动态视口单位、safe-area 和 contain，兼容刘海屏、地址栏
+   以及不同宽高比的横屏手机；窄屏优先保证完整可操作，不强行拉伸内容。
    ============================================================ */
+.phone-stage {
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+           max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  contain: layout paint;
+}
+
 .phone-stage {
   position: fixed;
   inset: 0;
@@ -1548,6 +1561,7 @@ body {
 .phone-screen {
   width: 874px;
   height: 402px;
+  flex: 0 0 874px;
   box-sizing: content-box;
   position: relative;
   overflow: hidden;

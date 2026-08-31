@@ -1,0 +1,47 @@
+/* 跨设备响应式增强：设计稿由 App 自动缩放，这些规则负责重排密集内容。 */
+@media (max-width: 620px), (max-height: 360px) {
+  .phone-screen { border-width: 6px; border-radius: 14px; }
+  .scene { padding: 5px 8px; gap: 4px; }
+  .map-header { gap: 4px; }
+  .player-mini { width: 100%; margin-left: 0; justify-content: flex-end; gap: 4px; font-size: 10px; }
+  .player-mini .level-badge { min-width: 92px; flex: 0 1 110px; }
+  .btn-collection { padding: 4px 6px; font-size: 9px; }
+  .battle-top { gap: 6px; }
+  .combatant { gap: 4px; }
+  .portrait { max-height: 105px; }
+  .portrait-enemy.is-boss { max-height: 120px; }
+  .portrait-enemy.is-elite { max-height: 112px; }
+  .player-panel, .enemy-panel { padding: 4px; }
+  .combatant-name, .enemy-name { font-size: 12px; }
+  .intent { gap: 3px; font-size: 11px; }
+  .intent-detail { font-size: 10px; }
+  .battle-hand-row { gap: 4px; }
+  .combo-panel { flex-basis: 10%; min-width: 58px; }
+  .battle-bottom { flex-basis: 10%; }
+  .combo-tag, .km-tag { font-size: 9px; min-height: 26px; padding: 3px 2px; }
+  .hand { padding-inline: 2px; }
+  .pile-btn, .btn-end, .btn-log { font-size: 9px; padding: 5px 2px; }
+  .hand-count-bottom { font-size: 9px; }
+  .card.ink-card { width: 112px; height: 208px; min-height: 208px; }
+  .card-art { width: 110px; }
+  .card-name { font-size: 16px; }
+  .card-desc { font-size: 10px; }
+  .card-school { font-size: 10px; }
+  .collection-head { padding: 8px 10px; }
+  .collection-body { padding: 8px; }
+  .collection-cards { gap: 7px; }
+}
+
+@media (orientation: portrait) and (max-width: 700px) {
+  .phone-stage::before {
+    content: '请旋转手机至横屏体验';
+    position: absolute; inset: auto 12px 12px; z-index: 20;
+    text-align: center; color: rgba(239,230,210,.8); font-size: 12px;
+    pointer-events: none;
+  }
+  .phone-screen { box-shadow: 0 0 0 1px rgba(212,175,55,.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-screen { scroll-behavior: auto; }
+}
