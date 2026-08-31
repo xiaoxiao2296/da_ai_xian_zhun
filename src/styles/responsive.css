@@ -24,10 +24,10 @@
   .hand-count-bottom { font-size: 9px; }
   .card.ink-card { width: 112px; height: 208px; min-height: 208px; }
   .card-art { width: 110px; }
-  .card-name { font-size: 16px; }
-  .card-desc { font-size: 10px; line-height: 1.28; }
-  .card-top-immortal .card-immortal-tag { font-size: 8.5px; }
-  .card-cost, .card-type-tag { font-size: 9px; }
+  .card-name { font-size: clamp(10px, 4cqw, 16px); }
+  .card-desc { font-size: clamp(7px, 2.55cqw, 10px); line-height: 1.2; }
+  .card-top-immortal .card-immortal-tag { font-size: clamp(7px, 2.2cqw, 9px); }
+  .card-cost, .card-type-tag { font-size: clamp(7px, 2.2cqw, 9px); }
   .card-school { font-size: 10px; }
   .collection-head { padding: 8px 10px; }
   .collection-body { padding: 8px; }

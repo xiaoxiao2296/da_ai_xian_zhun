@@ -105,6 +105,7 @@ body {
 
 /* ===== 卡牌大小（修仙水墨风）===== */
 .card.ink-card {
+  container-type: inline-size;
   position: relative; width: 126px; height: 232px; min-height: 232px;
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(255,250,235,0.10), transparent 60%),
@@ -177,33 +178,32 @@ body {
 /*卡牌顶部*/
 .card-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(22px, auto) minmax(0, 1fr);
   align-items: center;
   gap: 2px;
   min-height: 17px;
-  font-size: 10.5px;
+  font-size: clamp(7px, 2.2cqw, 10.5px);
   position: relative;
   z-index: 1;
 }
 .card-top > :first-child { justify-self: start; }
 .card-top > .card-type-tag { justify-self: center; }
 .card-top > :last-child { justify-self: end; }
-/* 顶部标签必须保持单行；仙蛊名称过长时省略，完整内容仍可通过 title 查看 */
 .card-cost, .card-rank, .card-immortal-tag, .card-type-tag {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0; max-width: 100%;
+  white-space: normal; overflow-wrap: anywhere; word-break: break-all;
+  text-align: center; line-height: 1.05;
 }
-/*卡牌顶部 真元*/
 .card-cost {
   color: var(--jade); font-weight: bold; background: rgba(80,200,140,0.2);
-  border-radius: 4px; padding: 0 4px; max-width: 100%;
+  border-radius: 4px; padding: 1px 3px;
 }
-/*卡牌顶部转数*/
-.card-rank { color: #6b5640; font-weight: bold; max-width: 100%; }
-.card-immortal-tag { color: var(--gold); font-weight: bold; max-width: 100%; }
-.card-top-immortal .card-immortal-tag { font-size: 9.5px; }
+.card-rank { color: #6b5640; font-weight: bold; }
+.card-immortal-tag { color: var(--gold); font-weight: bold; }
+.card-type-tag {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: auto; min-height: 15px; padding: 1px 4px;
+}
 /* 转数压制：存在转压时，真元背景改为朱砂红突出 */
 .card-cost-penalty {
   background: #b5332b; color: #fff;
@@ -222,24 +222,26 @@ body {
   linear-gradient(165deg, #e7dccb 0%, #d9c9b0 55%, #cdb99c 100%); }
 /* 名称行：只居中卡名，不拉长；保留/消耗角标在流派行 .card-school-row 内 */
 .card-name-row {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  position: relative; z-index: 1; min-height: 18px;
-  padding: 0 4px;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  position: relative; z-index: 1; min-height: 18px; max-height: 34px;
+  padding: 0 3px; overflow: hidden;
 }
 .card-school-row {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: end;
-  gap: 4px;
-  padding: 0 4px;
-  min-height: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px;
+  min-height: 16px; max-height: 32px; overflow: hidden;
 }
 .card-school-left  { justify-self: start; }
 .card-school-right { justify-self: end; }
 .card-name-tag:empty { display: none; }
 .card-name-tag {
-  font-size: 11.5px; font-weight: 700; color: #fff; line-height: 1;
-  border-radius: 3px; padding: 1px 5px;
+  display: inline-block; max-width: 100%;
+  font-size: clamp(7px, 2.4cqw, 11.5px); font-weight: 700; color: #fff; line-height: 1.05;
+  overflow-wrap: anywhere; word-break: break-all; text-align: center;
+  border-radius: 3px; padding: 1px 3px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.35);
   white-space: nowrap;
   flex-shrink: 0;
@@ -289,22 +291,24 @@ body {
 }
 /* —— 文字层：统一清晰渲染（深色描边保证实心可读） —— */
 .card-name {
-  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 18px; font-weight: 800; text-align: center;
-  letter-spacing: 2px; line-height: 1.0;
+  display: block; max-width: 100%; overflow-wrap: anywhere; word-break: break-all;
+  font-size: clamp(11px, 4cqw, 18px); font-weight: 800; text-align: center;
+  letter-spacing: clamp(0px, 0.45cqw, 2px); line-height: 1.05;
   -webkit-font-smoothing: antialiased; font-smooth: always;
   text-shadow: 0 1px 3px rgba(0,0,0,0.3);
   -webkit-text-stroke: 0.6px rgba(0,0,0,0.5);
 }
-.card-school { font-size: 11.5px; text-align: center; color: #5c4428; position: relative; z-index: 1;
-  font-weight: 700; text-shadow: 0 0 3px rgba(255,255,255,0.8), 0 1px 1px rgba(255,255,255,0.9); }
+.card-school { font-size: clamp(8px, 2.5cqw, 11.5px); text-align: center; color: #5c4428; position: relative; z-index: 1;
+  font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; word-break: break-all;
+  text-shadow: 0 0 3px rgba(255,255,255,0.8), 0 1px 1px rgba(255,255,255,0.9); }
 .card-desc {
   flex: 1 1 auto; min-height: 0; width: 100%;
-  font-size: 11.5px; color: #1a0f08; line-height: 1.32;
+  font-size: clamp(8px, 2.55cqw, 11.5px); color: #1a0f08; line-height: 1.24;
   position: relative; z-index: 1; font-weight: 800;
-  overflow: hidden; overflow-wrap: anywhere; word-break: break-word;
+  overflow: hidden; overflow-wrap: anywhere; word-break: break-all;
   border-top: 1px dashed rgba(90,70,45,0.5); padding-top: 3px;
 }
+.card-desc > span { overflow-wrap: anywhere; word-break: break-all; }
 .card-desc > span { overflow-wrap: anywhere; }
 /* 实时数值徽标（真实伤害 / 真实真气）：小巧 + 细描边 + 内高光 + 柔和投影 */
 .card-dmg-now,
