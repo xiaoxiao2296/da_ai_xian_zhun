@@ -175,15 +175,35 @@ body {
   .card-selected { animation: none; }
 }
 /*卡牌顶部*/
-.card-top { display: flex; justify-content: space-between; font-size: 10.5px; position: relative; z-index: 1; }
+.card-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px;
+  min-height: 17px;
+  font-size: 10.5px;
+  position: relative;
+  z-index: 1;
+}
+.card-top > :first-child { justify-self: start; }
+.card-top > .card-type-tag { justify-self: center; }
+.card-top > :last-child { justify-self: end; }
+/* 顶部标签必须保持单行；仙蛊名称过长时省略，完整内容仍可通过 title 查看 */
+.card-cost, .card-rank, .card-immortal-tag, .card-type-tag {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /*卡牌顶部 真元*/
 .card-cost {
   color: var(--jade); font-weight: bold; background: rgba(80,200,140,0.2);
-  border-radius: 4px; padding: 0 4px;
+  border-radius: 4px; padding: 0 4px; max-width: 100%;
 }
 /*卡牌顶部转数*/
-.card-rank { color: #6b5640; font-weight: bold;}
-.card-immortal-tag { color: var(--gold); font-weight: bold; }
+.card-rank { color: #6b5640; font-weight: bold; max-width: 100%; }
+.card-immortal-tag { color: var(--gold); font-weight: bold; max-width: 100%; }
+.card-top-immortal .card-immortal-tag { font-size: 9.5px; }
 /* 转数压制：存在转压时，真元背景改为朱砂红突出 */
 .card-cost-penalty {
   background: #b5332b; color: #fff;
@@ -191,8 +211,9 @@ body {
 }
 /* 卡牌大类标签（攻/术/势/蚀） */
 .card-type-tag {
+  display: inline-flex; align-items: center; justify-content: center;
   font-size: 10px; font-weight: 700; background: var(--gold); color: #2c241a;
-  border-radius: 4px; padding: 0 5px; line-height: 15px; letter-spacing: 0;
+  border-radius: 4px; padding: 0 5px; line-height: 15px; height: 15px; letter-spacing: 0;
   box-shadow: 0 1px 2px rgba(0,0,0,0.3);
 }
 /* 消耗牌样式：灰紫底纹 + 角标强调 */
@@ -268,6 +289,7 @@ body {
 }
 /* —— 文字层：统一清晰渲染（深色描边保证实心可读） —— */
 .card-name {
+  display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 18px; font-weight: 800; text-align: center;
   letter-spacing: 2px; line-height: 1.0;
   -webkit-font-smoothing: antialiased; font-smooth: always;
@@ -276,9 +298,14 @@ body {
 }
 .card-school { font-size: 11.5px; text-align: center; color: #5c4428; position: relative; z-index: 1;
   font-weight: 700; text-shadow: 0 0 3px rgba(255,255,255,0.8), 0 1px 1px rgba(255,255,255,0.9); }
-.card-desc { font-size: 11.5px; color: #1a0f08; flex: 1; line-height: 1.32; position: relative; z-index: 1;
-  font-weight: 800; overflow: hidden;
-  border-top: 1px dashed rgba(90,70,45,0.5); padding-top: 3px; }
+.card-desc {
+  flex: 1 1 auto; min-height: 0; width: 100%;
+  font-size: 11.5px; color: #1a0f08; line-height: 1.32;
+  position: relative; z-index: 1; font-weight: 800;
+  overflow: hidden; overflow-wrap: anywhere; word-break: break-word;
+  border-top: 1px dashed rgba(90,70,45,0.5); padding-top: 3px;
+}
+.card-desc > span { overflow-wrap: anywhere; }
 /* 实时数值徽标（真实伤害 / 真实真气）：小巧 + 细描边 + 内高光 + 柔和投影 */
 .card-dmg-now,
 .card-block-now {

@@ -208,7 +208,7 @@ export default function CardView({
     >
       {/* 宣纸纹理与水墨晕染层 */}
       <div className="ink-wash" aria-hidden />
-      <div className="card-top">
+      <div className={`card-top${immortal ? ' card-top-immortal' : ''}`}>
         <span className={`card-cost${rankPenalty > 0 ? ' card-cost-penalty' : ''}`} title={rankPenalty > 0 ? `转数压制：主角转数低于蛊虫 ${card.rank} 转，催动额外 +${rankPenalty} 真元` : undefined}>真元 {card.cost}</span>
         <span className="card-type-tag">{typeLabel}</span>
         {immortal
